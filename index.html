@@ -9175,7 +9175,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v33.93';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v33.94';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -10089,13 +10089,13 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
       try {
         let r;
         if (tab === 'login') {
-          r = await api('login', { name: $('#ln').value, pin: $('#lp').value });
+          r = await api('login', { name: $('#ln').value, pin: $('#lp').value, dev: devKind() });
           if (r.newPin) toast('새 비밀번호로 설정되었습니다');
           if (r.mustChange) S._mustChange = r.weakPin ? 'weak' : true;
         } else {
           if ($('#rp').value !== $('#rp2').value) throw new Error('비밀번호 확인이 다릅니다');
           if (window.weakPin($('#rp').value)) throw new Error(WEAK_PIN_MSG);
-          r = await api('register', { name: $('#rn').value, pin: $('#rp').value, rid });
+          r = await api('register', { name: $('#rn').value, pin: $('#rp').value, rid, dev: devKind() });
           if (r.pending) {                                                           // v29.72 : 관리자 승인 전에는 로그인 안 됨
             await confirmBox('<b>' + esc(r.name || $('#rn').value) + '</b> 님 등록 신청이 접수되었습니다.<br>관리자가 <b>승인</b>하면 [로그인] 탭에서 들어올 수 있습니다.', '알겠습니다');
             busy = false; go.disabled = false; go.textContent = label; renderLogin('login'); return;
@@ -11609,6 +11609,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
   const MG_CHIPS = [['1그룹', ['1그룹']], ['2그룹', ['2그룹']], ['3그룹', ['3그룹']], ['4그룹', ['4그룹']], ['라인', ['라인']], ['제조', ['제조', '영상']], ['안정화', ['안정화']], ['출력·지원', ['출력', '지원']]];
   const mgChips = groups => { const used = new Set(MG_CHIPS.flatMap(c => c[1])); return MG_CHIPS.map(([t, gs]) => [t, gs.filter(g => groups.includes(g))]).filter(c => c[1].length).concat(groups.filter(g => !used.has(g) && g !== '팀장').map(g => [g, [g]])); };
   const lvKind = rs => window.LeaveCore && window.LeaveCore.leaveKind ? window.LeaveCore.leaveKind({ r: rs || '' }) : (/병가/.test(rs || '') ? '병가' : /출산|결혼|사망|장례|부고|조문|조사|경조/.test(rs || '') ? '경조' : '');   // v28.21
+  const devKind = () => /Android|iPhone|iPod|Mobile|iPad/i.test(navigator.userAgent || '') || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent || '')) ? 'mobile' : 'pc';   // v33.94 : PC 1대 + 휴대폰 1대 로그인
   const isMgrUser = () => S.me && S.me.role !== '일반';
   const isAdm = () => S.me && S.me.role === '관리자';
   function dailyTabs(on) {
