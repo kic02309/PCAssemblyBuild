@@ -4676,7 +4676,7 @@ const SB_KEY = 'sb_publishable_5LoR30TsduFp6ivEaKNkXg_58Vbm2ur';
     Q: 'AG 400 기준 싱글 공랭 기본형 + 쌍팬 일체형 (오쓰 CV620)', R: '(팬2개 장착) 쌍팬 기본형 (어쎄신 120 SE)', S: '(팬2개 장착) + 5V 선정리 (쌍철봉)',
     T: '기본수냉(라디에이터+팬 일체형)', U: '수냉 팬 별도 장착/수냉 5V', V: '수냉쿨러중 컨트롤러가 포함',
     W: '기본형 케이스 쿨러/팬2개 일체형일 경우', Y: '5V 선정리 필요한 경우', Z: '케이스 기본 쿨러 제거할 경우',
-    F: '제조사용 완제품 출고 — 검수까지 체크해야 출고 수량에 들어감 (검수 없으면 OS·안정화 등 작업 환산만 인정)',
+    F: '제조사용 완제품 출고 — 검수 또는 케이스 검수(B·C·D · E·F)까지 체크해야 출고 수량에 들어감 (검수 없으면 OS·안정화 등 작업 환산만 인정)',
     AA: 'COEM+일반DOEM 설치건', AB: 'DOEM+마에스트로', AC: 'O/S 재인증건', AD: '안정화 테스트건', AE: 'O/S미구매 안정화 테스트건', AF: '바이오스 업데이트',
     AG: '부팅후 사진촬영/완충없이 케이스 박스에 담아 송장 붙이는 시간까지/제조완포 포함', AH: 'A,B,C,D,E 급(완충)', AI: '케이스 F급 이상(완충)',
     AJ: 'SSD, 메모리 간단변경', AK: '쌍팬 쿨러 제거후 메모리 변경 / 박스 제외건', AL: '그래픽 탈거후 SSD 변경',
@@ -4721,7 +4721,8 @@ const SB_KEY = 'sb_publishable_5LoR30TsduFp6ivEaKNkXg_58Vbm2ur';
   // src = 하루 요약(sum) 또는 월 계산 결과 : ta(제조 줄 뺀 조립 구분 수량)가 있으면 그걸, 없으면(예전 기록) r10
   function qtyParts(src) { src = src || {}; const T = src.ta || src.r10 || {}, R = src.r10 || {}; return { asm: asmQty(T), ban: num(T.G), ship: num(T.F), mfg: num(src.mq), by: ASM.map(c => [c, num(T[c])]), os: 'OS' in T ? num(T.OS) : num(R.AA) + num(R.AB), st: 'ST' in T ? num(T.ST) : num(R.AD) + num(R.AE) }; }   // v29.51 : os · st (예전 기록은 r10 근사)
   // v29.51 : 출고(F)는 검수(AG)까지 체크된 줄만 = 제조사용 출고 / 검수 없는 출고 체크는 중간 작업(환산만) · OS · ST = 그날 OS(O/S·D+M) · 안정화(안정화·안+삭제) 작업 대수 (줄당 한 번)
-  function typeCounts(doc) { const ta = { OS: 0, ST: 0 }; (doc.rows || []).forEach(r => { if (!r || r.k === '제조' || String(r.o || '').trim() === '' || r.q === '' || r.q == null) return; const m = r.m || {}, q = num(r.q); for (const c of EXCLUSIVE.type) if (m[c]) { if (c !== 'F' || m.AG) ta[c] = (ta[c] || 0) + q; break; } if (m.AA || m.AB) ta.OS += q; if (m.AD || m.AE) ta.ST += q; }); return ta; }
+  // v33.96 : 출고(F) = 검수(AG) 또는 케이스 검수 N3(B·C·D) · N4(E·F) 체크된 줄 (11/25 기간부터 N3·N4 = 검수+완충)
+  function typeCounts(doc) { const ta = { OS: 0, ST: 0 }; (doc.rows || []).forEach(r => { if (!r || r.k === '제조' || String(r.o || '').trim() === '' || r.q === '' || r.q == null) return; const m = r.m || {}, q = num(r.q); for (const c of EXCLUSIVE.type) if (m[c]) { if (c !== 'F' || m.AG || m.N3 || m.N4) ta[c] = (ta[c] || 0) + q; break; } if (m.AA || m.AB) ta.OS += q; if (m.AD || m.AE) ta.ST += q; }); return ta; }
   const QLAB = { C: '일반', D: '특수', D2: '프리', E: '추천', E2: '웍스' };
   function emptyDay(dateStr) {
     const dow = new Date(dateStr + 'T00:00:00').getDay();
@@ -9175,7 +9176,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v33.95';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v33.96';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -22682,7 +22683,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
       const nm = c => { const v = V.sel[c]; return lab(c) + (C.COL[c].kind === 'num' && V.q > 1 && v ? ' ×' + v : (C.COL[c].kind === 'num' && v > 1 ? ' ×' + v : '')); };
       const ks = Object.keys(V.sel); $('#smsum').textContent = ks.length ? ks.map(nm).join(' + ') : '항목을 선택하세요';
       $('#smtip').innerHTML = V.tip || '항목을 누르면 설명이 나옵니다';
-      $('#smhint').innerHTML = Object.keys(V.sel).length && !V.sel.AG ? '<div class="pxmsg warn">검수가 없으면 제조사용 출고에 들어가지 않습니다 (중간작업으로만 인정)</div>' : '';
+      $('#smhint').innerHTML = Object.keys(V.sel).length && !V.sel.AG && !V.sel.N3 && !V.sel.N4 ? '<div class="pxmsg warn">검수가 없으면 제조사용 출고에 들어가지 않습니다 (중간작업으로만 인정)</div>' : '';
       const rs = rows(); $('#smn').textContent = rs.length;
       const L = rs[rs.length - 1]; $('#smlast').innerHTML = L ? `최근 <b>${esc(L.o)}</b> · ${L.q}대 · ${esc(Object.keys(L.m || {}).filter(c => L.m[c]).map(tagOf).join('+') || '-')}` : '아직 입력 없음';
       const m = [];
