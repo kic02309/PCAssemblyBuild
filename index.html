@@ -9168,7 +9168,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v33.80';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v33.81';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -9555,13 +9555,13 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     if (prev) { const h = fcWork(fcHm(prev.t), now, C) / 60, d = eq - prev.eq; if (h > 0 && d > 0) recent = { rate: d / h, from: prev.t }; }
     const dayH = fcWork(fcHm(C.start), fcHm(C.close), C) / 60, pph = ((S.fc && S.fc.base && S.fc.base.ep > 0) ? +S.fc.base.ep : 15.7) / (dayH || 8.5);   // v33.70 : 지난달 1인 하루 평균 환산 (오늘 중간 평균 X)   // 기준 속도 = 근무 인원 × (팀 평균 일 환산 ÷ 하루 근무시간)
     const actN = R.people.filter(p => !p.off && (p.wip > 0 || p.done > 0)).length, std = actN * pph;
-    const rate = recent ? recent.rate * 0.6 + dayRate * 0.4 : dayRate > 0 ? (std > 0 ? dayRate * 0.5 + std * 0.5 : dayRate) : 0;   // 첫 분석 = 오늘 실제 속도 50% + 평소 기준 속도 50%
+    const wD = Math.min(0.5, 0.5 * hours / 2), rate = recent ? recent.rate * 0.6 + dayRate * 0.4 : dayRate > 0 ? (std > 0 ? dayRate * wD + std * (1 - wD) : dayRate) : std;   // v33.81 · 출근 전·직후는 평소 속도만 : 출근 2시간 전에는 오늘 속도 비중을 줄임(아침 수치가 튀는 것 방지)   // 첫 분석 = 오늘 실제 속도 50% + 평소 기준 속도 50%
     const per = R.outTot && R.outTot.units ? R.outTot.conv / R.outTot.units : 0.9, close = fcHm(C.close);
     const sc = n => { const left = Math.max(0, P.wait + P.wip * (1 - prog) + n * per - (carry || 0)), fin = rate > 0 ? fcAdd(now, left / rate * 60, C) : null, atClose = left - rate * fcWork(now, close, C) / 60; return { n, left, fin, over: Math.max(0, atClose) }; };
     const act = R.people.filter(p => !p.off && (p.wip > 0 || p.done > 0)).map(p => Object.assign({}, p, { sp: hours > 0.2 ? (p.done + p.wip * prog) / hours : 0 }));
     const G = {}; act.forEach(p => { const g = G[p.grp] = G[p.grp] || { grp: p.grp, n: 0, wip: 0, done: 0 }; g.n++; g.wip += p.wip; g.done += p.done; });
     const late = R.cards.filter(c => c.st === '준비중' && /^1[7-9]시$|^2\d시$/.test(c.sec)).reduce((a, c) => a + c.conv, 0);
-    return { P, prog, eq, hours, dayRate, recent, std, pph, rate, per, now, base: sc(extra || 0), scen: [...new Set([0, 100, 200, 250, extra || 0])].sort((a, b) => a - b).map(sc), act, groups: Object.values(G), off: R.people.filter(p => p.off).length, stbN: R.cards.filter(c => c.st === '안정화중').length, late };
+    return { P, prog, eq, hours, dayRate, recent, std, pph, rate, wD, per, now, base: sc(extra || 0), scen: [...new Set([0, 100, 200, 250, extra || 0])].sort((a, b) => a - b).map(sc), act, groups: Object.values(G), off: R.people.filter(p => p.off).length, stbN: R.cards.filter(c => c.st === '안정화중').length, late };
   }
   function fcSum(X, extra, carry) { return { t: fcFmt(X.now), eq: Math.round(X.eq * 10) / 10, done: X.P.done, wip: X.P.wip, wait: X.P.wait, rate: Math.round(X.rate * 10) / 10, fin: X.base.fin, over: Math.round(X.base.over * 10) / 10, per: X.per, extra: extra || 0, carry: carry || 0, act: X.act.length }; }
   function fcChipHtml() {
@@ -9586,7 +9586,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     const dayRate = X.hours > 0.2 ? eq / X.hours : 0, dayH = fcWork(fcHm(C.start), fcHm(C.close), C) / 60 || 8.5, std = X.act.length * (B.np > 0 ? +B.np : 11.7) / dayH;
     let recent = null; const prev = (snaps || []).map(x => x.s).filter(s => s && s.t && s.eqU != null && fcWork(fcHm(s.t), now, C) >= 30).pop();
     if (prev) { const h = fcWork(fcHm(prev.t), now, C) / 60, d = eq - prev.eqU; if (h > 0 && d > 0) recent = { rate: d / h, from: prev.t }; }
-    const rate = recent ? recent.rate * 0.6 + dayRate * 0.4 : dayRate > 0 ? dayRate * 0.5 + std * 0.5 : std;
+    const wD = Math.min(0.5, 0.5 * X.hours / 2), rate = recent ? recent.rate * 0.6 + dayRate * 0.4 : dayRate > 0 ? dayRate * wD + std * (1 - wD) : std;
     const err = B.np > 0 && B.np_sd > 0 ? Math.min(0.3, Math.max(0.06, B.np_sd / B.np)) : 0.1;
     return fcBand({ tot, eq, by, left: Math.max(0, tot - eq), rate, dayRate, std, recent, err }, now, C);
   }
@@ -9637,8 +9637,8 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     return `<div class="fc2warn">⚠ 예상값입니다. ${B ? `${bm} 실적의 하루 편차(1인당 하루 ${fcF1(B.np)}대 ±${fcF1(B.np_sd)}대, 약 ±${Math.round(100 * U.err)}%)를 넣어` : '하루 편차(약 ±10%)를 넣어'} <b>시각은 범위로</b> 보여줍니다. 추가 출력·인원 이동이 생기면 달라집니다.</div>
       <div class="fc2two">${fcCard('환산 기준', A, '', `오늘 속도 + ${bm} 평균 (1인당 하루 ${B ? fcF1(B.ep) : '15.7'}환산)`, C)}${fcCard('대수 기준', U, '대', `오늘 속도 + ${bm} 평균 (1인당 하루 ${B ? fcF1(B.np) : '11.7'}대)`, C)}</div>
       <div class="fc2mid"><div class="fc2box"><h4>분류별 진행 · 종료 예상 <small>막대 = 분류별 대수 처리율 · ⚠ = ${esc(C.close)} 넘김</small></h4>${ty}</div><div class="fc2box"><h4>지금 챙길 것 <small>누르면 해당 탭으로</small></h4>${al}</div></div>
-      ${K.pf ? (() => { const f = K.pf, dt = f.todayN != null ? Math.round(100 * (f.todayN / (f.by || 1) - 1)) : null; return `<div class="fc2oct">📅 출력 기록 비교 (${esc(f.kind)} ${f.n}일 · ${+f.from.slice(5, 7)}/${+f.from.slice(8)}~${+f.to.slice(5, 7)}/${+f.to.slice(8)}) · 하루 평균 <b>${Math.round(f.tot)}건</b> (±${Math.round(f.totSd)}) · ${fcFmt(now)}까지 보통 <b>${Math.round(f.by)}건</b>${dt != null ? ` · 오늘 같은 시각까지 <b>${f.todayN}건</b> → <b class="${dt > 10 ? 'r' : dt < -10 ? 'g' : ''}">평소보다 ${Math.abs(dt)}% ${dt >= 0 ? '많음' : '적음'}</b>` : ''} · 남은 출력 예상 <b>${Math.round(f.after)}건</b> (±${Math.round(f.afterSd)}) ≈ ${Math.round(f.after * K.upo)}대${K.auto ? ' <span class="fc2tag">추가 출력에 자동 반영</span>' : ' <span class="fc2tag off">직접 입력값 사용 중</span>'}</div>`; })() : '<div class="fc2oct muted">📅 출력 기록이 없어 추가 출력은 직접 입력값만 씁니다 · [출력 기록 올리기]로 하루치 "전표 출력 현황" 엑셀을 올리면 같은 요일 흐름으로 자동 예상</div>'}
-      <p class="fcnote">· 시간당 처리 = ${A.recent ? '최근(' + esc(A.recent.from) + '~) 속도 60% + 오늘 평균 40%' : `오늘 지금까지 속도 50% + ${bm} 평소 속도(조립 ${X.act.length}명 × 1인 평균) 50% · 30분 뒤 다시 붙여넣으면 최근 속도 60%로 전환`} · 조립중 ${C.wipP}% · 안정화중 ${C.stbP}% 처리된 것으로 계산 · 조립 인원 = 연차 아님 + 오늘 조립중·완료 값 있는 사람 (관리툴 인원표)</p>
+      ${K.pf ? (() => { const f = K.pf, dt = f.todayN != null ? Math.round(100 * (f.todayN / (f.byAt || 1) - 1)) : null; return `<div class="fc2oct">📅 출력 기록 비교 (${esc(f.kind)} ${f.n}일 · ${+f.from.slice(5, 7)}/${+f.from.slice(8)}~${+f.to.slice(5, 7)}/${+f.to.slice(8)}) · 하루 평균 <b>${Math.round(f.tot)}건</b> (±${Math.round(f.totSd)}) · ${fcFmt(now)}까지 보통 <b>${Math.round(f.by)}건</b>${dt != null ? ` · 오늘 ${fcFmt(f.todayAt)}까지 <b>${f.todayN}건</b> (보통 ${Math.round(f.byAt)}건) → <b class="${dt > 10 ? 'r' : dt < -10 ? 'g' : ''}">평소보다 ${Math.abs(dt)}% ${dt >= 0 ? '많음' : '적음'}</b>` : ''} · 남은 출력 예상 <b>${Math.round(f.after)}건</b> (±${Math.round(f.afterSd)}) ≈ ${Math.round(f.after * K.upo)}대${K.auto ? ' <span class="fc2tag">추가 출력에 자동 반영</span>' : ' <span class="fc2tag off">직접 입력값 사용 중</span>'}</div>`; })() : '<div class="fc2oct muted">📅 출력 기록이 없어 추가 출력은 직접 입력값만 씁니다 · [출력 기록 올리기]로 하루치 "전표 출력 현황" 엑셀을 올리면 같은 요일 흐름으로 자동 예상</div>'}
+      <p class="fcnote">· 시간당 처리 = ${A.recent ? '최근(' + esc(A.recent.from) + '~) 속도 60% + 오늘 평균 40%' : `오늘 지금까지 속도 ${Math.round(X.wD * 100)}% + ${bm} 평소 속도(조립 ${X.act.length}명 × 1인 평균) ${100 - Math.round(X.wD * 100)}% · 30분 뒤 다시 붙여넣으면 최근 속도 60%로 전환`} · 조립중 ${C.wipP}% · 안정화중 ${C.stbP}% 처리된 것으로 계산 · 조립 인원 = 연차 아님 + 오늘 조립중·완료 값 있는 사람 (관리툴 인원표)</p>
       ${X.base.over > 0 ? `<div class="fcwarn">⚠ 환산 기준 ${esc(C.close)} 마감에 약 ${fcF1(X.base.over)} 남음 (약 ${Math.round(X.base.over / X.per)}대) · 1시간 연장 ≈ 환산 ${Math.round(X.rate)} 처리</div>` : ''}`;
   }
   function fcWebG(nm) {   // 업무데이터 웹 그룹 (이름 매칭 · 뒤 숫자 무시)
@@ -9663,14 +9663,14 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
       const dayH = fcWork(fcHm(C.start), fcHm(C.close), C) / 60, leftH = fcWork(now, fcHm(C.close), C) / 60, w = C.wipP / 100, b = C.stbP / 100;
       const ep = B && B.ep > 0 ? +B.ep : 15.7, np = B && B.np > 0 ? +B.np : 11.7, ex = K.extra || 0, ca = K.carry || 0;
       const row = (k, f, a, u) => `<tr><td><b>${k}</b></td><td class="fc2f">${f}</td><td>${a}</td><td>${u}</td></tr>`;
-      const rt = Y => Y.recent ? `최근 ${fcF1(Y.recent.rate)} × 60% + 오늘 ${fcF1(Y.dayRate)} × 40%` : `오늘 ${fcF1(Y.dayRate)} × 50% + 평소 ${fcF1(Y.std)} × 50%`;
+      const rt = Y => Y.recent ? `최근 ${fcF1(Y.recent.rate)} × 60% + 오늘 ${fcF1(Y.dayRate)} × 40%` : `오늘 ${fcF1(Y.dayRate)} × ${Math.round(X.wD * 100)}% + 평소 ${fcF1(Y.std)} × ${100 - Math.round(X.wD * 100)}%`;
       return `<div class="fc2warn">계산식과 지금 값입니다 (${fcFmt(now)} 기준). 모든 시간은 <b>출근 ${esc(C.start)} 전 · 점심 ${esc(C.lunch[0])}~${esc(C.lunch[1])}</b>을 빼고 셉니다. 결과는 판단용 예상값입니다.</div>
       <table class="fct fc2calc"><tr><th>항목</th><th>계산식</th><th>환산 기준</th><th>대수 기준</th></tr>
       ${row('① 처리한 양', `조립완료 + 조립중 × ${C.wipP}% + 안정화중 × ${C.stbP}%<small>조립중·안정화중은 아직 덜 끝났으므로 일부만 처리된 것으로 봄</small>`, `${fcF1(P.done)} + 진행중 ${fcF1(P.wip)} × ${Math.round(X.prog * 100)}%<small>(조립중·안정화중 환산 비율로 섞은 진행률)</small> = <b>${fcF1(A.eq)}</b>`, `${Math.round(U.by['조립완료'])} + ${Math.round(U.by['조립중'])} × ${C.wipP}% + ${Math.round(U.by['안정화중'])} × ${C.stbP}% = <b>${fcF1(U.eq)}대</b>`)}
       ${row('② 일한 시간', `${esc(C.start)} ~ 지금, 점심 제외`, `<b>${fcF1(X.hours)}시간</b>`, `<b>${fcF1(X.hours)}시간</b>`)}
       ${row('③ 오늘 속도', '① ÷ ②', `${fcF1(A.eq)} ÷ ${fcF1(X.hours)} = <b>${fcF1(A.dayRate)}</b>/시간`, `${fcF1(U.eq)} ÷ ${fcF1(X.hours)} = <b>${fcF1(U.dayRate)}대</b>/시간`)}
       ${row('④ 평소 속도', `조립 인원 × ${bm} 1인 하루 평균 ÷ 하루 근무시간(${fcF1(dayH)}시간)<small>조립 인원 = 연차 아님 + 오늘 조립중·완료 값 있는 사람 (${n}명 · 관리툴 인원표)</small>`, `${n} × ${fcF1(ep)} ÷ ${fcF1(dayH)} = <b>${fcF1(A.std)}</b>/시간`, `${n} × ${fcF1(np)}대 ÷ ${fcF1(dayH)} = <b>${fcF1(U.std)}대</b>/시간`)}
-      ${row('⑤ 시간당 처리', A.recent ? '최근 속도 60% + 오늘 평균 40%<small>30분 이상 전에 분석한 값과 비교한 최근 속도</small>' : '③ 오늘 속도 50% + ④ 평소 속도 50%<small>30분 뒤 다시 붙여넣으면 최근 속도 60% + 오늘 40%로 바뀜</small>', `${rt(A)} = <b>${fcF1(A.rate)}</b>`, `${rt(U)} = <b>${fcF1(U.rate)}대</b>`)}
+      ${row('⑤ 시간당 처리', A.recent ? '최근 속도 60% + 오늘 평균 40%<small>30분 이상 전에 분석한 값과 비교한 최근 속도</small>' : `③ 오늘 속도 ${Math.round(X.wD * 100)}% + ④ 평소 속도 ${100 - Math.round(X.wD * 100)}%<small>일한 시간 2시간이 될 때까지 오늘 속도 비중을 0→50%로 늘림 (아침 값이 튀는 것 방지) · 30분 뒤 다시 붙여넣으면 최근 속도 60% + 오늘 40%로 바뀜</small>`, `${rt(A)} = <b>${fcF1(A.rate)}</b>`, `${rt(U)} = <b>${fcF1(U.rate)}대</b>`)}
       ${row('⑥ 남은 물량', `준비중 + 조립중 × ${100 - C.wipP}% + 안정화중 × ${100 - C.stbP}%${ex ? ' + 추가 출력' : ''}${ca ? ' − 내일로 넘길 양' : ''}`, `${fcF1(P.wait)} + 진행중 ${fcF1(P.wip)} × ${100 - Math.round(X.prog * 100)}%${ex ? ` + ${ex}대 × ${fcF1(X.per)}` : ''}${ca ? ` − ${fcF1(ca)}` : ''} = <b>${fcF1(A.left)}</b>`, `${Math.round(U.by['준비중'])} + ${Math.round(U.by['조립중'])} × ${100 - C.wipP}% + ${Math.round(U.by['안정화중'])} × ${100 - C.stbP}%${ex ? ` + ${ex}` : ''} = <b>${fcF1(U.left)}대</b>`)}
       ${row('⑦ 종료 예상', '지금 + ⑥ ÷ ⑤ (점심 시간은 건너뜀)', `${fcFmt(now)} + ${fcF1(A.left / A.rate)}시간 = <b>${fcFmt(A.mid)}</b>`, `${fcFmt(now)} + ${fcF1(U.left / U.rate)}시간 = <b>${fcFmt(U.mid)}</b>`)}
       ${row('⑧ 오차 범위', `⑤ 시간당을 ±${bm} 하루 편차 비율만큼 바꿔서 다시 계산<small>${B ? `편차 비율 = 1인 하루 표준편차 ÷ 평균 (${bm} ${B.days}일 · 최소 6%)` : '지난달 자료가 없으면 ±10%'}</small>`, `±${Math.round(A.err * 100)}% → <b>${fcFmt(A.lo)} ~ ${fcFmt(A.hi)}</b>`, `±${Math.round(U.err * 100)}% → <b>${fcFmt(U.lo)} ~ ${fcFmt(U.hi)}</b>`)}
@@ -9724,8 +9724,8 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     const P = (S.fc && S.fc.prt) || [], k = fcKind(today), mean = a => a.reduce((s, v) => s + v, 0) / (a.length || 1), sd = a => { const m = mean(a); return Math.sqrt(mean(a.map(v => (v - m) * (v - m)))); };
     const ds = P.filter(x => x.d < today && fcKind(x.d) === k && fcPrOk(x)).slice(-8); if (ds.length < 2) return null;
     const sum = (x, f) => x.r.reduce((s, v) => s + (f(v) ? v[1] : 0), 0), tot = ds.map(x => sum(x, () => true)), by = ds.map(x => sum(x, v => fcHm(v[0]) <= now)), af = ds.map(x => sum(x, v => fcHm(v[0]) > now));
-    const td = P.find(x => x.d === today);
-    return { kind: k, n: ds.length, from: ds[0].d, to: ds[ds.length - 1].d, tot: mean(tot), totSd: sd(tot), by: mean(by), after: mean(af), afterSd: sd(af), todayN: td ? sum(td, v => fcHm(v[0]) <= now) : null, todayLast: td ? td.r[td.r.length - 1][0] : null };
+    const td = P.find(x => x.d === today), tAt = td ? Math.min(now, fcHm(td.r[td.r.length - 1][0]) || now) : null;   // 오늘 기록이 지금보다 앞에서 끝났으면 그 시각끼리 비교
+    return { kind: k, n: ds.length, from: ds[0].d, to: ds[ds.length - 1].d, tot: mean(tot), totSd: sd(tot), by: mean(by), after: mean(af), afterSd: sd(af), todayN: td ? sum(td, v => fcHm(v[0]) <= tAt) : null, todayAt: tAt, byAt: td ? mean(ds.map(x => sum(x, v => fcHm(v[0]) <= tAt))) : null };
   }
   function fcPrPaste(text) {   // cozmanager 화면 복사(Ctrl+A → Ctrl+C) : 제목 줄의 날짜 + 열 순서(화면 기준)로 읽음
     const t = String(text || '').replace(/\r/g, ''), dm = t.match(/(20\d{2}-\d{2}-\d{2})\s*전표\s*출력\s*현황/); if (!dm) return { err: '제목 줄(<날짜 전표 출력 현황>)이 없음 · 화면 전체(Ctrl+A)를 복사하세요' };
