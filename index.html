@@ -9176,7 +9176,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v33.96';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v33.97';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -10491,6 +10491,22 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     if (view === 'education') { $('#proxy').innerHTML = ''; return window.EDU.render($('#main')); }
   }
   // 저장 안 된 입력이 있으면 먼저 저장 · 실패하면 그래도 넘어갈지 물어봄 (true = 넘어가도 됨)
+  // v33.97 : 새 버전 알림 — 화면을 켜 둔 채 예전 버전으로 계속 저장하는 일을 막음 (3분마다 · 창 다시 볼 때 확인)
+  let verNew = null, verBusy = false;
+  async function verCheck() {
+    if (verBusy || verNew) return; verBusy = true;
+    try { const t = await (await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' })).text(), m = t.match(/const APP_VER = '([^']+)'/);
+      if (m && m[1] !== APP_VER) { verNew = m[1]; if (!S.token || !S.me) return location.reload(); verPop(); } } catch (e) { } finally { verBusy = false; }
+  }
+  function verPop() {
+    if (document.getElementById('verpop')) return;
+    const d = document.createElement('div'); d.id = 'verpop';
+    d.style.cssText = 'position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:99999;background:#1d4ed8;color:#fff;padding:12px 16px;border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.28);display:flex;gap:12px;align-items:center;font-size:14px;font-weight:600';
+    d.innerHTML = `<span>🔄 새 버전(${esc(verNew)})이 올라왔습니다 · 지금 화면 ${esc(APP_VER)} · 새로고침해야 계산이 맞습니다</span><button type="button" style="background:#fff;color:#1d4ed8;border:0;border-radius:8px;padding:7px 14px;font-weight:800;cursor:pointer">저장하고 새로고침</button>`;
+    d.querySelector('button').onclick = async () => { try { if (!(await saveFirst())) return; } catch (e) { } location.reload(); };
+    document.body.appendChild(d);
+  }
+  if (!/[?&]qtest=1/.test(location.search)) { setInterval(verCheck, 180000); document.addEventListener('visibilitychange', () => { if (!document.hidden) verCheck(); }); setTimeout(verCheck, 20000); }
   async function saveFirst() {
     if (!S.dirty && !S.saving) return true;
     const main = $('#main');
