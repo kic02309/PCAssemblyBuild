@@ -9175,7 +9175,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v33.91';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v33.92';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -9573,8 +9573,17 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     return { P, prog, eq, hours, dayRate, recent, std, pph, rate, wD, per, now, base: sc(extra || 0), scen: [...new Set([0, 100, 200, 250, extra || 0])].sort((a, b) => a - b).map(sc), act, groups: Object.values(G), off: R.people.filter(p => p.off).length, stbN: R.cards.filter(c => c.st === '안정화중').length, late };
   }
   function fcSum(X, extra, carry) { return { t: fcFmt(X.now), eq: Math.round(X.eq * 10) / 10, done: X.P.done, wip: X.P.wip, wait: X.P.wait, rate: Math.round(X.rate * 10) / 10, fin: X.base.fin, over: Math.round(X.base.over * 10) / 10, per: X.per, extra: extra || 0, carry: carry || 0, act: X.act.length }; }
-  function fcChipHtml() {
-    if (!S.fc) { S.fc = { cfg: null, snaps: [], loading: true }; api('fc', { op: 'get' }).then(r => { S.fc.cfg = r.cfg || {}; S.fc.snaps = r.snaps || []; S.fc.base = r.base || null; S.fc.last = r.last || null; S.fc.prt = r.prt || []; S.fc.roster = r.roster || []; S.fc.pace = r.pace || []; S.fc.carry = r.carry || null; S.fc.tgt = r.tgt || []; S.fc.team = r.team || null; S.fc.pcarry = r.pcarry || null; S.fc.loading = false; const el = $('#fcchip'); if (el) el.outerHTML = fcChipHtml(); }).catch(() => { S.fc.loading = false; }); }
+  function fcChipHtml() { fcLoad(); return fcChipHtml0(); }
+  function fcLoad() {   // v33.92 : 마감 예측 자료 불러오기 (칩·리포트 버튼 공용)
+    if (!S.fc) { S.fc = { cfg: null, snaps: [], loading: true }; api('fc', { op: 'get' }).then(r => { S.fc.canRep = !!r.canRep; S.fc.cfg = r.cfg || {}; S.fc.snaps = r.snaps || []; S.fc.base = r.base || null; S.fc.last = r.last || null; S.fc.prt = r.prt || []; S.fc.roster = r.roster || []; S.fc.pace = r.pace || []; S.fc.carry = r.carry || null; S.fc.tgt = r.tgt || []; S.fc.team = r.team || null; S.fc.pcarry = r.pcarry || null; S.fc.loading = false; const el = $('#fcchip'); if (el) el.outerHTML = fcChipHtml(); document.querySelectorAll('#fcrepw').forEach(w => { w.outerHTML = fcRepBtn(w.dataset.d, w.dataset.p === '1'); }); }).catch(() => { S.fc.loading = false; }); }
+  }
+  const fcCanRep = () => !!(S.fc && S.fc.canRep);   // v33.92 : 마감 리포트 = 매니저(조직도 직책)만
+  function fcRepBtn(d, prev) {
+    if (!S.fc || S.fc.loading) { fcLoad(); return `<span id="fcrepw" data-d="${esc(d)}" data-p="${prev ? 1 : 0}"></span>`; }
+    if (!fcCanRep()) return '';
+    return prev ? `<button id="fcrep" class="fcchip fcprev" type="button" data-d="${esc(d)}" title="${esc(d)} 마감 리포트"><b>📋 전날 리포트</b></button>` : `<button id="fcrep" class="fcchip" type="button" data-d="${esc(d)}"><b>📋 마감 리포트</b><span class="muted">그날 19:30 분석 기준</span></button>`;
+  }
+  function fcChipHtml0() {
     const L = S.fc.snaps && S.fc.snaps[S.fc.snaps.length - 1], s = L && L.s, close = fcHm(fcCfg().close);
     if (fcLocked()) return `<button id="fcchip" class="fcchip lock" type="button" title="오전 자료는 예측이 크게 흔들려 ${esc(fcCfg().open)}부터 엽니다"><b>⏱ 마감 예측</b><span class="muted">${esc(fcCfg().open)}부터</span></button>`;
     if (!s) return `<button id="fcchip" class="fcchip" type="button"><b>⏱ 마감 예측</b><span class="muted">관리툴 화면 붙여넣기</span></button>`;
@@ -9702,7 +9711,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
         <div><h4>대량건 (5대 이상) <small>${big.length}건</small></h4><div class="fc2scr"><table class="fct"><tr><th>주문번호</th><th>종류</th><th>대수</th><th>상태</th><th>담당</th></tr>${big.map(c => `<tr><td>${esc(c.no)}</td><td>${fcTyC(c.type)}</td><td>${c.units}대</td><td class="${c.st === '준비중' ? 'o' : ''}">${esc(c.st)}</td><td>${fcWho(c.who)}</td></tr>`).join('') || '<tr><td colspan="5">없음</td></tr>'}</table></div></div>
         <div><h4>준비중 묶음 (대기 담당별) <small>아직 조립자 안 정해진 물량</small></h4><div class="fc2scr"><table class="fct"><tr><th>묶음</th><th>건수</th><th>대수</th><th>환산</th><th>가장 오래</th></tr>${Object.entries(Q).sort((a, b) => b[1].a - a[1].a).map(([k, q]) => `<tr><td>${fcWho(k)}</td><td>${q.n}건</td><td>${q.u}</td><td>${fcF1(q.a)}</td><td>${esc(q.old)}</td></tr>`).join('') || '<tr><td colspan="5">없음</td></tr>'}</table></div></div></div>`;
     }
-    if (tab === 'rep') return K.now >= fcHm(C.close) ? fcRepHtml(K) : '<p class="muted">마감(' + esc(C.close) + ') 이후 상황판을 분석하면 리포트가 나옵니다</p>';
+    if (tab === 'rep') return !fcCanRep() ? '<p class="muted">마감 리포트는 매니저만 볼 수 있습니다</p>' : K.now >= fcHm(C.close) ? fcRepHtml(K) : '<p class="muted">마감(' + esc(C.close) + ') 이후 상황판을 분석하면 리포트가 나옵니다</p>';
     if (tab === 'calc') {
       const { A, U } = K, B = (S.fc && S.fc.base) || null, bm = fcBm(B), P = X.P, n = X.act.length;
       const dayH = fcWork(fcHm(C.start), fcHm(C.close), C) / 60, leftH = fcWork(now, fcHm(C.close), C) / 60, w = C.wipP / 100, b = C.stbP / 100;
@@ -9745,7 +9754,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     return fcSumHtml(K);
   }
   function fcView(K) {
-    const tab = S.fcTab || 'sum', tb = [['sum', '요약'], ['type', '분류별'], ['sec', '출력 묶음별'], ['ord', '주문건 확인'], ['ppl', '인원별'], ['calc', '계산식']].concat(K.now >= fcHm(K.C.close) ? [['rep', '📋 마감 리포트']] : []);
+    const tab = S.fcTab || 'sum', tb = [['sum', '요약'], ['type', '분류별'], ['sec', '출력 묶음별'], ['ord', '주문건 확인'], ['ppl', '인원별'], ['calc', '계산식']].concat(K.now >= fcHm(K.C.close) && fcCanRep() ? [['rep', '📋 마감 리포트']] : []);
     const nw = K.now, bd = { type: K.T.filter(m => m.late).length, sec: K.R.cards.filter(c => c.st === '준비중' && /^\d{1,2}시$/.test(c.sec) && fcAge(c.t, nw) >= 300 && fcAge(c.t, nw) < 1200).length, ord: K.R.cards.filter(c => c.st === '준비중' && /퀵|방문|당일|새벽/.test(c.ship)).length };
     const bt = { type: '마감 넘길 분류', sec: '5시간 넘게 대기한 준비중', ord: '급한 배송(퀵·방문·당일·새벽) 준비중' };
     return `<div class="fc2tabs">${tb.map(([k, l]) => `<button type="button" data-fctab="${k}" class="${tab === k ? 'on' : ''}" ${bd[k] ? `title="${bt[k]} ${bd[k]}"` : ''}>${l}${bd[k] ? `<span class="fc2bd">${bd[k]}</span>` : ''}</button>`).join('')}${tab !== 'sum' && tab !== 'ppl' && tab !== 'calc' && tab !== 'rep' ? `<button type="button" class="sw" data-fcsw>${S.fcU === 'a' ? '환산 기준 ⇄ 대수' : '대수 기준 ⇄ 환산'}</button>` : ''}</div><div class="fc2body">${fcTabHtml(tab, K)}</div>`;
@@ -9941,7 +9950,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
         const d0 = new Date(), cy = fcCarry(R, d0.getHours() * 60 + d0.getMinutes());
         try { await api('fc', { op: 'carrySave', c: cy, r: { bd: R.bd, cards: R.cards } }); S.fc.carry = cy; toast(`${R.bd} 상황판을 오늘 이월 내역으로 저장했습니다 (실제 이월 ${cy.act.n}건)`); } catch (e) { return toast('이월 저장 실패 : ' + e.message, true); }
         $('#fcraw2', bg).value = ''; $('#fcinbox', bg).hidden = true;
-        if (S.fcK) { S.fcTab = 'rep'; $('#fcout', bg).innerHTML = fcView(S.fcK); } else $('#fcout', bg).innerHTML = `<div class="frep">${fcCarryHtml(cy, null)}</div><p class="muted">① 오늘 상황판을 분석하면 마감 리포트에 같이 나옵니다.</p>`;
+        if (S.fcK) { S.fcTab = fcCanRep() ? 'rep' : 'sum'; $('#fcout', bg).innerHTML = fcView(S.fcK); } else $('#fcout', bg).innerHTML = `<div class="frep">${fcCarryHtml(cy, null)}</div><p class="muted">① 오늘 상황판을 분석하면 마감 리포트에 같이 나옵니다.</p>`;
       };
       $('#fcgo', bg).onclick = async () => {
         if (fcLocked()) return toast(`마감 예측은 ${fcCfg().open}부터 분석할 수 있습니다`, true);
@@ -9952,10 +9961,10 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
         if (R.miss.length) { $('#fcout', bg).innerHTML = `<div class="fcwarn">읽지 못한 부분이 있습니다 : ${esc(R.miss.join(' · '))}<br><small>관리툴 "조립처리 상황" 화면 전체(Ctrl+A)를 복사했는지 확인하세요. 화면 형식이 바뀌었으면 붙여넣기 내용을 보내 주세요.</small></div>`; return; }
         const C2 = Object.assign(fcCfg(), { close: fcHm($('#fcclose', bg).value.trim()) != null ? $('#fcclose', bg).value.trim() : fcCfg().close });
         const d = new Date(), now = d.getHours() * 60 + d.getMinutes(), extra = String(st.extra || '').trim() === '' ? null : +st.extra || 0, carry = +st.carry || 0;
-        try { const r = await api('fc', { op: 'get' }); S.fc.snaps = r.snaps || []; S.fc.cfg = r.cfg || S.fc.cfg; S.fc.base = r.base || S.fc.base; S.fc.prt = r.prt || S.fc.prt; S.fc.roster = r.roster || S.fc.roster; S.fc.pace = r.pace || S.fc.pace; S.fc.tgt = r.tgt || S.fc.tgt; S.fc.team = r.team || S.fc.team; S.fc.carry = r.carry || S.fc.carry; S.fc.pcarry = r.pcarry || S.fc.pcarry; } catch (e) { }
+        try { const r = await api('fc', { op: 'get' }); S.fc.canRep = !!r.canRep; S.fc.snaps = r.snaps || []; S.fc.cfg = r.cfg || S.fc.cfg; S.fc.base = r.base || S.fc.base; S.fc.prt = r.prt || S.fc.prt; S.fc.roster = r.roster || S.fc.roster; S.fc.pace = r.pace || S.fc.pace; S.fc.tgt = r.tgt || S.fc.tgt; S.fc.team = r.team || S.fc.team; S.fc.carry = r.carry || S.fc.carry; S.fc.pcarry = r.pcarry || S.fc.pcarry; } catch (e) { }
         const K = fcBuild(R, now, C2, extra, carry, S.fc.snaps);
         if (!K) { $('#fcout', bg).innerHTML = '<div class="fcwarn">아직 처리 속도를 계산할 수 없습니다 (출근 직후이거나 완료 물량이 없음)</div>'; return; }
-        S.fcK = K; S.fcKDay = S.today; S.fcTab = now >= fcHm(C2.close) ? 'rep' : 'sum'; S.fcAt = fcFmt(now) + ' 붙여넣기 기준 · ' + S.me.name;
+        S.fcK = K; S.fcKDay = S.today; S.fcTab = now >= fcHm(C2.close) && fcCanRep() ? 'rep' : 'sum'; S.fcAt = fcFmt(now) + ' 붙여넣기 기준 · ' + S.me.name;
         $('#fcraw', bg).value = ''; $('#fcinbox', bg).hidden = true; $('#fcre', bg).textContent = '다시 붙여넣기';   // 붙여넣은 화면 내용은 지우고 결과만 남김
         $('#fcat', bg).textContent = S.fcAt + ' · 조립 ' + K.X.act.length + '명 · ' + C2.close + ' 마감';
         $('#fcout', bg).innerHTML = fcView(K);
@@ -9978,7 +9987,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
       <div class="ddteam-k"><small>팀 목표</small><b>${g.team ? f1d(g.team) : '-'}</b></div>
       <div class="ddteam-k"><small>팀 평균 (${cnt}명 ${lab})</small><b>${f1d(avg)}</b></div>${pend ? `<button class="sm ddpend" id="ddpend" title="휴무 기록이 없는데 업무데이터가 없거나 실적 0인 사람 · 확인 전까지 팀 평균에서 뺌(실적 0은 0점으로 넣음)">확인 필요 <b>${pend}</b></button>` : ''}
       <div class="ddteam-k"><small>팀 달성률</small><b class="${rt == null ? '' : LVC[lvOf(avg, g.team, D.GY)] + 't'}">${rt == null ? (g.team ? '-' : '팀 목표 없음') : rt + '%'}</b></div>
-      <div class="ddteam-k"><small>오늘 ${tMode() === 't' ? '팀' : '개인'} 목표 달성</small><b>${D.hit}<span> / ${D.tw.length}명</span></b></div>${D.r && D.r.date === S.today && canFc() ? fcChipHtml() + (D.r.prevWork && D.r.prevWork < S.today ? `<button id="fcrep" class="fcchip fcprev" type="button" data-d="${esc(D.r.prevWork)}" title="${esc(D.r.prevWork)} 마감 리포트"><b>📋 전날 리포트</b></button>` : '') : D.r && D.r.date < S.today && canFc() ? `<button id="fcrep" class="fcchip" type="button" data-d="${esc(D.r.date)}"><b>📋 마감 리포트</b><span class="muted">그날 19:30 분석 기준</span></button>` : ''}</div>`; };
+      <div class="ddteam-k"><small>오늘 ${tMode() === 't' ? '팀' : '개인'} 목표 달성</small><b>${D.hit}<span> / ${D.tw.length}명</span></b></div>${D.r && D.r.date === S.today && canFc() ? fcChipHtml() + (D.r.prevWork && D.r.prevWork < S.today ? fcRepBtn(D.r.prevWork, true) : '') : D.r && D.r.date < S.today && canFc() ? fcRepBtn(D.r.date, false) : ''}</div>`; };
   // 이번 달 달성일 · 미달일 : 월 목록 자료(같은 캐시)로 계산해 채움
   async function fillHits(ym, scope) {
     if (!ym || !$('[data-hm]', scope)) return;
