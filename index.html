@@ -4459,6 +4459,7 @@ html[data-theme=dark] .lo-meta-status[data-saved=true]{color:#8ad5c6}
 .hp.ok{--c:#33c47a}.hp.mid{--c:#f0b43a}.hp.low{--c:#e24b4a}.hp.over{--c:#e24b4a;border-color:#e24b4a}.hp.over i{border-radius:14px}
 .hp .tx{position:absolute;left:20px;top:0;bottom:0;display:flex;align-items:center;gap:6px;font-size:22px;color:#fff;paint-order:stroke fill;-webkit-text-stroke:5px #07131f}
 .hp .tx b{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}.hp .tx small{font-size:20px;color:#d6e6f7;font-weight:600}
+body.lo-hub-lost::before{content:'⚠ 스위치(아두이노) 연결 끊김 · 자동으로 다시 연결 중 — 지금 누른 버튼은 반영되지 않습니다';position:fixed;left:0;right:0;top:0;z-index:2147483000;background:#dc2626;color:#fff;font-weight:800;font-size:18px;text-align:center;padding:10px;box-shadow:0 2px 10px #0006;animation:loHubBlink 1s steps(2) infinite}@keyframes loHubBlink{50%{background:#991b1b}}
 .nw-sw{width:230px;flex:none;position:relative}
 .nw-sw .nw-half{display:none;position:absolute;inset:0;box-sizing:border-box;background:linear-gradient(160deg,#ffb547,#f08a00);border:4px solid #ffe2a8;color:#1a1200;border-radius:28px;flex-direction:column;align-items:center;justify-content:center;gap:10px;box-shadow:0 0 0 6px rgba(255,170,40,.35),0 0 40px rgba(255,170,40,.5)}.nw-sw.half .nw-half{display:flex}.nw-sw .nw-half b{font-size:96px;font-weight:900;line-height:1}.nw-sw .nw-half small{font-size:24px;font-weight:800;white-space:nowrap}.nw-sw svg{display:block;width:230px;height:230px}.nw-sw .sp{display:none}.nw-sw[data-pressed="true"] .sp{display:inline}.nw-sw[data-pressed="true"] .si{display:none}
 .nw-note{font-size:20px;color:#bbd3ee;text-align:center}
@@ -9107,7 +9108,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v33.68';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v33.69';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -18284,10 +18285,10 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
   function hubStName(r, id) { const st = r?.stations?.find(x => x.id === id); return st ? `${loLineName(st.line)} ${+st.stage + 1}공정 · ${st.assignedName || '담당 없음'}` : ''; }
   function hubPaint() {
     const el = document.getElementById('loHubSt'); if (!el) return;
-    const l = HUB.log[0];
+    const l = HUB.log.find(x => x.n !== '-');
     el.className = 'lo-hub-st' + (HUB.on ? ' on' : '');
     el.className += HUB.on && HUB.test ? ' test' : '';
-    el.innerHTML = HUB.on ? `● 스위치 연결됨${HUB.test ? (lopOn() ? ' · 라인 연습 중' : ' · 신호 확인 모드') : ''}${l ? ` · ${esc(l.t)} ${l.n}번 ${esc(HUB.test ? '신호' : l.ok ? '완료' : l.msg)}` : ' · 대기 중'}` : '○ 스위치 연결 안 됨';
+    el.innerHTML = HUB.lost && !HUB.on ? `⚠ 스위치 연결 끊김 · 다시 연결 중${HUB.drops ? ' · 오늘 ' + HUB.drops + '번 끊김' : ''}` : HUB.on ? `● 스위치 연결됨${HUB.test ? (lopOn() ? ' · 라인 연습 중' : ' · 신호 확인 모드') : ''}${l ? ` · ${esc(l.t)} ${l.n}번 ${esc(HUB.test ? '신호' : l.ok ? '완료' : l.msg)}` : ' · 대기 중'}` : '○ 스위치 연결 안 됨';
   }
   function hubAdd(n, ok, msg, st) {
     HUB.log.unshift({ n, ok, msg, st: st?.id || '', t: new Date().toLocaleTimeString('ko-KR', { hour12: false }) }); HUB.log.length = Math.min(HUB.log.length, 30);
@@ -18335,20 +18336,33 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
         while ((i = buf.indexOf('\n')) >= 0) { const ln = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (ln) { HUB.raw.unshift(new Date().toLocaleTimeString('ko-KR', { hour12: false }) + '  ' + ln.slice(0, 40)); HUB.raw.length = Math.min(HUB.raw.length, 20); const rw = document.getElementById('loHubRaw'); if (rw) rw.textContent = HUB.raw.slice(0, 8).join('\n'); } const m = ln.match(/^LINE\s*([1-8])$/i); if (m) hubHit(+m[1]); }
         if (buf.length > 200) buf = ''; }
     } catch (e) { console.warn('hub', e); }
-    finally { try { rd.releaseLock(); } catch (e) { } await closed; try { await port.close(); } catch (e) { } HUB.on = false; HUB.reader = null; hubPaint(); if (!HUB.stop) toast('버튼(아두이노) 연결이 끊겼습니다. USB를 확인하세요', true); HUB.stop = false; }
+    finally { try { rd.releaseLock(); } catch (e) { } await closed; try { await port.close(); } catch (e) { } HUB.on = false; HUB.reader = null; const manual = HUB.stop; HUB.stop = false; if (!manual) hubLost(); else hubPaint(); }
+  }
+  // v33.69 : 연결이 끊기면 바로 자동 다시 연결 (0.3초 → 이후 1초 간격, 계속) · 끊김/복구 시각 기록 · 끊긴 동안 빨간 띠
+  function hubEvt(msg, ok) { HUB.log.unshift({ n: '-', ok: !!ok, msg, st: ok ? msg : '', t: new Date().toLocaleTimeString('ko-KR', { hour12: false }) }); HUB.log.length = Math.min(HUB.log.length, 30); }
+  function hubBand() { document.body.classList.toggle('lo-hub-lost', !!HUB.lost); }
+  function hubLost() {
+    if (!HUB.lost) { HUB.lost = Date.now(); HUB.drops = (HUB.drops || 0) + 1; hubEvt('연결 끊김'); toast('스위치 연결 끊김 · 자동으로 다시 연결합니다', true); }
+    hubBand(); hubPaint(); clearTimeout(HUB.rt); HUB.rt = setTimeout(hubRetry, 300);
+  }
+  async function hubRetry() {
+    if (HUB.on || !HUB.lost) return;
+    try { const ps = await navigator.serial.getPorts(); if (ps[0]) { await hubOpen(ps[0]); return; } } catch (e) { }
+    clearTimeout(HUB.rt); HUB.rt = setTimeout(hubRetry, 1000);
   }
   async function hubOpen(port) {
     if (HUB.on) return;
     await port.open({ baudRate: 9600 }); HUB.port = port; HUB.on = true; HUB.stop = false; HUB.last = {};
     try { localStorage.setItem('loHub', '1'); } catch (e) { }   // v31.61 : 이 PC 기억 → 재부팅 후 자동 연결
+    if (HUB.lost) { const sec = Math.round((Date.now() - HUB.lost) / 100) / 10; hubEvt(`다시 연결됨 (${sec}초 끊김)`, true); toast(`스위치 다시 연결됨 (${sec}초)`); HUB.lost = 0; clearTimeout(HUB.rt); hubBand(); }
     hubPaint(); hubRead();
   }
-  async function hubClose() { HUB.stop = true; try { localStorage.removeItem('loHub'); } catch (e) { } try { await HUB.reader?.cancel(); } catch (e) { } }
+  async function hubClose() { HUB.stop = true; HUB.lost = 0; clearTimeout(HUB.rt); hubBand(); try { localStorage.removeItem('loHub'); } catch (e) { } try { await HUB.reader?.cancel(); } catch (e) { } }
   async function hubAuto() {   // 이 창에서 한 번 연결했으면 새로고침 · USB 다시 꽂을 때 자동으로 다시 연결
     if (!hubOk() || HUB.on || loMonSeat) return; let want = false; try { want = localStorage.getItem('loHub') === '1' || sessionStorage.getItem('loHub') === '1'; } catch (e) { } if (!want) return;
     try { const ps = await navigator.serial.getPorts(); if (ps[0]) { await hubOpen(ps[0]); toast('버튼(아두이노) 자동 연결됨 · ' + (HUB.test ? '신호 확인 모드 (완료 안 됨)' : '실제 모드'), HUB.test); } } catch (e) { console.warn('hub auto', e); }
   }
-  if (navigator.serial) navigator.serial.addEventListener('connect', () => setTimeout(hubAuto, 1500));
+  if (navigator.serial) navigator.serial.addEventListener('connect', () => { if (HUB.lost) { clearTimeout(HUB.rt); HUB.rt = setTimeout(hubRetry, 200); } else setTimeout(hubAuto, 1500); });   // v33.69 : 끊긴 뒤 USB가 다시 보이면 바로 연결
   function hubModal() {
     const r = LO.data; if (!r) return;
     if (!hubOk()) { modal(`<h3>🔌 버튼 연결</h3><p>이 브라우저는 USB 버튼(아두이노) 연결을 지원하지 않습니다.<br><b>Edge</b> 또는 <b>크롬</b>에서 열어 주세요.</p><div class="acts"><button data-c>닫기</button></div>`, (bg, close) => { $('[data-c]', bg).onclick = close; }); return; }
@@ -18360,7 +18374,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
         <div class="muted" style="font-size:12px;margin:4px 0 0">누른 스위치 번호에 불이 켜집니다 · 숫자는 누른 횟수</div>
         <details class="lo-hubraw"><summary>받은 신호 보기 (문제 확인용)</summary><pre id="loHubRaw">${esc(HUB.raw.slice(0, 8).join('\n') || '(아직 받은 신호 없음)')}</pre></details></div>
       <div class="lo-hubmap2"><div class="h">스위치를 누르면 완료될 자리</div>${[[1, 2, 3, 4], [5, 6, 7, 8]].map(G => `<div class="col">${G.map(n => `<label data-hbrow="${n}"><b>스위치 ${n}</b><select data-hb="${n}">${opts(m[n])}</select><select data-hp="${n}" title="1대가 다음 공정으로 넘어가는 데 필요한 버튼 횟수"><option value="1"${m[n] && hubPressOf(m[n]) === 2 ? '' : ' selected'}>1대당 1번</option><option value="2"${m[n] && hubPressOf(m[n]) === 2 ? ' selected' : ''}>1대당 2번</option></select></label>`).join('')}</div>`).join('')}</div>
-      ${HUB.log.length ? `<details class="lo-hublog"><summary>최근 스위치 기록 ${HUB.log.length}건</summary><ul>${HUB.log.map(l => `<li>${esc(l.t)} · 스위치 ${l.n} · ${l.ok ? '✓ ' + esc(l.st) + ' 완료' : '✕ ' + esc(l.msg)}</li>`).join('')}</ul></details>` : ''}
+      ${HUB.log.length ? `<details class="lo-hublog"><summary>최근 스위치 기록 ${HUB.log.length}건</summary><ul>${HUB.log.map(l => `<li>${esc(l.t)} · ${l.n === '-' ? (l.ok ? '🔌 ' : '⚠ ') + esc(l.msg) : `스위치 ${l.n} · ${l.ok ? '✓ ' + esc(l.st) + ' 완료' : '✕ ' + esc(l.msg)}`}</li>`).join('')}</ul></details>` : ''}
       <div class="acts"><button data-c style="margin-right:auto">닫기</button><button data-hr>처음 값으로</button><button data-hs>저장</button>${HUB.on ? '<button data-hx>연결 끊기</button>' : '<button class="primary" data-ho>아두이노 연결</button>'}</div>`, (bg, close) => {
       $('[data-c]', bg).onclick = close;
       $('#loHubTest', bg).onchange = e => { HUB.test = e.target.checked; try { localStorage.setItem('loHubTest', HUB.test ? '1' : '0'); } catch (x) { } hubPaint(); toast(HUB.test ? '신호 확인 모드 : 스위치를 눌러도 완료되지 않습니다' : '실제 모드 : 스위치를 누르면 그 자리 작업이 완료됩니다', !HUB.test); };
