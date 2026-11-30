@@ -9168,7 +9168,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v33.79';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v33.80';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -9587,7 +9587,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     let recent = null; const prev = (snaps || []).map(x => x.s).filter(s => s && s.t && s.eqU != null && fcWork(fcHm(s.t), now, C) >= 30).pop();
     if (prev) { const h = fcWork(fcHm(prev.t), now, C) / 60, d = eq - prev.eqU; if (h > 0 && d > 0) recent = { rate: d / h, from: prev.t }; }
     const rate = recent ? recent.rate * 0.6 + dayRate * 0.4 : dayRate > 0 ? dayRate * 0.5 + std * 0.5 : std;
-    const err = B.np > 0 && B.np_sd > 0 ? Math.min(0.3, B.np_sd / B.np) : 0.1;
+    const err = B.np > 0 && B.np_sd > 0 ? Math.min(0.3, Math.max(0.06, B.np_sd / B.np)) : 0.1;
     return fcBand({ tot, eq, by, left: Math.max(0, tot - eq), rate, dayRate, std, recent, err }, now, C);
   }
   function fcBand(Y, now, C) {   // 시간당 처리 ±오차 → 종료 시각 범위 · 마감까지 처리 가능량
@@ -9597,7 +9597,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
   }
   function fcCalcA(R, now, C, X, extra, carry) {   // 환산 기준 (기존 계산 · 막대는 주문 카드 환산)
     const B = (S.fc && S.fc.base) || {}, by = {}; FC_ST.forEach(([k]) => { by[k] = 0; }); R.cards.forEach(c => { by[c.st] = (by[c.st] || 0) + c.conv; });
-    const err = B.ep > 0 && B.ep_sd > 0 ? Math.min(0.3, B.ep_sd / B.ep) : 0.1, left = X.base.left;
+    const err = B.ep > 0 && B.ep_sd > 0 ? Math.min(0.3, Math.max(0.06, B.ep_sd / B.ep)) : 0.1, left = X.base.left;
     return fcBand({ tot: X.P.wait + X.P.wip + X.P.done + (extra || 0) * X.per, eq: X.eq, by, left, rate: X.rate, dayRate: X.dayRate, std: X.std, recent: X.recent, err }, now, C);
   }
   function fcTypes(R, X, now, C) {   // 분류별 : 대수 처리율 · 종료 예상(환산 속도를 처리 비율로 나눔)
@@ -9620,6 +9620,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
       <div class="fc2big">${fcFmt(Y.mid)}<span>예상 ${fcFmt(Y.lo)} ~ ${fcFmt(Y.hi)}</span></div>${fcLg()}${fcStk(Y.by, tot, true)}
       <div class="fc2kv"><div><small>남은 물량</small><b>${Math.round(Y.left).toLocaleString()}${u}</b></div><div><small>시간당 처리</small><b>${Math.round(Y.rate)}${u}</b></div><div><small>${esc(C.close)}까지 가능</small><b>${Math.round(Y.cap).toLocaleString()}${u}</b></div><div><small>${mOk ? '여유' : '부족'}</small><b class="${mOk ? 'g' : 'r'}">${mOk ? '+' : '−'}${Math.round(Math.abs(Y.marg))}${u}</b><em>±${Math.round(Y.cap * Y.err)}</em></div></div></div>`;
   }
+  const fcBm = B => !B ? '지난달' : B.kind ? `${+String(B.to || B.month).slice(5, 7)}월 ${B.kind}` : +B.month.slice(5) + '월';   // v33.80 : 최근 4주 같은 요일 종류
   function fcSumHtml(K) {
     const { R, X, A, U, C, T, now } = K, B = (S.fc && S.fc.base) || null, close = fcHm(C.close);
     const urg = R.cards.filter(c => c.st === '준비중' && /퀵|방문|당일|새벽/.test(c.ship)), oldW = R.cards.filter(c => c.st === '준비중' && /^\d{1,2}시$/.test(c.sec) && fcAge(c.t, now) >= 300 && fcAge(c.t, now) < 1200);   // 시간 묶음 · 오늘 출력분만
@@ -9632,9 +9633,9 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
       q0 ? `<div class="fc2al" data-fctab="ord"><b>${q0[1].n}건</b><span>${esc(q0[0])} 묶음 미배정 물량 최다 (환산 ${fcF1(q0[1].a)})</span><em>주문건 ›</em></div>` : ''].join('') || '<p class="muted">지금 눈에 띄는 지연 없음</p>';
     const ty = T.map(m => `<div class="fc2ty ${m.late ? 'late' : ''}"><span class="k"><i style="background:${fcTc(m.k)}"></i>${esc(m.k)}</span><div class="fc2mb" style="background:${fcTc(m.k)}22"><i style="width:${(100 * m.ue / m.u).toFixed(1)}%;background:${fcTc(m.k)}"></i><s>${Math.round(100 * m.ue / m.u)}%</s></div><span class="n">${Math.round(m.ue)}/${m.u}대</span><span class="f">${m.late ? '⚠ ' : ''}${fcFmt(m.fin)}</span></div>`).join('');
     const today = R.outTot ? R.outTot.units : U.tot, pct = B && B.team > 0 ? Math.round(100 * (today / B.team - 1)) : null;
-    const bm = B ? +B.month.slice(5) + '월' : '지난달';
-    return `<div class="fc2warn">⚠ 예상값입니다. ${B ? `${bm} 실적의 하루 편차(1인 하루 ${fcF1(B.np)}대 ±${fcF1(B.np_sd)}대, 약 ±${Math.round(100 * U.err)}%)를 넣어` : '하루 편차(약 ±10%)를 넣어'} <b>시각은 범위로</b> 보여줍니다. 추가 출력·인원 이동이 생기면 달라집니다.</div>
-      <div class="fc2two">${fcCard('환산 기준', A, '', `오늘 속도 + ${bm} 1인 ${B ? fcF1(B.ep) : '15.7'}환산/일`, C)}${fcCard('대수 기준', U, '대', `오늘 속도 + ${bm} 1인 ${B ? fcF1(B.np) : '11.7'}대/일`, C)}</div>
+    const bm = fcBm(B);
+    return `<div class="fc2warn">⚠ 예상값입니다. ${B ? `${bm} 실적의 하루 편차(1인당 하루 ${fcF1(B.np)}대 ±${fcF1(B.np_sd)}대, 약 ±${Math.round(100 * U.err)}%)를 넣어` : '하루 편차(약 ±10%)를 넣어'} <b>시각은 범위로</b> 보여줍니다. 추가 출력·인원 이동이 생기면 달라집니다.</div>
+      <div class="fc2two">${fcCard('환산 기준', A, '', `오늘 속도 + ${bm} 평균 (1인당 하루 ${B ? fcF1(B.ep) : '15.7'}환산)`, C)}${fcCard('대수 기준', U, '대', `오늘 속도 + ${bm} 평균 (1인당 하루 ${B ? fcF1(B.np) : '11.7'}대)`, C)}</div>
       <div class="fc2mid"><div class="fc2box"><h4>분류별 진행 · 종료 예상 <small>막대 = 분류별 대수 처리율 · ⚠ = ${esc(C.close)} 넘김</small></h4>${ty}</div><div class="fc2box"><h4>지금 챙길 것 <small>누르면 해당 탭으로</small></h4>${al}</div></div>
       ${K.pf ? (() => { const f = K.pf, dt = f.todayN != null ? Math.round(100 * (f.todayN / (f.by || 1) - 1)) : null; return `<div class="fc2oct">📅 출력 기록 비교 (${esc(f.kind)} ${f.n}일 · ${+f.from.slice(5, 7)}/${+f.from.slice(8)}~${+f.to.slice(5, 7)}/${+f.to.slice(8)}) · 하루 평균 <b>${Math.round(f.tot)}건</b> (±${Math.round(f.totSd)}) · ${fcFmt(now)}까지 보통 <b>${Math.round(f.by)}건</b>${dt != null ? ` · 오늘 같은 시각까지 <b>${f.todayN}건</b> → <b class="${dt > 10 ? 'r' : dt < -10 ? 'g' : ''}">평소보다 ${Math.abs(dt)}% ${dt >= 0 ? '많음' : '적음'}</b>` : ''} · 남은 출력 예상 <b>${Math.round(f.after)}건</b> (±${Math.round(f.afterSd)}) ≈ ${Math.round(f.after * K.upo)}대${K.auto ? ' <span class="fc2tag">추가 출력에 자동 반영</span>' : ' <span class="fc2tag off">직접 입력값 사용 중</span>'}</div>`; })() : '<div class="fc2oct muted">📅 출력 기록이 없어 추가 출력은 직접 입력값만 씁니다 · [출력 기록 올리기]로 하루치 "전표 출력 현황" 엑셀을 올리면 같은 요일 흐름으로 자동 예상</div>'}
       <p class="fcnote">· 시간당 처리 = ${A.recent ? '최근(' + esc(A.recent.from) + '~) 속도 60% + 오늘 평균 40%' : `오늘 지금까지 속도 50% + ${bm} 평소 속도(조립 ${X.act.length}명 × 1인 평균) 50% · 30분 뒤 다시 붙여넣으면 최근 속도 60%로 전환`} · 조립중 ${C.wipP}% · 안정화중 ${C.stbP}% 처리된 것으로 계산 · 조립 인원 = 연차 아님 + 오늘 조립중·완료 값 있는 사람 (관리툴 인원표)</p>
@@ -9658,7 +9659,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
         <div><h4>준비중 묶음 (대기 담당별) <small>아직 조립자 안 정해진 물량</small></h4><div class="fc2scr"><table class="fct"><tr><th>묶음</th><th>건수</th><th>대수</th><th>환산</th><th>가장 오래</th></tr>${Object.entries(Q).sort((a, b) => b[1].a - a[1].a).map(([k, q]) => `<tr><td>${fcWho(k)}</td><td>${q.n}건</td><td>${q.u}</td><td>${fcF1(q.a)}</td><td>${esc(q.old)}</td></tr>`).join('') || '<tr><td colspan="5">없음</td></tr>'}</table></div></div></div>`;
     }
     if (tab === 'calc') {
-      const { A, U } = K, B = (S.fc && S.fc.base) || null, bm = B ? +B.month.slice(5) + '월' : '지난달', P = X.P, n = X.act.length;
+      const { A, U } = K, B = (S.fc && S.fc.base) || null, bm = fcBm(B), P = X.P, n = X.act.length;
       const dayH = fcWork(fcHm(C.start), fcHm(C.close), C) / 60, leftH = fcWork(now, fcHm(C.close), C) / 60, w = C.wipP / 100, b = C.stbP / 100;
       const ep = B && B.ep > 0 ? +B.ep : 15.7, np = B && B.np > 0 ? +B.np : 11.7, ex = K.extra || 0, ca = K.carry || 0;
       const row = (k, f, a, u) => `<tr><td><b>${k}</b></td><td class="fc2f">${f}</td><td>${a}</td><td>${u}</td></tr>`;
@@ -9672,13 +9673,13 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
       ${row('⑤ 시간당 처리', A.recent ? '최근 속도 60% + 오늘 평균 40%<small>30분 이상 전에 분석한 값과 비교한 최근 속도</small>' : '③ 오늘 속도 50% + ④ 평소 속도 50%<small>30분 뒤 다시 붙여넣으면 최근 속도 60% + 오늘 40%로 바뀜</small>', `${rt(A)} = <b>${fcF1(A.rate)}</b>`, `${rt(U)} = <b>${fcF1(U.rate)}대</b>`)}
       ${row('⑥ 남은 물량', `준비중 + 조립중 × ${100 - C.wipP}% + 안정화중 × ${100 - C.stbP}%${ex ? ' + 추가 출력' : ''}${ca ? ' − 내일로 넘길 양' : ''}`, `${fcF1(P.wait)} + 진행중 ${fcF1(P.wip)} × ${100 - Math.round(X.prog * 100)}%${ex ? ` + ${ex}대 × ${fcF1(X.per)}` : ''}${ca ? ` − ${fcF1(ca)}` : ''} = <b>${fcF1(A.left)}</b>`, `${Math.round(U.by['준비중'])} + ${Math.round(U.by['조립중'])} × ${100 - C.wipP}% + ${Math.round(U.by['안정화중'])} × ${100 - C.stbP}%${ex ? ` + ${ex}` : ''} = <b>${fcF1(U.left)}대</b>`)}
       ${row('⑦ 종료 예상', '지금 + ⑥ ÷ ⑤ (점심 시간은 건너뜀)', `${fcFmt(now)} + ${fcF1(A.left / A.rate)}시간 = <b>${fcFmt(A.mid)}</b>`, `${fcFmt(now)} + ${fcF1(U.left / U.rate)}시간 = <b>${fcFmt(U.mid)}</b>`)}
-      ${row('⑧ 오차 범위', `⑤ 시간당을 ±${bm} 하루 편차 비율만큼 바꿔서 다시 계산<small>${B ? `편차 비율 = 1인 하루 표준편차 ÷ 평균 (${bm} 평일 ${B.days}일)` : '지난달 자료가 없으면 ±10%'}</small>`, `±${Math.round(A.err * 100)}% → <b>${fcFmt(A.lo)} ~ ${fcFmt(A.hi)}</b>`, `±${Math.round(U.err * 100)}% → <b>${fcFmt(U.lo)} ~ ${fcFmt(U.hi)}</b>`)}
+      ${row('⑧ 오차 범위', `⑤ 시간당을 ±${bm} 하루 편차 비율만큼 바꿔서 다시 계산<small>${B ? `편차 비율 = 1인 하루 표준편차 ÷ 평균 (${bm} ${B.days}일 · 최소 6%)` : '지난달 자료가 없으면 ±10%'}</small>`, `±${Math.round(A.err * 100)}% → <b>${fcFmt(A.lo)} ~ ${fcFmt(A.hi)}</b>`, `±${Math.round(U.err * 100)}% → <b>${fcFmt(U.lo)} ~ ${fcFmt(U.hi)}</b>`)}
       ${row('⑨ 마감까지 가능', `⑤ × 남은 근무시간 (지금 ~ ${esc(C.close)}, 점심 제외 ${fcF1(leftH)}시간)`, `${fcF1(A.rate)} × ${fcF1(leftH)} = <b>${fcF1(A.cap)}</b>`, `${fcF1(U.rate)} × ${fcF1(leftH)} = <b>${fcF1(U.cap)}대</b>`)}
       ${row('⑩ 여유 / 부족', '⑨ − ⑥ (± ⑨ × 편차 비율)', `${fcF1(A.cap)} − ${fcF1(A.left)} = <b class="${A.marg >= 0 ? 'g' : 'r'}">${A.marg >= 0 ? '+' : ''}${fcF1(A.marg)}</b> ±${Math.round(A.cap * A.err)}`, `${fcF1(U.cap)} − ${fcF1(U.left)} = <b class="${U.marg >= 0 ? 'g' : 'r'}">${U.marg >= 0 ? '+' : ''}${fcF1(U.marg)}대</b> ±${Math.round(U.cap * U.err)}`)}
       ${row('⑪ 추가 출력', K.pf ? `${esc(K.pf.kind)} 최근 ${K.pf.n}일 출력 기록에서 "지금(${fcFmt(now)}) 이후에 나온 출력 건수" 평균 × 오늘 1건당 대수(${fcF1(K.upo)})<small>출력 기록 : 서버가 일부 빠진 날은 제외 · ⑥ 남은 물량에 더함 (직접 입력하면 그 값 사용)</small>` : '직접 입력한 대수 (출력 기록이 없을 때)', K.pf ? `${Math.round(K.pf.after)}건 × ${fcF1(K.upo)} × 환산 ${fcF1(X.per)} = <b>${fcF1(K.extra * X.per)}</b>${K.auto ? '' : ' <small>(지금은 직접 입력값 ' + K.extra + '대 사용)</small>'}` : `${K.extra}대 × ${fcF1(X.per)} = <b>${fcF1(K.extra * X.per)}</b>`, K.pf ? `${Math.round(K.pf.after)}건 × ${fcF1(K.upo)} = <b>${K.extra}대</b>` : `<b>${K.extra}대</b>`)}
       </table>
       <div class="fc2calcx"><div><h4>분류별 종료 예상</h4><p>분류 시간당 = ⑤ 환산 시간당 × (이 분류가 처리한 환산 ÷ 전체 처리한 환산)<br>분류 종료 = 지금 + 분류 남은 환산 ÷ 분류 시간당<br><span class="muted">지금까지 그 분류에 들어간 비율대로 계속 처리한다고 가정 → 사람을 옮기면 당겨짐</span></p></div>
-        <div><h4>${bm} 기준값</h4><p>${B ? `평일 ${B.days}일 · 근무자 20명 넘은 날만<br>1인 하루 ${fcF1(B.np)}대 (±${fcF1(B.np_sd)}) · 환산 ${fcF1(B.ep)} (±${fcF1(B.ep_sd)})<br>팀 하루 ${B.team}대 (±${B.team_sd})` : '불러오지 못함 → 기본값 1인 11.7대 · 환산 15.7 사용'}<br><span class="muted">업무데이터 웹에 저장된 실적으로 서버가 자동 계산 · 다음 달엔 이번 달 실적으로 바뀜</span></p></div>
+        <div><h4>${bm} 기준값</h4><p>${B ? `${B.kind ? `최근 4주 ${esc(B.kind)} ${B.days}일 (${+String(B.from).slice(5,7)}/${+String(B.from).slice(8,10)}~${+String(B.to).slice(5,7)}/${+String(B.to).slice(8,10)})` : `평일 ${B.days}일`} · 조립 입력자 ${B.kind === '토요일' ? 5 : 20}명 넘은 날만<br>1인 하루 ${fcF1(B.np)}대 (±${fcF1(B.np_sd)}) · 환산 ${fcF1(B.ep)} (±${fcF1(B.ep_sd)})<br>팀 하루 ${B.team}대 (±${B.team_sd})` : '불러오지 못함 → 기본값 1인 11.7대 · 환산 15.7 사용'}<br><span class="muted">업무데이터 웹에 저장된 실적으로 서버가 자동 계산 · 오늘과 같은 요일 종류(월요일 / 화~금 / 토요일)의 최근 4주 · 자료가 2일 미만이면 지난달 평일</span></p></div>
         <div><h4>대기 · 지연 표시</h4><p>대기 시간 = 지금 − 출력 시각 (지금보다 늦은 출력 시각은 전날 출력분)<br>5시간 넘게 대기 = 07시~13시 같은 시간 묶음의 오늘 출력분만<br>급한 배송 = 퀵 · 방문 · 당일 · 새벽<br>대량 = 한 주문 5대 이상</p></div></div>
       <p class="fcnote">조립중 ${C.wipP}% · 안정화중 ${C.stbP}% · 출근·점심 시각은 [근무시간 설정]에서 바꿀 수 있음</p>`;
     }
