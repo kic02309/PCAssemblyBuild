@@ -4210,6 +4210,7 @@ html[data-theme=dark] .fcchip.ok{background:#052e1f}html[data-theme=dark] .fcchi
 .fc2t td.bc{width:32%}.fcm .fc2ppl{display:grid;grid-template-columns:1fr 1.25fr;gap:14px}.fc2ppl td,.fc2ppl th{white-space:nowrap}.fc2ppl td.bc{min-width:90px;width:30%}.fc2ppl .fcppl{max-height:420px;overflow:auto}.fc2three{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:12px}.fc2scr{max-height:380px;overflow:auto}
 @media (max-width:760px){.fc2two,.fc2mid,.fc2three{grid-template-columns:1fr}.fc2kv{grid-template-columns:repeat(2,1fr)}.fc2big{font-size:26px}.fc2t td.bc{width:auto}}
 .ddprodwait{display:block!important;margin:2px 0 4px}.ddprodwait span{display:inline-flex;gap:4px;align-items:center;font-size:11.5px;font-weight:700;color:#6d28d9;background:#f5f3ff;border:1px dashed #a78bfa;border-radius:99px;padding:2px 10px;width:auto!important}
+.fc2calc td{vertical-align:top;white-space:normal!important;text-align:left!important;line-height:1.5}.fc2calc th{text-align:left!important}.fc2calc td:first-child{white-space:nowrap!important;width:96px}.fc2calc td small{display:block;color:#94a3b8;font-size:11px}.fc2calc td.fc2f{color:#334155;width:34%}.fc2calcx{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}.fc2calcx>div{border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.6}.fc2calcx h4{margin:0 0 4px;font-size:13px}.fc2calcx p{margin:0}@media (max-width:760px){.fc2calcx{grid-template-columns:1fr}}
 </style><style id="rt-v2978">
 /* v29.78: 입력 시간 분석 — 상단 안내/월 선택/탭 고정, 아래 표만 스크롤 */
 .modal.rtm{height:min(900px,90dvh);max-height:90dvh;overflow:hidden;display:flex;flex-direction:column;box-sizing:border-box}
@@ -9163,7 +9164,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v33.70';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v33.71';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -9646,6 +9647,30 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
         <div><h4>대량건 (5대 이상) <small>${big.length}건</small></h4><div class="fc2scr"><table class="fct"><tr><th>주문번호</th><th>종류</th><th>대수</th><th>상태</th><th>담당</th></tr>${big.map(c => `<tr><td>${esc(c.no)}</td><td>${esc(c.type)}</td><td>${c.units}대</td><td class="${c.st === '준비중' ? 'o' : ''}">${esc(c.st)}</td><td>${esc(c.who)}</td></tr>`).join('') || '<tr><td colspan="5">없음</td></tr>'}</table></div></div>
         <div><h4>준비중 묶음 (대기 담당별) <small>아직 조립자 안 정해진 물량</small></h4><div class="fc2scr"><table class="fct"><tr><th>묶음</th><th>건수</th><th>대수</th><th>환산</th><th>가장 오래</th></tr>${Object.entries(Q).sort((a, b) => b[1].a - a[1].a).map(([k, q]) => `<tr><td>${esc(k)}</td><td>${q.n}건</td><td>${q.u}</td><td>${fcF1(q.a)}</td><td>${esc(q.old)}</td></tr>`).join('') || '<tr><td colspan="5">없음</td></tr>'}</table></div></div></div>`;
     }
+    if (tab === 'calc') {
+      const { A, U } = K, B = (S.fc && S.fc.base) || null, bm = B ? +B.month.slice(5) + '월' : '지난달', P = X.P, n = X.act.length;
+      const dayH = fcWork(fcHm(C.start), fcHm(C.close), C) / 60, leftH = fcWork(now, fcHm(C.close), C) / 60, w = C.wipP / 100, b = C.stbP / 100;
+      const ep = B && B.ep > 0 ? +B.ep : 15.7, np = B && B.np > 0 ? +B.np : 11.7, ex = K.extra || 0, ca = K.carry || 0;
+      const row = (k, f, a, u) => `<tr><td><b>${k}</b></td><td class="fc2f">${f}</td><td>${a}</td><td>${u}</td></tr>`;
+      const rt = Y => Y.recent ? `최근 ${fcF1(Y.recent.rate)} × 60% + 오늘 ${fcF1(Y.dayRate)} × 40%` : `오늘 ${fcF1(Y.dayRate)} × 50% + 평소 ${fcF1(Y.std)} × 50%`;
+      return `<div class="fc2warn">계산식과 지금 값입니다 (${fcFmt(now)} 기준). 모든 시간은 <b>출근 ${esc(C.start)} 전 · 점심 ${esc(C.lunch[0])}~${esc(C.lunch[1])}</b>을 빼고 셉니다. 결과는 판단용 예상값입니다.</div>
+      <table class="fct fc2calc"><tr><th>항목</th><th>계산식</th><th>환산 기준</th><th>대수 기준</th></tr>
+      ${row('① 처리한 양', `조립완료 + 조립중 × ${C.wipP}% + 안정화중 × ${C.stbP}%<small>조립중·안정화중은 아직 덜 끝났으므로 일부만 처리된 것으로 봄</small>`, `${fcF1(P.done)} + 진행중 ${fcF1(P.wip)} × ${Math.round(X.prog * 100)}%<small>(조립중·안정화중 환산 비율로 섞은 진행률)</small> = <b>${fcF1(A.eq)}</b>`, `${Math.round(U.by['조립완료'])} + ${Math.round(U.by['조립중'])} × ${C.wipP}% + ${Math.round(U.by['안정화중'])} × ${C.stbP}% = <b>${fcF1(U.eq)}대</b>`)}
+      ${row('② 일한 시간', `${esc(C.start)} ~ 지금, 점심 제외`, `<b>${fcF1(X.hours)}시간</b>`, `<b>${fcF1(X.hours)}시간</b>`)}
+      ${row('③ 오늘 속도', '① ÷ ②', `${fcF1(A.eq)} ÷ ${fcF1(X.hours)} = <b>${fcF1(A.dayRate)}</b>/시간`, `${fcF1(U.eq)} ÷ ${fcF1(X.hours)} = <b>${fcF1(U.dayRate)}대</b>/시간`)}
+      ${row('④ 평소 속도', `근무 인원 × ${bm} 1인 하루 평균 ÷ 하루 근무시간(${fcF1(dayH)}시간)<small>근무 인원 = 연차 아님 + 오늘 조립중·완료 값 있는 사람 (${n}명)</small>`, `${n} × ${fcF1(ep)} ÷ ${fcF1(dayH)} = <b>${fcF1(A.std)}</b>/시간`, `${n} × ${fcF1(np)}대 ÷ ${fcF1(dayH)} = <b>${fcF1(U.std)}대</b>/시간`)}
+      ${row('⑤ 시간당 처리', A.recent ? '최근 속도 60% + 오늘 평균 40%<small>30분 이상 전에 분석한 값과 비교한 최근 속도</small>' : '③ 오늘 속도 50% + ④ 평소 속도 50%<small>30분 뒤 다시 붙여넣으면 최근 속도 60% + 오늘 40%로 바뀜</small>', `${rt(A)} = <b>${fcF1(A.rate)}</b>`, `${rt(U)} = <b>${fcF1(U.rate)}대</b>`)}
+      ${row('⑥ 남은 물량', `준비중 + 조립중 × ${100 - C.wipP}% + 안정화중 × ${100 - C.stbP}%${ex ? ' + 추가 출력' : ''}${ca ? ' − 내일로 넘길 양' : ''}`, `${fcF1(P.wait)} + 진행중 ${fcF1(P.wip)} × ${100 - Math.round(X.prog * 100)}%${ex ? ` + ${ex}대 × ${fcF1(X.per)}` : ''}${ca ? ` − ${fcF1(ca)}` : ''} = <b>${fcF1(A.left)}</b>`, `${Math.round(U.by['준비중'])} + ${Math.round(U.by['조립중'])} × ${100 - C.wipP}% + ${Math.round(U.by['안정화중'])} × ${100 - C.stbP}%${ex ? ` + ${ex}` : ''} = <b>${fcF1(U.left)}대</b>`)}
+      ${row('⑦ 종료 예상', '지금 + ⑥ ÷ ⑤ (점심 시간은 건너뜀)', `${fcFmt(now)} + ${fcF1(A.left / A.rate)}시간 = <b>${fcFmt(A.mid)}</b>`, `${fcFmt(now)} + ${fcF1(U.left / U.rate)}시간 = <b>${fcFmt(U.mid)}</b>`)}
+      ${row('⑧ 오차 범위', `⑤ 시간당을 ±${bm} 하루 편차 비율만큼 바꿔서 다시 계산<small>${B ? `편차 비율 = 1인 하루 표준편차 ÷ 평균 (${bm} 평일 ${B.days}일)` : '지난달 자료가 없으면 ±10%'}</small>`, `±${Math.round(A.err * 100)}% → <b>${fcFmt(A.lo)} ~ ${fcFmt(A.hi)}</b>`, `±${Math.round(U.err * 100)}% → <b>${fcFmt(U.lo)} ~ ${fcFmt(U.hi)}</b>`)}
+      ${row('⑨ 마감까지 가능', `⑤ × 남은 근무시간 (지금 ~ ${esc(C.close)}, 점심 제외 ${fcF1(leftH)}시간)`, `${fcF1(A.rate)} × ${fcF1(leftH)} = <b>${fcF1(A.cap)}</b>`, `${fcF1(U.rate)} × ${fcF1(leftH)} = <b>${fcF1(U.cap)}대</b>`)}
+      ${row('⑩ 여유 / 부족', '⑨ − ⑥ (± ⑨ × 편차 비율)', `${fcF1(A.cap)} − ${fcF1(A.left)} = <b class="${A.marg >= 0 ? 'g' : 'r'}">${A.marg >= 0 ? '+' : ''}${fcF1(A.marg)}</b> ±${Math.round(A.cap * A.err)}`, `${fcF1(U.cap)} − ${fcF1(U.left)} = <b class="${U.marg >= 0 ? 'g' : 'r'}">${U.marg >= 0 ? '+' : ''}${fcF1(U.marg)}대</b> ±${Math.round(U.cap * U.err)}`)}
+      </table>
+      <div class="fc2calcx"><div><h4>분류별 종료 예상</h4><p>분류 시간당 = ⑤ 환산 시간당 × (이 분류가 처리한 환산 ÷ 전체 처리한 환산)<br>분류 종료 = 지금 + 분류 남은 환산 ÷ 분류 시간당<br><span class="muted">지금까지 그 분류에 들어간 비율대로 계속 처리한다고 가정 → 사람을 옮기면 당겨짐</span></p></div>
+        <div><h4>${bm} 기준값</h4><p>${B ? `평일 ${B.days}일 · 근무자 20명 넘은 날만<br>1인 하루 ${fcF1(B.np)}대 (±${fcF1(B.np_sd)}) · 환산 ${fcF1(B.ep)} (±${fcF1(B.ep_sd)})<br>팀 하루 ${B.team}대 (±${B.team_sd})` : '불러오지 못함 → 기본값 1인 11.7대 · 환산 15.7 사용'}<br><span class="muted">업무데이터 웹에 저장된 실적으로 서버가 자동 계산 · 다음 달엔 이번 달 실적으로 바뀜</span></p></div>
+        <div><h4>대기 · 지연 표시</h4><p>대기 시간 = 지금 − 출력 시각 (지금보다 늦은 출력 시각은 전날 출력분)<br>5시간 넘게 대기 = 07시~13시 같은 시간 묶음의 오늘 출력분만<br>급한 배송 = 퀵 · 방문 · 당일 · 새벽<br>대량 = 한 주문 5대 이상</p></div></div>
+      <p class="fcnote">조립중 ${C.wipP}% · 안정화중 ${C.stbP}% · 출근·점심 시각은 [근무시간 설정]에서 바꿀 수 있음</p>`;
+    }
     if (tab === 'ppl') {
       const tyK = [...new Set(X.act.flatMap(p => Object.keys(p.ty || {})))], tyBar = ty => { const t = Object.values(ty || {}).reduce((a, v) => a + v, 0); return t ? `<div class="fc2sb sm">${tyK.filter(k => ty[k]).map(k => `<i style="width:${(100 * ty[k] / t).toFixed(1)}%;background:${fcTc(k)}" title="${esc(k)} ${ty[k]}대"></i>`).join('')}</div>` : '<span class="muted">-</span>'; };
       const G = {}; X.act.forEach(p => { const g = G[p.grp] = G[p.grp] || { grp: p.grp, n: 0, wip: 0, done: 0, ty: {} }; g.n++; g.wip += p.wip; g.done += p.done; Object.entries(p.ty || {}).forEach(([k, v]) => { g.ty[k] = (g.ty[k] || 0) + v; }); });
@@ -9656,12 +9681,12 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     return fcSumHtml(K);
   }
   function fcView(K) {
-    const tab = S.fcTab || 'sum', tb = [['sum', '요약'], ['type', '분류별'], ['sec', '출력 묶음별'], ['ord', '주문건 확인'], ['ppl', '인원별']];
-    return `<div class="fc2tabs">${tb.map(([k, l]) => `<button type="button" data-fctab="${k}" class="${tab === k ? 'on' : ''}">${l}</button>`).join('')}${tab !== 'sum' && tab !== 'ppl' ? `<button type="button" class="sw" data-fcsw>${S.fcU === 'a' ? '환산 기준 ⇄ 대수' : '대수 기준 ⇄ 환산'}</button>` : ''}</div><div class="fc2body">${fcTabHtml(tab, K)}</div>`;
+    const tab = S.fcTab || 'sum', tb = [['sum', '요약'], ['type', '분류별'], ['sec', '출력 묶음별'], ['ord', '주문건 확인'], ['ppl', '인원별'], ['calc', '계산식']];
+    return `<div class="fc2tabs">${tb.map(([k, l]) => `<button type="button" data-fctab="${k}" class="${tab === k ? 'on' : ''}">${l}</button>`).join('')}${tab !== 'sum' && tab !== 'ppl' && tab !== 'calc' ? `<button type="button" class="sw" data-fcsw>${S.fcU === 'a' ? '환산 기준 ⇄ 대수' : '대수 기준 ⇄ 환산'}</button>` : ''}</div><div class="fc2body">${fcTabHtml(tab, K)}</div>`;
   }
   function fcBuild(R, now, C, extra, carry, snaps) {
     const X = fcCalc(R, now, C, extra, carry, snaps); if (!(X.rate > 0)) return null;
-    return { R, X, C, now, A: fcCalcA(R, now, C, X, extra, carry), U: fcCalcU(R, now, C, X, extra, snaps), T: fcTypes(R, X, now, C) };
+    return { R, X, C, now, extra: extra || 0, carry: carry || 0, A: fcCalcA(R, now, C, X, extra, carry), U: fcCalcU(R, now, C, X, extra, snaps), T: fcTypes(R, X, now, C) };
   }
   function fcOpen() {
     if (!canFc()) return;
