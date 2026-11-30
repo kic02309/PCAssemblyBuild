@@ -9175,7 +9175,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v33.90';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v33.91';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -9736,10 +9736,10 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
       const tyPct = ty => { const t = tyTot(ty); if (!t) return '<span class="muted">-</span>'; const e = Object.entries(ty).sort((a, b) => b[1] - a[1]), top = e.slice(0, 3), rest = e.slice(3).reduce((a, [, v]) => a + v, 0);
         return `<span class="fc2pct" title="${esc(e.map(([k, v]) => k + ' ' + v + '대').join(' · '))}">${top.map(([k, v]) => `<span><i style="background:${fcTc(k)}"></i>${esc(k)} <b>${Math.round(100 * v / t)}%</b></span>`).join('')}${rest ? `<span class="muted">외 ${Math.round(100 * rest / t)}%</span>` : ''}<em>${t}대</em></span>`; };
       const gc = g => gcol(g === '2그룹(대량)' ? '2그룹' : g), gl = E.gOrd.filter(g => !gSel || g === gSel), ppl = gl.flatMap(g => E.G[g].ps);
-      const eff = (pe, te, bulk, u) => bulk ? `<td colspan="2" class="muted">완료 ${Math.round(u)}대 · 효율 계산 제외</td>` : `<td class="fce ${fcEc(pe ?? te)}">${pe != null ? fcPctTx(pe) : fcPctTx(te) + ' <small class="muted">팀 기준</small>'}</td><td class="fct2">${pe != null ? fcPctTx(te) : '개인목표 없음'}</td>`;
+      const eff = (pe, te, bulk, u) => bulk ? `<td colspan="2" class="muted">${Math.round(u)}대 · 효율 계산 제외</td>` : `<td class="fce ${fcEc(pe ?? te)}">${pe != null ? fcPctTx(pe) : fcPctTx(te) + ' <small class="muted">팀 기준</small>'}</td><td class="fct2">${pe != null ? fcPctTx(te) : '개인목표 없음'}</td>`;
       return `<div class="fc2gsel"><span class="muted">그룹 (업무데이터 웹)</span><button type="button" data-fcg="" class="${!gSel ? 'on' : ''}">전체 ${E.ppl.length}</button>${E.gOrd.map(g => `<button type="button" data-fcg="${esc(g)}" style="--gc:${gc(g)}" class="${gSel === g ? 'on' : ''}${['2그룹(대량)', '지원', '기타'].includes(g) ? ' sub' : ''}"><i></i>${esc(g)} ${E.G[g].n}</button>`).join('')}</div>
         <div class="fcrow fc2ppl"><div class="fc2pan"><h4>그룹별</h4><table class="fct"><tr><th>그룹</th><th>인원</th><th>완료</th><th>개인목표 대비</th><th>팀 대비</th><th>처리 종류</th></tr>${gl.map(g => { const x = E.G[g], ty = {}; x.ps.forEach(p => Object.entries(p.ty || {}).forEach(([k, v]) => { ty[k] = (ty[k] || 0) + v; })); return `<tr style="--gc:${gc(g)}"><td class="fc2gc"><span class="fc2gp">${esc(g)}</span></td><td>${x.n}</td><td>${fcF1(x.done)}</td>${eff(x.pe, x.te, x.bulk, x.u)}<td>${tyPct(ty)}</td></tr>`; }).join('')}</table></div>
-        <div class="fc2pan"><h4>인원별 <small class="muted">그룹 안은 개인목표 대비 높은 순 · 100% 이상 녹색 · 80~99% 주황 · 80% 미만 빨강</small></h4><div class="fcppl"><table class="fct"><tr><th>이름</th><th>완료</th><th>조립중</th><th>개인목표 대비</th><th>팀 대비</th><th>처리 종류</th></tr>${ppl.map((p, i) => `${!i || ppl[i - 1].g !== p.g ? `<tr class="fc2gh" style="--gc:${gc(p.g)}"><td colspan="6"><span class="fc2gp">${esc(p.g)}</span> ${E.G[p.g].n}명 · ${E.G[p.g].bulk ? '완료 ' + Math.round(E.G[p.g].u) + '대 (효율 계산 제외)' : '개인 ' + fcPctTx(E.G[p.g].pe) + ' · 팀 ' + fcPctTx(E.G[p.g].te)}</td></tr>` : ''}<tr style="--gc:${gc(p.g)}"><td class="fc2gc">${esc(p.name)}${p.g === '기타' ? ` <small class="muted">${esc(p.raw)}</small>` : ''}${p.tgt ? ` <small class="muted">목표 ${fcF1(p.tgt)}</small>` : ''}</td><td>${fcF1(p.done)}</td><td class="${p.wip >= 4.5 ? 'o' : ''}">${fcF1(p.wip)}</td>${eff(p.pe, p.te, p.bulk, p.u)}<td>${tyPct(p.ty)}</td></tr>`).join('')}</table></div></div></div>
+        <div class="fc2pan"><h4>인원별 <small class="muted">그룹 안은 개인목표 대비 높은 순 · 100% 이상 녹색 · 80~99% 주황 · 80% 미만 빨강</small></h4><div class="fcppl"><table class="fct"><tr><th>이름</th><th>완료</th><th>조립중</th><th>개인목표 대비</th><th>팀 대비</th><th>처리 종류</th></tr>${ppl.map((p, i) => `${!i || ppl[i - 1].g !== p.g ? `<tr class="fc2gh" style="--gc:${gc(p.g)}"><td colspan="6"><span class="fc2gp">${esc(p.g)}</span> ${E.G[p.g].n}명 · ${E.G[p.g].bulk ? '완료 환산 ' + fcF1(E.G[p.g].done) + ' · ' + Math.round(E.G[p.g].u) + '대 (효율 계산 제외)' : '개인 ' + fcPctTx(E.G[p.g].pe) + ' · 팀 ' + fcPctTx(E.G[p.g].te)}</td></tr>` : ''}<tr style="--gc:${gc(p.g)}"><td class="fc2gc">${esc(p.name)}${p.g === '기타' ? ` <small class="muted">${esc(p.raw)}</small>` : ''}${p.tgt ? ` <small class="muted">목표 ${fcF1(p.tgt)}</small>` : ''}</td><td>${fcF1(p.done)}</td><td class="${p.wip >= 4.5 ? 'o' : ''}">${fcF1(p.wip)}</td>${eff(p.pe, p.te, p.bulk, p.u)}<td>${tyPct(p.ty)}</td></tr>`).join('')}</table></div></div></div>
         <p class="fcnote">목표 대비 = 오늘 완료 환산 ÷ (목표 × 일한 시간 ${fcF1(E.H)}시간 ÷ 8) · 개인목표 = 웹 월별 개인 목표 · 팀목표 = ${E.team} · 대량 인원(${esc([...fcBulk()].join('·'))})은 효율 계산·그룹 평균에서 제외 ([근무시간 설정]에서 변경) · 완료·조립중 = 환산 (관리툴 인원표)</p>`;
     }
     return fcSumHtml(K);
@@ -9809,26 +9809,27 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     const G = {}; R.cards.forEach(c => { const m = FC_CMAP[c.sec] || [c.sec || '기타묶음', c.sec || '그 외', 1], g = G[m[0]] = G[m[0]] || { k: m[0], lab: m[1], act: m[2], n: 0, u: 0, a: 0, st: {}, same: 0, qv: 0 }; g.n++; g.u += c.units; g.a += c.conv; g.st[c.st] = (g.st[c.st] || 0) + 1; if (/당일/.test(c.ship)) g.same++; if (/퀵|방문/.test(c.ship)) g.qv++; });
     const ord = ['must', 'seoul', 'local', 'incomp'], rows = Object.values(G).sort((a, b) => (b.act - a.act) || ((ord.indexOf(a.k) + 1 || 9) - (ord.indexOf(b.k) + 1 || 9)));
     const A = rows.filter(r => r.act), sum = k => A.reduce((s, r) => s + r[k], 0);
-    const cards = R.cards.filter(c => (FC_CMAP[c.sec] || [0, 0, 1])[2]).map(c => [c.no, c.units, Math.round(c.conv * 100) / 100]);   // v33.90 : 실제 이월 주문번호 (오늘 상황판과 겹침 확인용)
+    const cards = R.cards.filter(c => (FC_CMAP[c.sec] || [0, 0, 1])[2]).map(c => [c.no, c.units, Math.round(c.conv * 100) / 100, c.type, c.st]);   // v33.90 · v33.91 종류·상태 : 실제 이월 주문번호 (오늘 상황판과 겹침 확인용)
     return { bd: R.bd, t: fcFmt(now), rows, cards, act: { n: sum('n'), u: Math.round(sum('u')), a: Math.round(sum('a') * 10) / 10 } };
   }
   function fcCarryAdd(K, cy) {   // 오늘 상황판에 이미 없는(다음 날로 옮겨진) 실제 이월만 물량에 더함
-    if (!cy || !K) return { n: 0, u: 0, a: 0 };
-    if (cy.cards && cy.cards.length) { const on = new Set(K.R.cards.map(c => String(c.no))), x = cy.cards.filter(c => !on.has(String(c[0]))); return { n: x.length, u: x.reduce((s, c) => s + c[1], 0), a: x.reduce((s, c) => s + c[2], 0) }; }
+    if (!cy || !K) return { n: 0, u: 0, a: 0, ty: {} };
+    if (cy.cards && cy.cards.length) { const on = new Set(K.R.cards.map(c => String(c.no))), x = cy.cards.filter(c => !on.has(String(c[0]))), ty = {}; x.forEach(c => { const k = c[3] || '기타', t = ty[k] = ty[k] || { u: 0, a: 0 }; t.u += c[1]; t.a += c[2]; }); return { n: x.length, u: x.reduce((s, c) => s + c[1], 0), a: x.reduce((s, c) => s + c[2], 0), ty }; }
     const left = K.R.cards.filter(c => c.st !== '조립완료' && c.sec !== '대량').length;
-    return left < cy.act.n / 2 ? { n: cy.act.n, u: cy.act.u, a: cy.act.a } : { n: 0, u: 0, a: 0 };
+    return left < cy.act.n / 2 ? { n: cy.act.n, u: cy.act.u, a: cy.act.a, ty: {} } : { n: 0, u: 0, a: 0, ty: {} };
   }
   const FC_STC = { '준비중': '#94a3b8', '조립중': '#f59e0b', '안정화중': '#10b981', '조립완료': '#3b82f6' };
   const fcStChips = st => ['준비중', '조립중', '안정화중', '조립완료'].filter(k => st[k]).map(k => `<span class="stc" style="--c:${FC_STC[k]}">${k} <b>${st[k]}</b></span>`).join('');
   function fcCarryHtml(cy, K, open) {
     if (!cy) return `<details class="rdt"${open ? ' open' : ''}><summary>다음 날 이월 내역 <small>아직 없음</small></summary><p class="muted" style="margin:6px 0 0">마감 때 ② 다음 날 상황판을 붙여넣으면 여기에 이월 내역이 나옵니다.</p></details>`;
     const base = K ? K.R.cards.filter(c => c.sec !== '대량').length + fcCarryAdd(K, cy).n : 0, rate = base ? cy.act.n / base : null;
-    return `<details class="rdt"${open ? ' open' : ''}><summary>다음 날 이월 내역 <small>${esc(cy.bd || '')} 상황판 ${esc(cy.t || '')} · 실제 이월 ${cy.act.n}건 · ${cy.act.u}대${rate != null ? ' · 이월률 ' + Math.round(rate * 100) + '%' : ''}</small></summary>
-      <table class="fct crt"><tr><th>묶음</th><th>건수</th><th>대수</th><th>상태</th><th>당일배송</th><th>퀵·방문</th></tr>${cy.rows.map(r => `<tr class="${r.act ? '' : 'exc'}"><td><b>${esc(r.lab)}</b>${r.act ? '' : ' <small>(이월 제외)</small>'}</td><td>${r.n}</td><td>${Math.round(r.u)}</td><td>${fcStChips(r.st)}</td><td>${r.same || '-'}</td><td>${r.qv || '-'}</td></tr>`).join('')}</table>
+    return `<details class="rdt"${open ? ' open' : ''}><summary>다음 날 이월 내역 <small>${esc(cy.bd || '')} 상황판 ${esc(cy.t || '')} · 실제 이월 ${cy.act.n}건 · 환산 ${fcF1(cy.act.a)} · ${cy.act.u}대${rate != null ? ' · 이월률 ' + Math.round(rate * 100) + '%' : ''}</small></summary>
+      <table class="fct crt"><tr><th>묶음</th><th>건수</th><th>환산</th><th>대수</th><th>상태</th><th>당일배송</th><th>퀵·방문</th></tr>${cy.rows.map(r => `<tr class="${r.act ? '' : 'exc'}"><td><b>${esc(r.lab)}</b>${r.act ? '' : ' <small>(이월 제외)</small>'}</td><td>${r.n}</td><td>${fcF1(r.a)}</td><td>${Math.round(r.u)}</td><td>${fcStChips(r.st)}</td><td>${r.same || '-'}</td><td>${r.qv || '-'}</td></tr>`).join('')}</table>
       <p class="mut" style="margin:6px 0 0">실제 이월 = 내일 필수(오늘 안정화) + 서울지역 + 지방 + 호환불가 · 제외 = 계획 이월(17시 이후 출력) · 익일 운송·처리 대기 · 대량${rate != null ? ` · 이월률 = 실제 이월 ÷ 오늘 물량 ${base}건 (대량 제외)` : ''}</p></details>`;
   }
   // v33.90 : 인원별 효율 = 개인목표 대비(주) · 팀목표 대비(보조) · 대량 인원은 따로(완료 대수만)
-  const FC_BULK = '민경훈,임재우,정만준';
+  const FC_BULK = '민경훈,임재우,정만준', FC_EXG = '제조';
+  const fcExG = () => new Set(String(fcCfg().exg != null ? fcCfg().exg : FC_EXG).split(/[,\s·]+/).map(x => x.trim()).filter(Boolean));
   const fcBulk = () => new Set(String(fcCfg().bulk != null ? fcCfg().bulk : FC_BULK).split(/[,\s·]+/).map(x => x.trim()).filter(Boolean));
   function fcTgt(nm) {
     const T = (S.fc && S.fc.tgt) || []; if (S._fcTgK !== T) { const ex = {}, lo = {}; T.forEach(([n, v]) => { ex[n] = +v; const b = String(n).replace(/\d+$/, ''); (lo[b] = lo[b] || []).push(+v); }); S._fcTg = { ex, lo }; S._fcTgK = T; }
@@ -9836,40 +9837,41 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
   }
   const fcEc = v => v == null ? '' : v >= 1 ? 'eg' : v >= 0.8 ? 'eo' : 'er';
   function fcEff(K) {
-    const X = K.X, C = K.C, H = Math.min(X.hours || 0, 8), hf = H / 8, team = (S.fc && +S.fc.team > 0) ? +S.fc.team : 16, BK = fcBulk();
+    const X = K.X, C = K.C, H = Math.min(X.hours || 0, 8), hf = H / 8, team = (S.fc && +S.fc.team > 0) ? +S.fc.team : 16, BK = fcBulk(), EXG = fcExG();
     const MAIN = ['1그룹', '2그룹', '3그룹', '4그룹', '제조', '안정화'];
     const ppl = X.act.map(p => { const wg = fcWebG(p.name), bulk = BK.has(p.name) || BK.has(String(p.name).replace(/\d+$/, '')), g = bulk ? '2그룹(대량)' : MAIN.includes(wg) ? wg : wg === '지원' ? '지원' : '기타', t = fcTgt(p.name), u = Object.values(p.ty || {}).reduce((a, v) => a + v, 0);
-      return { name: p.name, g, raw: wg || '미등록', bulk, done: p.done, wip: p.wip, u, ty: p.ty, os: p.os, tgt: t, pe: !bulk && t && hf > 0 ? p.done / (t * hf) : null, te: !bulk && hf > 0 ? p.done / (team * hf) : null }; });
+      const ex = bulk || EXG.has(g);   // v33.91 : 효율 제외 그룹 (기본 제조)
+      return { name: p.name, g, raw: wg || '미등록', bulk: ex, done: p.done, wip: p.wip, u, ty: p.ty, os: p.os, tgt: t, pe: !ex && t && hf > 0 ? p.done / (t * hf) : null, te: !ex && hf > 0 ? p.done / (team * hf) : null }; });
     const gOrd = MAIN.concat(['2그룹(대량)', '지원', '기타']).filter(g => ppl.some(p => p.g === g)), G = {};
-    gOrd.forEach(g => { const ps = ppl.filter(p => p.g === g), ef = ps.filter(p => !p.bulk), wt = ef.filter(p => p.tgt); G[g] = { g, n: ps.length, done: ps.reduce((a, p) => a + p.done, 0), u: ps.reduce((a, p) => a + p.u, 0), bulk: g === '2그룹(대량)', pe: wt.length && hf > 0 ? wt.reduce((a, p) => a + p.done, 0) / wt.reduce((a, p) => a + p.tgt * hf, 0) : null, te: ef.length && hf > 0 ? ef.reduce((a, p) => a + p.done, 0) / (ef.length * team * hf) : null, ps: ps.sort((a, b) => (b.pe ?? b.te ?? -1) - (a.pe ?? a.te ?? -1)) }; });
+    gOrd.forEach(g => { const ps = ppl.filter(p => p.g === g), ef = ps.filter(p => !p.bulk), wt = ef.filter(p => p.tgt); G[g] = { g, n: ps.length, done: ps.reduce((a, p) => a + p.done, 0), u: ps.reduce((a, p) => a + p.u, 0), bulk: ps.every(p => p.bulk), pe: wt.length && hf > 0 ? wt.reduce((a, p) => a + p.done, 0) / wt.reduce((a, p) => a + p.tgt * hf, 0) : null, te: ef.length && hf > 0 ? ef.reduce((a, p) => a + p.done, 0) / (ef.length * team * hf) : null, ps: ps.sort((a, b) => (b.pe ?? b.te ?? -1) - (a.pe ?? a.te ?? -1)) }; });
     const ef = ppl.filter(p => !p.bulk), wt = ef.filter(p => p.tgt);
     return { H, hf, team, ppl, gOrd, G, pe: wt.length && hf > 0 ? wt.reduce((a, p) => a + p.done, 0) / wt.reduce((a, p) => a + p.tgt * hf, 0) : null, te: ef.length && hf > 0 ? ef.reduce((a, p) => a + p.done, 0) / (ef.length * team * hf) : null, nT: wt.length, nE: ef.length };
   }
   const fcPctTx = v => v == null ? '-' : Math.round(v * 100) + '%';
   function fcRepHtml(K) {
-    const { R, X, U, C, T, now } = K, B = (S.fc && S.fc.base) || {}, n = X.act.length, np = B.np > 0 ? +B.np : 11.7, ppl0 = B.ppl > 0 ? +B.ppl : null;
+    const { R, X, U, A, C, T, now } = K, B = (S.fc && S.fc.base) || {}, n = X.act.length, ep = B.ep > 0 ? +B.ep : 15.7, ppl0 = B.ppl > 0 ? +B.ppl : null;
     const cy = K.cyB !== undefined ? K.cyB : (S.fc && S.fc.carry) || null, add = fcCarryAdd(K, cy);
-    const vol = U.tot + add.u, cap0 = n * np, wl = cap0 ? vol / cap0 : 0, pr = vol ? U.eq / vol : 0, E = fcEff(K);
-    const done = U.by['조립완료'] || 0, mid = (U.by['조립중'] || 0) + (U.by['안정화중'] || 0), wait = (U.by['준비중'] || 0) + add.u;
+    const f0 = v => fcF1(v), vol = A.tot + add.a, volU = U.tot + add.u, cap0 = n * ep, wl = cap0 ? vol / cap0 : 0, pr = vol ? A.eq / vol : 0, E = fcEff(K);   // v33.91 : 환산 기준
+    const done = A.by['조립완료'] || 0, mid = (A.by['조립중'] || 0) + (A.by['안정화중'] || 0), wait = (A.by['준비중'] || 0) + add.a;
     const pct = v => Math.round(v * 100), kb = (lab, v, sub, cls) => `<div class="k ${cls || ''}"><small>${lab}</small><div class="v">${v}</div><div class="s">${sub}</div></div>`;
-    const gRow = E.gOrd.map(g => { const x = E.G[g]; return `<div class="rgb2"><span class="gn"><i style="background:${gcol(g === '2그룹(대량)' ? '2그룹' : g)}"></i>${esc(g)}</span><em>${x.n}명</em>${x.bulk ? `<span class="bk">오늘 완료 <b>${Math.round(x.u)}대</b> · 효율 계산 제외</span>` : `<div class="t"><i class="${fcEc(x.pe ?? x.te)}" style="width:${Math.min(100, (x.pe ?? x.te ?? 0) * 66.7).toFixed(1)}%"></i><s></s></div><b class="${fcEc(x.pe ?? x.te)}">${x.pe != null ? '개인 ' + fcPctTx(x.pe) : '팀 ' + fcPctTx(x.te)}</b><small>${x.pe != null ? '팀 ' + fcPctTx(x.te) : '개인목표 없음'}</small>`}</div>`; }).join('');
-    const gCol = E.gOrd.map(g => { const x = E.G[g]; return `<div class="rgc" style="--gc:${gcol(g === '2그룹(대량)' ? '2그룹' : g)}"><div class="gh"><span>${esc(g)}</span><small>${x.n}명 · ${x.bulk ? '완료 ' + Math.round(x.u) + '대' : '개인 ' + fcPctTx(x.pe) + ' · 팀 ' + fcPctTx(x.te)}</small></div>${x.ps.map(p => `<div class="pc"><em>${esc(p.name)}${g === '기타' ? ` <small>${esc(p.raw)}</small>` : ''}</em>${p.bulk ? `<b>${Math.round(p.u)}대</b>` : `<b class="${fcEc(p.pe ?? p.te)}">${fcPctTx(p.pe ?? p.te)}</b><small>${p.pe != null ? '팀 ' + fcPctTx(p.te) : '팀 기준'}</small>`}</div>`).join('')}</div>`; }).join('');
-    const tyRow = T.filter(m => m.u >= 3).slice(0, 8).map(m => `<div class="fl"><small><i class="fc2dot" style="background:${fcTc(m.k)}"></i>${esc(m.k)}</small><b>${pct(m.ue / m.u)}%</b><em>${Math.round(m.ue)} / ${m.u}대</em></div>`).join('');
+    const gRow = E.gOrd.map(g => { const x = E.G[g]; return `<div class="rgb2"><span class="gn"><i style="background:${gcol(g === '2그룹(대량)' ? '2그룹' : g)}"></i>${esc(g)}</span><em>${x.n}명</em>${x.bulk ? `<span class="bk">오늘 완료 환산 <b>${f0(x.done)}</b> · ${Math.round(x.u)}대 · 효율 계산 제외</span>` : `<div class="t"><i class="${fcEc(x.pe ?? x.te)}" style="width:${Math.min(100, (x.pe ?? x.te ?? 0) * 66.7).toFixed(1)}%"></i><s></s></div><b class="${fcEc(x.pe ?? x.te)}">${x.pe != null ? '개인 ' + fcPctTx(x.pe) : '팀 ' + fcPctTx(x.te)}</b><small>${x.pe != null ? '팀 ' + fcPctTx(x.te) : '개인목표 없음'}</small>`}</div>`; }).join('');
+    const gCol = E.gOrd.map(g => { const x = E.G[g]; return `<div class="rgc" style="--gc:${gcol(g === '2그룹(대량)' ? '2그룹' : g)}"><div class="gh"><span>${esc(g)}</span><small>${x.n}명 · ${x.bulk ? '완료 환산 ' + f0(x.done) + ' · 효율 제외' : '개인 ' + fcPctTx(x.pe) + ' · 팀 ' + fcPctTx(x.te)}</small></div>${x.ps.map(p => `<div class="pc"><em>${esc(p.name)}${g === '기타' ? ` <small>${esc(p.raw)}</small>` : ''}</em>${p.bulk ? `<b>${f0(p.done)}</b><small>${Math.round(p.u)}대</small>` : `<b class="${fcEc(p.pe ?? p.te)}">${fcPctTx(p.pe ?? p.te)}</b><small>${p.pe != null ? '팀 ' + fcPctTx(p.te) : '팀 기준'}</small>`}</div>`).join('')}</div>`; }).join('');
+    const tyRow = T.map(m => { const c = (add.ty || {})[m.k] || { a: 0 }, tot = m.a + c.a; return { m, tot, c, r: tot ? m.ae / tot : 0 }; }).filter(x => x.tot >= 2).slice(0, 8).map(({ m, tot, c, r }) => `<div class="fl"><small><i class="fc2dot" style="background:${fcTc(m.k)}"></i>${esc(m.k)}</small><b>${pct(r)}%</b><em>${f0(m.ae)} / ${f0(tot)}${c.a ? ' (이월 ' + f0(c.a) + ')' : ''}</em></div>`).join('');   // 분류별 = 이월 포함 환산
     const d = K.repDate || S.today, wd = '일월화수목금토'[new Date(d + 'T00:00:00').getDay()];
     return `<div class="frep"><div class="top"><h2>조립 마감 리포트 · ${esc(d)} (${wd})</h2><span>${fcFmt(now)} 상황판 기준 · 조립 ${n}명 · 평소 = ${esc(fcBm(B.kind ? B : null))}</span></div>
-      <div class="kp kp5">${kb('업무량', pct(wl) + '%', `물량 ${Math.round(vol).toLocaleString()}대 / 평소 처리량 ${Math.round(cap0).toLocaleString()}대`)}
+      <div class="kp kp5">${kb('업무량', pct(wl) + '%', `물량 환산 ${f0(vol)} / 평소 처리량 ${f0(cap0)}<br>(조립 ${n}명 × 1인 ${f0(ep)})`)}
         ${kb('투입 인원', ppl0 ? pct(n / ppl0) + '%' : n + '명', ppl0 ? `조립 ${n}명 / 평소 ${fcF1(ppl0)}명` : '조립 ' + n + '명')}
         ${kb('목표 대비', fcPctTx(E.pe ?? E.te), `개인목표 대비 · 팀목표(${E.team}) 대비 ${fcPctTx(E.te)}<br>대량 인원 제외 ${E.nE}명`, fcEc(E.pe ?? E.te))}
-        ${kb('처리율', pct(pr) + '%', `처리 ${Math.round(U.eq).toLocaleString()}대 / 물량 ${Math.round(vol).toLocaleString()}대`)}
-        ${kb('다음 날 이월', cy ? cy.act.n + '건' : '-', cy ? `${cy.act.u}대 · 대량·계획분 제외` : '② 다음 날 상황판 붙여넣으면 표시', cy ? 'er0' : '')}</div>
+        ${kb('처리율', pct(pr) + '%', `처리 환산 ${f0(A.eq)} / 물량 ${f0(vol)}`)}
+        ${kb('다음 날 이월', cy ? cy.act.n + '건' : '-', cy ? `환산 ${f0(cy.act.a)} · ${cy.act.u}대<br>대량·계획분 제외` : '② 다음 날 상황판 붙여넣으면 표시', cy ? 'er0' : '')}</div>
       <div class="box" style="margin-top:12px"><h3>그룹별 목표 대비<small>개인목표 대비(큰 글씨) · 팀목표 대비(작은 글씨) · 100% 이상 녹색 · 80~99% 주황 · 80% 미만 빨강</small></h3>${gRow}</div>
-      <details class="rdt"><summary>물량 · 처리 현황 · 분류별 처리율 <small>물량 ${Math.round(vol).toLocaleString()}대 · 처리 ${pct(pr)}%</small></summary>
-        <div class="flow"><div class="fl"><small>물량</small><b>${Math.round(vol).toLocaleString()}대</b><em>${add.u ? `오늘 상황판 ${Math.round(U.tot)} + 옮겨진 이월 ${Math.round(add.u)}` : '오늘 상황판'}</em></div><div class="fl"><small>조립완료</small><b>${Math.round(done)}대</b></div><div class="fl"><small>안정화 · 조립중</small><b>${Math.round(mid)}대</b></div><div class="fl"><small>준비중 · 이월</small><b>${Math.round(wait)}대</b></div></div>
+      <details class="rdt"><summary>물량 · 처리 현황 · 분류별 처리율 <small>물량 환산 ${f0(vol)} · 처리 ${pct(pr)}% · 이월 포함</small></summary>
+        <div class="flow"><div class="fl"><small>물량 (환산)</small><b>${f0(vol)}</b><em>${add.a ? `오늘 상황판 ${f0(A.tot)} + 옮겨진 이월 ${f0(add.a)}` : '오늘 상황판'} · ${Math.round(volU)}대</em></div><div class="fl"><small>조립완료</small><b>${f0(done)}</b></div><div class="fl"><small>안정화 · 조립중</small><b>${f0(mid)}</b></div><div class="fl"><small>준비중 · 이월</small><b>${f0(wait)}</b></div></div>
         <div class="st">${[['조립완료', '#3b82f6', done], ['안정화·조립중', '#14b8a6', mid], ['준비중·이월', '#cbd5e1', wait]].map(([k, c, v]) => v > 0 ? `<i style="width:${(100 * v / (done + mid + wait || 1)).toFixed(1)}%;background:${c};${k === '준비중·이월' ? 'color:#334155' : ''}">${100 * v / (done + mid + wait || 1) > 8 ? k + ' ' + Math.round(100 * v / (done + mid + wait || 1)) + '%' : ''}</i>` : '').join('')}</div>
-        <div class="flow f4" style="margin-top:10px">${tyRow}</div></details>
+        <h3 style="margin:12px 0 6px">분류별 처리율<small>환산 · 다음 날로 옮겨진 이월 포함 · 조립중 ${C.wipP}% · 안정화중 ${C.stbP}% 반영</small></h3><div class="flow f4">${tyRow}</div></details>
       <details class="rdt"><summary>인원별 목표 대비 <small>그룹 안은 개인목표 대비 높은 순 · 대량 인원은 완료 대수만</small></summary><div class="rgcs">${gCol}</div></details>
       ${fcCarryHtml(cy, K, false)}
-      <p class="mut">목표 대비 = 오늘 완료 환산 ÷ (목표 × 일한 시간 ${fcF1(E.H)}시간 ÷ 8) · 개인목표 = 웹 월별 개인 목표 · 팀목표 = ${E.team} · 대량 인원(${esc([...fcBulk()].join('·'))})은 효율 계산 제외 · 물량 = 오늘 상황판 대수${add.u ? ' + 다음 날로 옮겨진 실제 이월' : ''} · 평소 처리량 = 조립 인원 × 같은 요일 1인 평균</p></div>`;
+      <p class="mut">목표 대비 = 오늘 완료 환산 ÷ (목표 × 일한 시간 ${fcF1(E.H)}시간 ÷ 8) · 개인목표 = 웹 월별 개인 목표 · 팀목표 = ${E.team} · 대량 인원(${esc([...fcBulk()].join('·'))})은 효율 계산 제외 · 모든 물량·처리 = 환산 · 물량 = 오늘 상황판${add.a ? ' + 다음 날로 옮겨진 실제 이월' : ''} · 평소 처리량 = 조립 인원 × 같은 요일 1인 평균 환산 · 효율 제외 그룹(${esc([...fcExG()].join('·'))})·대량 인원은 완료 환산만</p></div>`;
   }
   // v33.90 : 날짜별 다시 보기 — 분석할 때 저장한 상황판 자료로 그 시각 화면 재현
   async function fcHistOpen() {
@@ -9917,7 +9919,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
         <div class="fcopt"><label>마감 <input id="fcclose" value="${esc(C.close)}" maxlength="5"></label><label>추가 출력(대) <input id="fcext" inputmode="numeric" value="${esc(st.extra)}" placeholder="자동" title="비워 두면 출력 기록으로 자동 예상"></label><label>내일로 넘길 환산 <input id="fccar" inputmode="decimal" value="${esc(st.carry)}" placeholder="0"></label></div>
         <div class="fcbtns"><button class="primary" id="fcgo">① 분석</button></div>
         <div class="fcta fcta2" ${fcNowM() >= fcHm(C.close) ? '' : 'hidden'}><b class="fctl">② 다음 날 상황판 · 이월 <small>${(() => { const t = new Date(S.today + 'T00:00:00'); t.setDate(t.getDate() + 1); return (t.getMonth() + 1) + '월 ' + t.getDate() + '일'; })()} 조립처리 상황 · 19:30 이후 정리 끝난 뒤</small></b><textarea id="fcraw2" placeholder="관리툴 ${(() => { const t = new Date(S.today + 'T00:00:00'); t.setDate(t.getDate() + 1); return (t.getMonth() + 1) + '월 ' + t.getDate() + '일'; })()} 화면 전체 붙여넣기 → 마감 리포트에 이월 내역으로 들어감"></textarea><button class="primary" id="fcgo2">이월 저장</button></div></div>
-      <div id="fccfgbox" hidden class="fccfg"><label>출근 <input id="fcs" value="${esc(C.start)}"></label><label>점심 <input id="fcl1" value="${esc(C.lunch[0])}"> ~ <input id="fcl2" value="${esc(C.lunch[1])}"></label><label>조립중 진행률 <input id="fcw" value="${C.wipP}">%</label><label>안정화중 <input id="fcb" value="${C.stbP}">%</label><label>예측 시작 <input id="fco" value="${esc(C.open)}"></label><label>대량 인원 <input id="fcbk" style="width:190px" value="${esc(C.bulk != null ? C.bulk : FC_BULK)}" title="쉼표로 구분 · 효율 계산에서 빼고 완료 대수만 표시"></label><button class="sm primary" id="fccs">설정 저장</button></div>
+      <div id="fccfgbox" hidden class="fccfg"><label>출근 <input id="fcs" value="${esc(C.start)}"></label><label>점심 <input id="fcl1" value="${esc(C.lunch[0])}"> ~ <input id="fcl2" value="${esc(C.lunch[1])}"></label><label>조립중 진행률 <input id="fcw" value="${C.wipP}">%</label><label>안정화중 <input id="fcb" value="${C.stbP}">%</label><label>예측 시작 <input id="fco" value="${esc(C.open)}"></label><label>효율 제외 그룹 <input id="fcexg" style="width:110px" value="${esc(C.exg != null ? C.exg : FC_EXG)}" title="쉼표로 구분 · 완료 환산만 표시"></label><label>대량 인원 <input id="fcbk" style="width:190px" value="${esc(C.bulk != null ? C.bulk : FC_BULK)}" title="쉼표로 구분 · 효율 계산에서 빼고 완료 대수만 표시"></label><button class="sm primary" id="fccs">설정 저장</button></div>
       <div id="fcout">${has ? fcView(S.fcK) : '<p class="muted" style="margin:14px 2px">붙여 넣고 [분석]을 누르세요. 오늘 1~2시간마다 다시 붙여 넣으면 최근 속도로 더 정확해집니다.</p>'}</div>`, (bg, close) => {
       $('[data-n]', bg).onclick = close;
       $('#fcext', bg).oninput = e => { st.extra = e.target.value.replace(/\D/g, ''); };
@@ -9927,7 +9929,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
       $('#fcprup', bg).onclick = () => fcPrOpen();
       $('#fchist', bg).onclick = () => fcHistOpen();
       $('#fcout', bg).onclick = e => { const gb = e.target.closest('[data-fcg]'); if (gb && S.fcK) { S.fcG = gb.dataset.fcg; $('#fcout', bg).innerHTML = fcView(S.fcK); return; } const t = e.target.closest('[data-fctab]'); if (t && S.fcK) { S.fcTab = t.dataset.fctab; $('#fcout', bg).innerHTML = fcView(S.fcK); return; } if (e.target.closest('[data-fcsw]') && S.fcK) { S.fcU = S.fcU === 'a' ? 'u' : 'a'; $('#fcout', bg).innerHTML = fcView(S.fcK); } };
-      $('#fccs', bg).onclick = async () => { const c = Object.assign({}, (S.fc && S.fc.cfg) || {}, { start: $('#fcs', bg).value.trim(), lunch: [$('#fcl1', bg).value.trim(), $('#fcl2', bg).value.trim()], close: $('#fcclose', bg).value.trim(), wipP: Math.min(100, Math.max(0, +$('#fcw', bg).value || 50)), stbP: Math.min(100, Math.max(0, +$('#fcb', bg).value || 90)), open: $('#fco', bg).value.trim(), bulk: $('#fcbk', bg).value.trim() });
+      $('#fccs', bg).onclick = async () => { const c = Object.assign({}, (S.fc && S.fc.cfg) || {}, { start: $('#fcs', bg).value.trim(), lunch: [$('#fcl1', bg).value.trim(), $('#fcl2', bg).value.trim()], close: $('#fcclose', bg).value.trim(), wipP: Math.min(100, Math.max(0, +$('#fcw', bg).value || 50)), stbP: Math.min(100, Math.max(0, +$('#fcb', bg).value || 90)), open: $('#fco', bg).value.trim(), bulk: $('#fcbk', bg).value.trim(), exg: $('#fcexg', bg).value.trim() });
         if ([c.start, c.lunch[0], c.lunch[1], c.close, c.open].some(x => fcHm(x) == null)) return toast('시각은 10:00 처럼 적어 주세요', true);
         try { const r = await api('fc', { op: 'cfg', cfg: c }); S.fc.cfg = r.cfg; toast('근무시간 설정을 저장했습니다'); } catch (e) { toast(e.message, true); } };
       $('#fcgo2', bg).onclick = async () => {   // v33.88 : 다음 날 상황판 = 오늘 이월 내역
