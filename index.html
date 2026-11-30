@@ -4211,6 +4211,7 @@ html[data-theme=dark] .fcchip.ok{background:#052e1f}html[data-theme=dark] .fcchi
 @media (max-width:760px){.fc2two,.fc2mid,.fc2three{grid-template-columns:1fr}.fc2kv{grid-template-columns:repeat(2,1fr)}.fc2big{font-size:26px}.fc2t td.bc{width:auto}}
 .ddprodwait{display:block!important;margin:2px 0 4px}.ddprodwait span{display:inline-flex;gap:4px;align-items:center;font-size:11.5px;font-weight:700;color:#6d28d9;background:#f5f3ff;border:1px dashed #a78bfa;border-radius:99px;padding:2px 10px;width:auto!important}
 .fc2calc td{vertical-align:top;white-space:normal!important;text-align:left!important;line-height:1.5}.fc2calc th{text-align:left!important}.fc2calc td:first-child{white-space:nowrap!important;width:96px}.fc2calc td small{display:block;color:#94a3b8;font-size:11px}.fc2calc td.fc2f{color:#334155;width:34%}.fc2calcx{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}.fc2calcx>div{border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.6}.fc2calcx h4{margin:0 0 4px;font-size:13px}.fc2calcx p{margin:0}@media (max-width:760px){.fc2calcx{grid-template-columns:1fr}}
+.fcprbox{display:grid;grid-template-columns:1fr 1.4fr;gap:12px;margin:10px 0}.fcprbox>div{border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px}.fcprbox p{margin:4px 0 8px;font-size:12px}.fcprbox textarea{width:100%;height:90px;border:1.5px dashed #cbd5e1;border-radius:8px;padding:6px;font-size:12px;margin-bottom:6px;box-sizing:border-box}.fcprlist{max-height:300px;overflow:auto;font-size:12.5px;line-height:1.7}.fcprlist .o{color:#b45309}@media (max-width:760px){.fcprbox{grid-template-columns:1fr}}
 </style><style id="rt-v2978">
 /* v29.78: 입력 시간 분석 — 상단 안내/월 선택/탭 고정, 아래 표만 스크롤 */
 .modal.rtm{height:min(900px,90dvh);max-height:90dvh;overflow:hidden;display:flex;flex-direction:column;box-sizing:border-box}
@@ -9164,7 +9165,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v33.73';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v33.74';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -9568,7 +9569,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     return `<button id="fcchip" class="fcchip ${bad ? 'bad' : 'ok'}${old ? ' old' : ''}" type="button" title="${esc(L.by || '')} · ${esc(L.at || '')}"><b>⏱ 마감 예측</b><span>종료 예상 <em>${fins.length > 1 && Math.abs(fins[1] - fins[0]) >= 5 ? fcFmt(fins[0]) + ' ~ ' + fcFmt(fins[1]) : fcFmt(fins[0])}</em></span><span class="${bad ? 'r' : ''}">${s.over > 0 ? '환산 ' + fcF1(s.over) + ' 이월 필요' : '마감 남는 물량 0'}</span><small>${esc(s.t)} 기준${s.extra ? ' · 추가 ' + s.extra + '대' : ''}${old ? ' · 다시 붙여넣기' : ''}</small></button>`;
   }
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#fcchip')) fcOpen(); });
-  if (/[?&]qtest=1/.test(location.search)) window.__fct = { fcParse, fcCalc, fcView, fcCfg, fcFmt, fcBuild, fcTabHtml: (t, K) => fcTabHtml(t, K), fcPrParse, fcPrProf, fcSetS: o => Object.assign(S, o) };   // 시험용
+  if (/[?&]qtest=1/.test(location.search)) window.__fct = { fcPrPaste, fcPrNote, fcParse, fcCalc, fcView, fcCfg, fcFmt, fcBuild, fcTabHtml: (t, K) => fcTabHtml(t, K), fcPrParse, fcPrProf, fcSetS: o => Object.assign(S, o) };   // 시험용
   // v33.70 : 마감 예측 v2 — 한 화면 요약(환산·대수 · 오차 범위) + 세부 탭
   const FC_ST = [['조립완료', '#3b82f6'], ['안정화중', '#14b8a6'], ['조립중', '#f59e0b'], ['준비중', '#cbd5e1']];
   const FC_TC = { 일반: '#4f46e5', 웍스: '#9333ea', 추천: '#db2777', 특수: '#a16207', 프리: '#0891b2', DIY: '#65a30d', 서버: '#475569', 특가: '#ea580c', 업글: '#0f766e' }, FC_TX = ['#7c3aed', '#be123c', '#0369a1', '#4d7c0f', '#b45309'];
@@ -9708,15 +9709,34 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     const td = P.find(x => x.d === today);
     return { kind: k, n: ds.length, from: ds[0].d, to: ds[ds.length - 1].d, tot: mean(tot), totSd: sd(tot), by: mean(by), after: mean(af), afterSd: sd(af), todayN: td ? sum(td, v => fcHm(v[0]) <= now) : null, todayLast: td ? td.r[td.r.length - 1][0] : null };
   }
+  function fcPrPaste(text) {   // cozmanager 화면 복사(Ctrl+A → Ctrl+C) : 제목 줄의 날짜 + 열 순서(화면 기준)로 읽음
+    const t = String(text || '').replace(/\r/g, ''), dm = t.match(/(20\d{2}-\d{2}-\d{2})\s*전표\s*출력\s*현황/); if (!dm) return { err: '제목 줄(<날짜 전표 출력 현황>)이 없음 · 화면 전체(Ctrl+A)를 복사하세요' };
+    const n = v => { const x = parseInt(String(v || '').replace(/,/g, ''), 10); return isFinite(x) ? x : 0; };
+    const rows = t.split('\n').map(l => l.split('\t').map(x => x.trim())).filter(c => /^\d+$/.test(c[0] || '') && /^\d{1,2}:\d{2}$/.test(c[1] || '') && c.length >= 21)
+      .map(c => ({ t: c[1].padStart(5, '0'), no: n(c[2]), ord: n(c[6]), net: n(c[3]), shop: n(c[4]), mall: n(c[5]), same: n(c[10]), visit: n(c[12]), quick: n(c[13]), buy: n(c[20]), who: c[22] || '' }));
+    return rows.length ? { d: dm[1], rows } : { err: '출력 줄을 찾지 못함' };
+  }
+  function fcPrNote(p) { const x = { d: p.d, r: p.rows.map(r => [r.t, r.ord, r.quick, r.visit, r.same, r.buy]) }; return fcPrOk(x) ? '' : (p.d === S.today && !p.rows.some(r => fcHm(r.t) >= 17 * 60 + 25) ? ' · 아직 마감 전(17:30 출력 없음) → 마감 후 다시 올리면 기준에 들어감' : ' · 출력 기록 일부 빠짐 → 기준에서 제외'); }
+  function fcPrOpen() {
+    modal(`<h3>출력 기록 올리기</h3><p class="muted">cozmanager → 운송장 출력 → 출력현황리스트 · 하루 출력이 끝난 뒤(17:30 출력 후) 올리세요. 같은 날짜는 새 것으로 바뀝니다. 기록이 일부 빠진 날은 저장은 되지만 예측 기준에서는 자동 제외됩니다.</p>
+      <div class="fcprbox"><div><b>① 엑셀 파일</b><p class="muted">날짜별 [엑셀출력] 파일 "전표 출력 현황(날짜).xls" · 여러 개 한 번에</p><button class="primary" id="fcprf">파일 선택</button></div>
+        <div><b>② 화면 복사 · 붙여넣기</b><p class="muted">날짜 조회 → 화면에서 Ctrl+A → Ctrl+C → 아래에 Ctrl+V</p><textarea id="fcprt" placeholder="<2026-11-30 전표 출력 현황> 화면 전체 붙여넣기"></textarea><button class="primary" id="fcprp">붙여넣기 저장</button></div></div>
+      <div class="acts"><button data-n>닫기</button></div>`, (bg, close) => {
+      $('[data-n]', bg).onclick = close;
+      $('#fcprf', bg).onclick = () => { const e = document.createElement('input'); e.type = 'file'; e.multiple = true; e.accept = '.xls,.txt,.tsv'; e.onchange = () => { if (e.files && e.files.length) { close(); fcPrUpload([...e.files]); } }; e.click(); };
+      $('#fcprp', bg).onclick = () => { const v = $('#fcprt', bg).value; if (!v.trim()) return toast('화면 내용을 붙여 넣으세요', true); close(); fcPrUpload([{ paste: v }]); };
+    });
+  }
   async function fcPrUpload(files, done) {
     const ok = [], bad = [];
     for (const f of files) {
-      try { const txt = new TextDecoder('euc-kr').decode(await f.arrayBuffer()), p = fcPrParse(txt, f.name); if (p.err) { bad.push(f.name + ' : ' + p.err); continue; }
-        await api('fc', { op: 'prSave', d: p.d, rows: p.rows }); ok.push(p.d.slice(5) + '(' + p.rows.reduce((s, r) => s + r.ord, 0) + '건)'); }
-      catch (e) { bad.push(f.name + ' : ' + e.message); }
+      const nm = f.paste ? '붙여넣기' : f.name;
+      try { const p = f.paste ? fcPrPaste(f.paste) : fcPrParse(new TextDecoder('euc-kr').decode(await f.arrayBuffer()), f.name); if (p.err) { bad.push(nm + ' : ' + p.err); continue; }
+        await api('fc', { op: 'prSave', d: p.d, rows: p.rows }); ok.push(p.d.slice(5) + ' ' + p.rows.reduce((s, r) => s + r.ord, 0) + '건' + fcPrNote(p)); }
+      catch (e) { bad.push(nm + ' : ' + e.message); }
     }
     try { const r = await api('fc', { op: 'get' }); S.fc.prt = r.prt || []; } catch (e) { }
-    modal(`<h3>출력 기록 올리기</h3><p>${ok.length}일 저장${ok.length ? ' : ' + esc(ok.sort().join(', ')) : ''}</p>${bad.length ? `<div class="fcwarn">못 올린 파일 ${bad.length}개<br>${bad.map(esc).join('<br>')}</div>` : ''}<p class="muted">같은 날짜를 다시 올리면 새 파일로 바뀝니다. 하루치 "전표 출력 현황(날짜).xls" 파일만 됩니다.</p><div class="acts"><button class="primary" data-n>확인</button></div>`, (bg, close) => { $('[data-n]', bg).onclick = () => { close(); if (done) done(); }; });
+    modal(`<h3>출력 기록 올리기</h3><p>${ok.length}일 저장</p>${ok.length ? `<div class="fcprlist">${ok.sort().map(x => `<div class="${/제외|마감 전/.test(x) ? 'o' : ''}">${esc(x)}</div>`).join('')}</div>` : ''}${bad.length ? `<div class="fcwarn">못 올린 파일 ${bad.length}개<br>${bad.map(esc).join('<br>')}</div>` : ''}<p class="muted">같은 날짜를 다시 올리면 새 파일로 바뀝니다. 하루치 "전표 출력 현황(날짜).xls" 파일만 됩니다.</p><div class="acts"><button class="primary" data-n>확인</button></div>`, (bg, close) => { $('[data-n]', bg).onclick = () => { close(); if (done) done(); }; });
   }
   function fcBuild(R, now, C, extra, carry, snaps) {
     const pf = fcPrProf(S.today, now), upo = R.cards.length ? R.cards.reduce((a, c) => a + c.units, 0) / R.cards.length : 1.15;
@@ -9742,7 +9762,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
       $('#fccar', bg).oninput = e => { st.carry = e.target.value; };
       $('#fcre', bg).onclick = () => { const b = $('#fcinbox', bg); b.hidden = false; $('#fcraw', bg).value = ''; $('#fcraw', bg).focus(); };
       $('#fccfg', bg).onclick = () => { $('#fccfgbox', bg).hidden = !$('#fccfgbox', bg).hidden; };
-      $('#fcprup', bg).onclick = () => { const e = document.createElement('input'); e.type = 'file'; e.multiple = true; e.accept = '.xls,.txt,.tsv'; e.onchange = () => { if (e.files && e.files.length) fcPrUpload([...e.files]); }; e.click(); };
+      $('#fcprup', bg).onclick = () => fcPrOpen();
       $('#fcout', bg).onclick = e => { const t = e.target.closest('[data-fctab]'); if (t && S.fcK) { S.fcTab = t.dataset.fctab; $('#fcout', bg).innerHTML = fcView(S.fcK); return; } if (e.target.closest('[data-fcsw]') && S.fcK) { S.fcU = S.fcU === 'a' ? 'u' : 'a'; $('#fcout', bg).innerHTML = fcView(S.fcK); } };
       $('#fccs', bg).onclick = async () => { const c = Object.assign({}, (S.fc && S.fc.cfg) || {}, { start: $('#fcs', bg).value.trim(), lunch: [$('#fcl1', bg).value.trim(), $('#fcl2', bg).value.trim()], close: $('#fcclose', bg).value.trim(), wipP: Math.min(100, Math.max(0, +$('#fcw', bg).value || 50)), stbP: Math.min(100, Math.max(0, +$('#fcb', bg).value || 90)) });
         if ([c.start, c.lunch[0], c.lunch[1], c.close].some(x => fcHm(x) == null)) return toast('시각은 10:00 처럼 적어 주세요', true);
