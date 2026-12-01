@@ -9176,7 +9176,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v33.98';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v33.99';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -9576,7 +9576,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
   function fcSum(X, extra, carry) { return { t: fcFmt(X.now), eq: Math.round(X.eq * 10) / 10, done: X.P.done, wip: X.P.wip, wait: X.P.wait, rate: Math.round(X.rate * 10) / 10, fin: X.base.fin, over: Math.round(X.base.over * 10) / 10, per: X.per, extra: extra || 0, carry: carry || 0, act: X.act.length }; }
   function fcChipHtml() { fcLoad(); return fcChipHtml0(); }
   function fcLoad() {   // v33.92 : 마감 예측 자료 불러오기 (칩·리포트 버튼 공용)
-    if (!S.fc) { S.fc = { cfg: null, snaps: [], loading: true }; api('fc', { op: 'get' }).then(r => { S.fc.canRep = !!r.canRep; S.fc.cfg = r.cfg || {}; S.fc.snaps = r.snaps || []; S.fc.base = r.base || null; S.fc.last = r.last || null; S.fc.prt = r.prt || []; S.fc.roster = r.roster || []; S.fc.pace = r.pace || []; S.fc.carry = r.carry || null; S.fc.tgt = r.tgt || []; S.fc.team = r.team || null; S.fc.pcarry = r.pcarry || null; S.fc.loading = false; const el = $('#fcchip'); if (el) el.outerHTML = fcChipHtml(); document.querySelectorAll('#fcrepw').forEach(w => { w.outerHTML = fcRepBtn(w.dataset.d, w.dataset.p === '1'); }); }).catch(() => { S.fc.loading = false; }); }
+    if (!S.fc) { S.fc = { cfg: null, snaps: [], loading: true }; api('fc', { op: 'get' }).then(r => { S.fc.canRep = !!r.canRep; S.fc.early = +r.early || 0; S.fc.cfg = r.cfg || {}; S.fc.snaps = r.snaps || []; S.fc.base = r.base || null; S.fc.last = r.last || null; S.fc.prt = r.prt || []; S.fc.roster = r.roster || []; S.fc.pace = r.pace || []; S.fc.carry = r.carry || null; S.fc.tgt = r.tgt || []; S.fc.team = r.team || null; S.fc.pcarry = r.pcarry || null; S.fc.loading = false; const el = $('#fcchip'); if (el) el.outerHTML = fcChipHtml(); document.querySelectorAll('#fcrepw').forEach(w => { w.outerHTML = fcRepBtn(w.dataset.d, w.dataset.p === '1'); }); }).catch(() => { S.fc.loading = false; }); }
   }
   const fcCanRep = () => !!(S.fc && S.fc.canRep);   // v33.92 : 마감 리포트 = 매니저(조직도 직책)만
   function fcRepBtn(d, prev) {
@@ -9586,7 +9586,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
   }
   function fcChipHtml0() {
     const L = S.fc.snaps && S.fc.snaps[S.fc.snaps.length - 1], s = L && L.s, close = fcHm(fcCfg().close);
-    if (fcLocked()) return `<button id="fcchip" class="fcchip lock" type="button" title="오전 자료는 예측이 크게 흔들려 ${esc(fcCfg().open)}부터 엽니다"><b>⏱ 마감 예측</b><span class="muted">${esc(fcCfg().open)}부터</span></button>`;
+    if (fcLocked()) return `<button id="fcchip" class="fcchip lock" type="button" title="10시부터 상황판 붙여넣기 = 기록만 저장 · 예측은 ${esc(fcCfg().open)}부터"><b>⏱ 상황판 기록</b><span class="muted">${(() => { const n = (S.fc && S.fc.early) || 0; return n ? n + '회 저장 · ' : ''; })()}예측 ${esc(fcCfg().open)}부터</span></button>`;   // v33.99
     if (!s) return `<button id="fcchip" class="fcchip" type="button"><b>⏱ 마감 예측</b><span class="muted">관리툴 화면 붙여넣기</span></button>`;
     const old = (fcHm(fcFmt(new Date().getHours() * 60 + new Date().getMinutes())) - fcHm(s.t)) > 120, fins = [s.fin, s.finU].filter(v => v != null).sort((a, b) => a - b), bad = s.over > 0 || fins.some(v => v > close);
     return `<button id="fcchip" class="fcchip ${bad ? 'bad' : 'ok'}${old ? ' old' : ''}" type="button" title="${esc(L.by || '')} · ${esc(L.at || '')}"><b>⏱ 마감 예측</b><span>종료 예상 <em>${fins.length > 1 && Math.abs(fins[1] - fins[0]) >= 5 ? fcFmt(fins[0]) + ' ~ ' + fcFmt(fins[1]) : fcFmt(fins[0])}</em></span><span class="${bad ? 'r' : ''}">${s.over > 0 ? '환산 ' + fcF1(s.over) + ' 이월 필요' : '마감 남는 물량 0'}</span><small>${esc(s.t)} 기준${s.extra ? ' · 추가 ' + s.extra + '대' : ''}${old ? ' · 다시 붙여넣기' : ''}</small></button>`;
@@ -9917,19 +9917,19 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
   }
   function fcOpen() {
     if (!canFc()) return;
-    if (fcLocked()) return toast(`마감 예측은 ${fcCfg().open}부터 볼 수 있습니다 (오전 자료는 예측이 크게 흔들림)`, true);
+    const early = fcLocked();   // v33.99 : 14시 전 = 상황판 기록만 저장
     const C = fcCfg(), st = S.fcIn || (S.fcIn = { raw: '', extra: '', carry: '' });
     const L = S.fc && S.fc.last;
     if (!S.fcK && L && L.r && L.r.cards) { try { const now = fcHm(L.t) || 0, K = fcBuild(L.r, now, C, L.extra == null || L.extra === '' ? null : +L.extra || 0, +L.carry || 0, (S.fc.snaps || []).filter(x => x.s && x.s.t !== L.t)); if (K) { S.fcK = K; S.fcKDay = S.today; S.fcAt = L.t + ' 붙여넣기 기준' + (L.by ? ' · ' + L.by : ''); } } catch (e) { } }
     if (S.fcK && S.fcKDay !== S.today) S.fcK = null;
-    const has = !!S.fcK;
+    const has = !!S.fcK && !early;
     modal(`<div class="fcm-h"><h3>⏱ 마감 예측</h3><span class="muted" id="fcat">${has ? esc(S.fcAt || '') + (S.fcK ? ' · 조립 ' + S.fcK.X.act.length + '명 · ' + esc(S.fcK.C.close) + ' 마감' : '') : '관리툴 "조립처리 상황" 화면을 통째로 복사 → 붙여넣기 → 분석 · 판단용 예상치'}</span><button class="sm" id="fcre">${has ? '다시 붙여넣기' : '붙여넣기'}</button><button class="sm" id="fccfg">근무시간 설정</button><button class="sm" id="fchist" title="날짜·시각별 저장된 화면 다시 보기">기록 보기</button><button class="sm" id="fcprup" title="cozmanager 전표 출력 현황 → 하루치 [엑셀출력] 파일 (여러 개 한 번에)">출력 기록 올리기</button><button data-n>닫기 ✕</button></div>
       <div class="fcin" id="fcinbox" ${has ? 'hidden' : ''}><div class="fcta"><b class="fctl">① 오늘 상황판 <small>${(() => { const t = new Date(S.today + 'T00:00:00'); return (t.getMonth() + 1) + '월 ' + t.getDate() + '일'; })()} 조립처리 상황</small></b><textarea id="fcraw" placeholder="관리툴 ${(() => { const t = new Date(S.today + 'T00:00:00'); return (t.getMonth() + 1) + '월 ' + t.getDate() + '일'; })()} 화면에서 Ctrl+A → Ctrl+C 한 뒤 여기에 Ctrl+V"></textarea></div>
         <div class="fcopt"><label>마감 <input id="fcclose" value="${esc(C.close)}" maxlength="5"></label><label>추가 출력(대) <input id="fcext" inputmode="numeric" value="${esc(st.extra)}" placeholder="자동" title="비워 두면 출력 기록으로 자동 예상"></label><label>내일로 넘길 환산 <input id="fccar" inputmode="decimal" value="${esc(st.carry)}" placeholder="0"></label></div>
-        <div class="fcbtns"><button class="primary" id="fcgo">① 분석</button></div>
+        <div class="fcbtns"><button class="primary" id="fcgo">${early ? '① 기록 저장' : '① 분석'}</button></div>
         <div class="fcta fcta2" ${fcNowM() >= fcHm(C.close) ? '' : 'hidden'}><b class="fctl">② 다음 날 상황판 · 이월 <small>${(() => { const t = new Date(S.today + 'T00:00:00'); t.setDate(t.getDate() + 1); return (t.getMonth() + 1) + '월 ' + t.getDate() + '일'; })()} 조립처리 상황 · 19:30 이후 정리 끝난 뒤</small></b><textarea id="fcraw2" placeholder="관리툴 ${(() => { const t = new Date(S.today + 'T00:00:00'); t.setDate(t.getDate() + 1); return (t.getMonth() + 1) + '월 ' + t.getDate() + '일'; })()} 화면 전체 붙여넣기 → 마감 리포트에 이월 내역으로 들어감"></textarea><button class="primary" id="fcgo2">이월 저장</button></div></div>
       <div id="fccfgbox" hidden class="fccfg"><label>출근 <input id="fcs" value="${esc(C.start)}"></label><label>점심 <input id="fcl1" value="${esc(C.lunch[0])}"> ~ <input id="fcl2" value="${esc(C.lunch[1])}"></label><label>조립중 진행률 <input id="fcw" value="${C.wipP}">%</label><label>안정화중 <input id="fcb" value="${C.stbP}">%</label><label>예측 시작 <input id="fco" value="${esc(C.open)}"></label><label>효율 제외 그룹 <input id="fcexg" style="width:110px" value="${esc(C.exg != null ? C.exg : FC_EXG)}" title="쉼표로 구분 · 완료 환산만 표시"></label><label>대량 인원 <input id="fcbk" style="width:190px" value="${esc(C.bulk != null ? C.bulk : FC_BULK)}" title="쉼표로 구분 · 효율 계산에서 빼고 완료 대수만 표시"></label><button class="sm primary" id="fccs">설정 저장</button></div>
-      <div id="fcout">${has ? fcView(S.fcK) : '<p class="muted" style="margin:14px 2px">붙여 넣고 [분석]을 누르세요. 오늘 1~2시간마다 다시 붙여 넣으면 최근 속도로 더 정확해집니다.</p>'}</div>`, (bg, close) => {
+      <div id="fcout">${has ? fcView(S.fcK) : early ? `<p class="muted" style="margin:14px 2px">지금은 <b>기록만 저장</b>합니다 (예측은 ${esc(C.open)}부터). 상황판을 붙여 넣고 [기록 저장]을 누르세요. 10시부터 1시간마다 붙여 넣으면 시간대별 처리량 분석에 쓰입니다.</p>` : '<p class="muted" style="margin:14px 2px">붙여 넣고 [분석]을 누르세요. 오늘 1~2시간마다 다시 붙여 넣으면 최근 속도로 더 정확해집니다.</p>'}</div>`, (bg, close) => {
       $('[data-n]', bg).onclick = close;
       $('#fcext', bg).oninput = e => { st.extra = e.target.value.replace(/\D/g, ''); };
       $('#fccar', bg).oninput = e => { st.carry = e.target.value; };
@@ -9953,8 +9953,18 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
         if (S.fcK) { S.fcTab = fcCanRep() ? 'rep' : 'sum'; $('#fcout', bg).innerHTML = fcView(S.fcK); } else $('#fcout', bg).innerHTML = `<div class="frep">${fcCarryHtml(cy, null)}</div><p class="muted">① 오늘 상황판을 분석하면 마감 리포트에 같이 나옵니다.</p>`;
       };
       $('#fcgo', bg).onclick = async () => {
-        if (fcLocked()) return toast(`마감 예측은 ${fcCfg().open}부터 분석할 수 있습니다`, true);
         const raw = $('#fcraw', bg).value, raw2 = (($('#fcraw2', bg) || {}).value || '').trim();
+        if (fcLocked()) {   // v33.99 : 오전 = 기록만 (시간대별 처리량 분석용)
+          if (!raw.trim()) return toast('관리툴 화면을 붙여 넣으세요', true);
+          const R0 = fcParse(raw);
+          if (R0.bd && R0.bd !== String(S.today).slice(5)) return toast(`${R0.bd} 상황판입니다. 오늘 상황판을 붙여넣으세요`, true);
+          if (R0.miss.length || !(R0.cards || []).length) return toast('상황판을 읽지 못했습니다. "조립처리 상황" 화면 전체(Ctrl+A)를 복사했는지 확인하세요', true);
+          const d0 = new Date(), t0 = fcFmt(d0.getHours() * 60 + d0.getMinutes());
+          try { await api('fc', { op: 'save', early: true, s: { t: t0, early: true, cards: R0.cards.length }, r: { outTot: R0.outTot, procTot: R0.procTot, out: R0.out, proc: R0.proc, cards: R0.cards, people: R0.people, miss: [] } }); } catch (e) { return toast('저장 실패 : ' + e.message, true); }
+          S.fc.early = (S.fc.early || 0) + 1; $('#fcraw', bg).value = '';
+          $('#fcout', bg).innerHTML = `<div class="fcwarn" style="background:#ecfdf5;border-color:#6ee7b7;color:#065f46">✅ ${t0} 상황판 기록 저장 (주문 ${R0.cards.length}건) · 오늘 ${S.fc.early}번째<br><small>예측은 ${esc(fcCfg().open)}부터 보여 드립니다. 오전 기록은 시간대별 처리량 분석에 쓰입니다. 1시간마다 붙여넣어 주세요.</small></div>`;
+          const el0 = $('#fcchip'); if (el0) el0.outerHTML = fcChipHtml(); return;
+        }
         if (!raw.trim()) { if (raw2) return $('#fcgo2', bg).onclick(); return toast('관리툴 화면을 붙여 넣으세요', true); }
         const R = fcParse(raw);
         if (R.bd && R.bd !== String(S.today).slice(5)) return toast(`${R.bd} 상황판입니다. 오늘 상황판(① 칸)이 아니라 ② 다음 날 상황판 칸에 붙여넣으세요`, true);
