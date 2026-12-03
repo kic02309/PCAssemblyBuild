@@ -9197,7 +9197,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v34.09';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v34.10';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -9548,7 +9548,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
   // ── v33.67 : 마감 예측 (일일 업무현황 오늘 · 매니저 이상) — 관리툴 "조립처리 상황" 붙여넣기 → 종료 예상 · 마감 시 남는 물량
   const FC_DEF = { start: '10:00', lunch: ['13:00', '14:00'], close: '19:30', wipP: 50, stbP: 90, open: '14:00' };   // open : 이 시각부터 마감 예측 사용 (v33.82)
   const fcNowM = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); }, fcLocked = () => fcNowM() < (fcHm(fcCfg().open) ?? 840);
-  const canFc = () => !!(S.me && (S.me.role === '매니저' || S.me.role === '관리자'));
+  const canFc = () => !!(S.me && (S.me.role === '매니저' || S.me.role === '관리자') && !(S.fc && !S.fc.loading && !S.fc.canRep));   // v34.10 : 조직도 매니저 8명만 (서버 확인 후 숨김)
   const fcHm = s => { const m = String(s || '').match(/^(\d{1,2}):(\d{2})$/); return m ? +m[1] * 60 + +m[2] : null; };
   const fcFmt = m => { if (m == null || !isFinite(m)) return '-'; m = Math.round(m); const d = Math.floor(m / 1440); m -= d * 1440; return (d ? '다음날 ' : '') + String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
   const fcF1 = v => v == null || !isFinite(v) ? '-' : (Math.round(v * 10) / 10).toLocaleString();
@@ -9597,7 +9597,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
   function fcSum(X, extra, carry) { return { t: fcFmt(X.now), eq: Math.round(X.eq * 10) / 10, done: X.P.done, wip: X.P.wip, wait: X.P.wait, rate: Math.round(X.rate * 10) / 10, fin: X.base.fin, over: Math.round(X.base.over * 10) / 10, per: X.per, extra: extra || 0, carry: carry || 0, act: X.act.length }; }
   function fcChipHtml() { fcLoad(); return fcChipHtml0(); }
   function fcLoad() {   // v33.92 : 마감 예측 자료 불러오기 (칩·리포트 버튼 공용)
-    if (!S.fc) { S.fc = { cfg: null, snaps: [], loading: true }; api('fc', { op: 'get' }).then(r => { S.fc.canRep = !!r.canRep; S.fc.early = +r.early || 0; S.fc.cfg = r.cfg || {}; S.fc.snaps = r.snaps || []; S.fc.base = r.base || null; S.fc.last = r.last || null; S.fc.prt = r.prt || []; S.fc.roster = r.roster || []; S.fc.pace = r.pace || []; S.fc.carry = r.carry || null; S.fc.tgt = r.tgt || []; S.fc.team = r.team || null; S.fc.pcarry = r.pcarry || null; S.fc.prev = r.prev || null; S.fc.skill = r.skill || (S.fc && S.fc.skill) || null; S.fc.pace2 = S.fc.pace2 || []; S.fc.pcd = r.pcd || null; S.fc.loading = false; fcPaceLoad(); const fo = $('#fcout'); if (fo && S.fcK && !fo.querySelector('#fhout')) fo.innerHTML = fcView(S.fcK); const el = $('#fcchip'); if (el) el.outerHTML = fcChipHtml(); document.querySelectorAll('#fcrepw').forEach(w => { w.outerHTML = fcRepBtn(w.dataset.d, w.dataset.p === '1'); }); }).catch(() => { S.fc.loading = false; }); }
+    if (!S.fc) { S.fc = { cfg: null, snaps: [], loading: true }; api('fc', { op: 'get' }).then(r => { S.fc.canRep = !!r.canRep; S.fc.early = +r.early || 0; S.fc.cfg = r.cfg || {}; S.fc.snaps = r.snaps || []; S.fc.base = r.base || null; S.fc.last = r.last || null; S.fc.prt = r.prt || []; S.fc.roster = r.roster || []; S.fc.pace = r.pace || []; S.fc.carry = r.carry || null; S.fc.tgt = r.tgt || []; S.fc.team = r.team || null; S.fc.pcarry = r.pcarry || null; S.fc.prev = r.prev || null; S.fc.skill = r.skill || (S.fc && S.fc.skill) || null; S.fc.pace2 = S.fc.pace2 || []; S.fc.pcd = r.pcd || null; S.fc.loading = false; fcPaceLoad(); const fo = $('#fcout'); if (fo && S.fcK && !fo.querySelector('#fhout')) fo.innerHTML = fcView(S.fcK); const el = $('#fcchip'); if (el && !canFc()) { el.remove(); document.querySelectorAll('#fcrepw,#fcrep').forEach(x => x.remove()); } else if (el) el.outerHTML = fcChipHtml(); if (canFc()) document.querySelectorAll('#fcrepw').forEach(w => { w.outerHTML = fcRepBtn(w.dataset.d, w.dataset.p === '1'); }); }).catch(e => { S.fc.loading = false; if (!/매니저만/.test(String(e && (e.message || e)))) return; S.fc.canRep = false; document.querySelectorAll('#fcchip,#fcrepw,#fcrep').forEach(x => x.remove()); }); }
   }
   const fcCanRep = () => !!(S.fc && S.fc.canRep);   // v33.92 : 마감 리포트 = 매니저(조직도 직책)만
   function fcRepBtn(d, prev) {
