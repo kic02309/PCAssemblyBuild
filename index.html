@@ -2572,6 +2572,9 @@ html.q1v2 .q1ask:has(.q1g)>div{background:linear-gradient(160deg,rgba(40,46,56,.
 .q1vs-n{font-size:11px;color:#8a93a0;padding:0 2px 6px}
 .q1vs-i{display:flex;justify-content:space-around;padding-top:12px;border-top:1px solid rgba(255,255,255,.08)}.q1vs-i button{border:0;background:none;color:#ddd;font-size:12px;max-width:110px}.q1vs-i button i{display:flex;width:46px;height:46px;border-radius:50%;border:2px solid #ddd;margin:0 auto 6px;align-items:center;justify-content:center;font-size:20px;font-style:normal}.q1vs-i button.off{opacity:.45}
 .q1vs-v{text-align:center;font-size:10.5px;color:#7d8794;margin-top:8px}
+.fcbd{background:#fff;border:1px solid #e2e5ea;border-radius:8px;padding:10px 12px;margin:0 0 12px;color:#222}.fcbd-t{display:block;margin:4px 0 6px;font-size:14px}.fcbd-t small{color:#888;font-weight:normal;margin-left:4px}
+.fcbd table{border-collapse:collapse;width:100%;font-size:13px}.fcbd th,.fcbd td{border:1px solid #e2e5ea;padding:3px 6px;text-align:center}.fcbd th{background:#eef1f6}.fcbd td:first-child{text-align:left;font-weight:600}.fcbd tr.tot td{background:#fff7e0;font-weight:700}.fcbd tr.ex td{color:#aaa}
+.fcbd-ks{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0}.fcbd-k{flex:1;min-width:96px;background:#f7f9fc;border-radius:6px;padding:6px;text-align:center}.fcbd-k b{display:block;font-size:19px}.fcbd-k small{display:block;color:#777;font-size:11px}.fcbd .g{color:#1a7f37}.fcbd .r{color:#c62828}.fcbd .o{color:#e67e00}
 </style>
 <style>
 /* Unified compact search — 2026-10-21; visual only, zero effect on existing grid widths. */
@@ -9176,7 +9179,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v34.01';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v34.02';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -9576,7 +9579,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
   function fcSum(X, extra, carry) { return { t: fcFmt(X.now), eq: Math.round(X.eq * 10) / 10, done: X.P.done, wip: X.P.wip, wait: X.P.wait, rate: Math.round(X.rate * 10) / 10, fin: X.base.fin, over: Math.round(X.base.over * 10) / 10, per: X.per, extra: extra || 0, carry: carry || 0, act: X.act.length }; }
   function fcChipHtml() { fcLoad(); return fcChipHtml0(); }
   function fcLoad() {   // v33.92 : 마감 예측 자료 불러오기 (칩·리포트 버튼 공용)
-    if (!S.fc) { S.fc = { cfg: null, snaps: [], loading: true }; api('fc', { op: 'get' }).then(r => { S.fc.canRep = !!r.canRep; S.fc.early = +r.early || 0; S.fc.cfg = r.cfg || {}; S.fc.snaps = r.snaps || []; S.fc.base = r.base || null; S.fc.last = r.last || null; S.fc.prt = r.prt || []; S.fc.roster = r.roster || []; S.fc.pace = r.pace || []; S.fc.carry = r.carry || null; S.fc.tgt = r.tgt || []; S.fc.team = r.team || null; S.fc.pcarry = r.pcarry || null; S.fc.loading = false; const el = $('#fcchip'); if (el) el.outerHTML = fcChipHtml(); document.querySelectorAll('#fcrepw').forEach(w => { w.outerHTML = fcRepBtn(w.dataset.d, w.dataset.p === '1'); }); }).catch(() => { S.fc.loading = false; }); }
+    if (!S.fc) { S.fc = { cfg: null, snaps: [], loading: true }; api('fc', { op: 'get' }).then(r => { S.fc.canRep = !!r.canRep; S.fc.early = +r.early || 0; S.fc.cfg = r.cfg || {}; S.fc.snaps = r.snaps || []; S.fc.base = r.base || null; S.fc.last = r.last || null; S.fc.prt = r.prt || []; S.fc.roster = r.roster || []; S.fc.pace = r.pace || []; S.fc.carry = r.carry || null; S.fc.tgt = r.tgt || []; S.fc.team = r.team || null; S.fc.pcarry = r.pcarry || null; S.fc.prev = r.prev || null; S.fc.loading = false; const el = $('#fcchip'); if (el) el.outerHTML = fcChipHtml(); document.querySelectorAll('#fcrepw').forEach(w => { w.outerHTML = fcRepBtn(w.dataset.d, w.dataset.p === '1'); }); }).catch(() => { S.fc.loading = false; }); }
   }
   const fcCanRep = () => !!(S.fc && S.fc.canRep);   // v33.92 : 마감 리포트 = 매니저(조직도 직책)만
   function fcRepBtn(d, prev) {
@@ -9754,11 +9757,34 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     }
     return fcSumHtml(K);
   }
+  // v34.02 : 상황판 그대로 수량 + 직전 붙여넣기 대비 변화 (이동·빠짐은 처리량 아님)
+  const fcPrevOf = (cards, t) => ({ t, c: (cards || []).map(c => [c.no, c.st, c.sec, +c.units || 1]) });
+  function fcBoardHtml(cards, prev) {
+    const ST = ['준비중', '조립중', '안정화중', '조립완료'], u = c => +c.units || 1, M = {};
+    (cards || []).forEach(c => { const k = c.sec || '기타'; M[k] = M[k] || { 준비중: 0, 조립중: 0, 안정화중: 0, 조립완료: 0 }; if (M[k][c.st] != null) M[k][c.st] += u(c); });
+    const fix = ['미처리', '7시', '17시', '16시', '호환불가'], hr = Object.keys(M).filter(k => /^\d{1,2}시$/.test(k) && fix.indexOf(k) < 0).sort((a, b) => parseInt(a, 10) - parseInt(b, 10)),
+      ord = fix.filter(k => M[k]).concat(hr, ['기타', '안정화'].filter(k => M[k]), Object.keys(M).filter(k => fix.indexOf(k) < 0 && hr.indexOf(k) < 0 && ['기타', '안정화', '대량'].indexOf(k) < 0)), bulk = M['대량'];
+    const nm = { '7시': '7시 (당일 미출고)' }, T = { 준비중: 0, 조립중: 0, 안정화중: 0, 조립완료: 0 };
+    ord.forEach(k => ST.forEach(s => T[s] += M[k][s]));
+    const row = (k, o, cl) => `<tr${cl ? ` class="${cl}"` : ''}><td>${esc(nm[k] || k)}</td>${ST.map(s => `<td>${o[s] || '-'}</td>`).join('')}<td><b>${ST.reduce((a, s) => a + o[s], 0)}</b></td></tr>`;
+    let h = `<div class="fcbd"><b class="fcbd-t">상황판 현재 수량 <small>단위 대 · 상황판과 동일</small></b><table><tr><th>묶음</th>${ST.map(s => `<th>${s}</th>`).join('')}<th>합계</th></tr>${ord.map(k => row(k, M[k])).join('')}${row('합계', T, 'tot')}${bulk ? row('대량 (별도·제외)', bulk, 'ex') : ''}</table>`;
+    if (prev && prev.c && prev.c.length) {
+      const P = {}; prev.c.forEach(x => { P[x[0]] = x; }); const D = { nw: 0, st: 0, dn: 0, sb: 0, mv: 0, gone: 0, nwN: 0, goneN: 0 };
+      (cards || []).forEach(c => { const x = P[c.no], n = u(c); if (!x) { D.nw += n; D.nwN++; return; } delete P[c.no];
+        if (x[2] !== c.sec) D.mv += n;
+        if (x[1] !== '조립완료' && c.st === '조립완료') D.dn += n; else if (x[1] === '준비중' && c.st === '조립중') D.st += n; else if (x[1] === '조립중' && c.st === '안정화중') D.sb += n; });
+      Object.keys(P).forEach(k => { const x = P[k]; if (x[1] !== '조립완료') { D.gone += x[3]; D.goneN++; } });
+      const kk = (l, v, c, sub) => `<div class="fcbd-k"><small>${l}</small><b class="${c}">${v}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
+      h += `<b class="fcbd-t">직전 붙여넣기 대비 <small>${esc(prev.t || '')} → 지금</small></b><div class="fcbd-ks">${kk('신규 들어옴', '+' + D.nw, 'o', D.nwN + '건')}${kk('조립 시작', D.st, '', '준비중→조립중')}${kk('완료', D.dn, 'g', '→조립완료')}${kk('안정화로', D.sb, '', '조립중→안정화중')}${kk('묶음 이동', D.mv, '', '다른 묶음으로')}${kk('상황판에서 빠짐', D.gone, D.gone ? 'r' : '', D.goneN + '건 · 확인 안 됨')}</div><small class="muted">완료 전에 빠진 건과 묶음 이동은 처리량에 넣지 않습니다.</small>`;
+    } else h += `<small class="muted">직전 붙여넣기가 있으면 변화(신규·완료·이동)가 같이 나옵니다.</small>`;
+    return h + '</div>';
+  }
   function fcView(K) {
     const tab = S.fcTab || 'sum', tb = [['sum', '요약'], ['type', '분류별'], ['sec', '출력 묶음별'], ['ord', '주문건 확인'], ['ppl', '인원별'], ['calc', '계산식']].concat(K.now >= fcHm(K.C.close) && fcCanRep() ? [['rep', '📋 마감 리포트']] : []);
     const nw = K.now, bd = { type: K.T.filter(m => m.late).length, sec: K.R.cards.filter(c => c.st === '준비중' && /^\d{1,2}시$/.test(c.sec) && fcAge(c.t, nw) >= 300 && fcAge(c.t, nw) < 1200).length, ord: K.R.cards.filter(c => c.st === '준비중' && /퀵|방문|당일|새벽/.test(c.ship)).length };
     const bt = { type: '마감 넘길 분류', sec: '5시간 넘게 대기한 준비중', ord: '급한 배송(퀵·방문·당일·새벽) 준비중' };
-    return `<div class="fc2tabs">${tb.map(([k, l]) => `<button type="button" data-fctab="${k}" class="${tab === k ? 'on' : ''}" ${bd[k] ? `title="${bt[k]} ${bd[k]}"` : ''}>${l}${bd[k] ? `<span class="fc2bd">${bd[k]}</span>` : ''}</button>`).join('')}${tab !== 'sum' && tab !== 'ppl' && tab !== 'calc' && tab !== 'rep' ? `<button type="button" class="sw" data-fcsw>${S.fcU === 'a' ? '환산 기준 ⇄ 대수' : '대수 기준 ⇄ 환산'}</button>` : ''}</div><div class="fc2body">${fcTabHtml(tab, K)}</div>`;
+    const bdh = (S.fcTab || 'sum') === 'sum' ? fcBoardHtml(K.R.cards, K.prev) : '';
+    return bdh + `<div class="fc2tabs">${tb.map(([k, l]) => `<button type="button" data-fctab="${k}" class="${tab === k ? 'on' : ''}" ${bd[k] ? `title="${bt[k]} ${bd[k]}"` : ''}>${l}${bd[k] ? `<span class="fc2bd">${bd[k]}</span>` : ''}</button>`).join('')}${tab !== 'sum' && tab !== 'ppl' && tab !== 'calc' && tab !== 'rep' ? `<button type="button" class="sw" data-fcsw>${S.fcU === 'a' ? '환산 기준 ⇄ 대수' : '대수 기준 ⇄ 환산'}</button>` : ''}</div><div class="fc2body">${fcTabHtml(tab, K)}</div>`;
   }
   // v33.73 : 전표 출력 현황(하루치 엑셀) 기록 → 같은 요일 출력 흐름 · 추가 출력 자동 예상
   function fcPrParse(text, name) {
@@ -9961,8 +9987,8 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
           if (R0.miss.length || !(R0.cards || []).length) return toast('상황판을 읽지 못했습니다. "조립처리 상황" 화면 전체(Ctrl+A)를 복사했는지 확인하세요', true);
           const d0 = new Date(), t0 = fcFmt(d0.getHours() * 60 + d0.getMinutes());
           try { await api('fc', { op: 'save', early: true, s: { t: t0, early: true, cards: R0.cards.length }, r: { outTot: R0.outTot, procTot: R0.procTot, out: R0.out, proc: R0.proc, cards: R0.cards, people: R0.people, miss: [] } }); } catch (e) { return toast('저장 실패 : ' + e.message, true); }
-          S.fc.early = (S.fc.early || 0) + 1; $('#fcraw', bg).value = '';
-          $('#fcout', bg).innerHTML = `<div class="fcwarn" style="background:#ecfdf5;border-color:#6ee7b7;color:#065f46">✅ ${t0} 상황판 기록 저장 (주문 ${R0.cards.length}건) · 오늘 ${S.fc.early}번째<br><small>예측은 ${esc(fcCfg().open)}부터 보여 드립니다. 오전 기록은 시간대별 처리량 분석에 쓰입니다. 1시간마다 붙여넣어 주세요.</small></div>`;
+          S.fc.early = (S.fc.early || 0) + 1; $('#fcraw', bg).value = ''; const pv0 = S.fc.prev || null; S.fc.prev = fcPrevOf(R0.cards, t0);
+          $('#fcout', bg).innerHTML = `<div class="fcwarn" style="background:#ecfdf5;border-color:#6ee7b7;color:#065f46">✅ ${t0} 상황판 기록 저장 (주문 ${R0.cards.length}건) · 오늘 ${S.fc.early}번째<br><small>예측은 ${esc(fcCfg().open)}부터 보여 드립니다. 오전 기록은 시간대별 처리량 분석에 쓰입니다. 1시간마다 붙여넣어 주세요.</small></div>` + fcBoardHtml(R0.cards, pv0);
           const el0 = $('#fcchip'); if (el0) el0.outerHTML = fcChipHtml(); return;
         }
         if (!raw.trim()) { if (raw2) return $('#fcgo2', bg).onclick(); return toast('관리툴 화면을 붙여 넣으세요', true); }
@@ -9971,10 +9997,10 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
         if (R.miss.length) { $('#fcout', bg).innerHTML = `<div class="fcwarn">읽지 못한 부분이 있습니다 : ${esc(R.miss.join(' · '))}<br><small>관리툴 "조립처리 상황" 화면 전체(Ctrl+A)를 복사했는지 확인하세요. 화면 형식이 바뀌었으면 붙여넣기 내용을 보내 주세요.</small></div>`; return; }
         const C2 = Object.assign(fcCfg(), { close: fcHm($('#fcclose', bg).value.trim()) != null ? $('#fcclose', bg).value.trim() : fcCfg().close });
         const d = new Date(), now = d.getHours() * 60 + d.getMinutes(), extra = String(st.extra || '').trim() === '' ? null : +st.extra || 0, carry = +st.carry || 0;
-        try { const r = await api('fc', { op: 'get' }); S.fc.canRep = !!r.canRep; S.fc.snaps = r.snaps || []; S.fc.cfg = r.cfg || S.fc.cfg; S.fc.base = r.base || S.fc.base; S.fc.prt = r.prt || S.fc.prt; S.fc.roster = r.roster || S.fc.roster; S.fc.pace = r.pace || S.fc.pace; S.fc.tgt = r.tgt || S.fc.tgt; S.fc.team = r.team || S.fc.team; S.fc.carry = r.carry || S.fc.carry; S.fc.pcarry = r.pcarry || S.fc.pcarry; } catch (e) { }
+        try { const r = await api('fc', { op: 'get' }); S.fc.canRep = !!r.canRep; S.fc.snaps = r.snaps || []; S.fc.cfg = r.cfg || S.fc.cfg; S.fc.base = r.base || S.fc.base; S.fc.prt = r.prt || S.fc.prt; S.fc.roster = r.roster || S.fc.roster; S.fc.pace = r.pace || S.fc.pace; S.fc.tgt = r.tgt || S.fc.tgt; S.fc.team = r.team || S.fc.team; S.fc.carry = r.carry || S.fc.carry; S.fc.pcarry = r.pcarry || S.fc.pcarry; S.fc.prev = r.prev || null; } catch (e) { }
         const K = fcBuild(R, now, C2, extra, carry, S.fc.snaps);
         if (!K) { $('#fcout', bg).innerHTML = '<div class="fcwarn">아직 처리 속도를 계산할 수 없습니다 (출근 직후이거나 완료 물량이 없음)</div>'; return; }
-        S.fcK = K; S.fcKDay = S.today; S.fcTab = now >= fcHm(C2.close) && fcCanRep() ? 'rep' : 'sum'; S.fcAt = fcFmt(now) + ' 붙여넣기 기준 · ' + S.me.name;
+        K.prev = S.fc.prev || null; S.fc.prev = fcPrevOf(R.cards, fcFmt(now)); S.fcK = K; S.fcKDay = S.today; S.fcTab = now >= fcHm(C2.close) && fcCanRep() ? 'rep' : 'sum'; S.fcAt = fcFmt(now) + ' 붙여넣기 기준 · ' + S.me.name;
         $('#fcraw', bg).value = ''; $('#fcinbox', bg).hidden = true; $('#fcre', bg).textContent = '다시 붙여넣기';   // 붙여넣은 화면 내용은 지우고 결과만 남김
         $('#fcat', bg).textContent = S.fcAt + ' · 조립 ' + K.X.act.length + '명 · ' + C2.close + ' 마감';
         $('#fcout', bg).innerHTML = fcView(K);
