@@ -9210,7 +9210,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v34.14';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v34.15';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -11953,7 +11953,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     const work = body.filter(p => p.kind === 'work'), tw = work.filter(p => p.target);
     const G = C.GROUP_LIST.filter(g => body.some(p => p.grp === g)).map(g => {
       const ek = p => p.empno ? String(p.empno).padStart(12, '0') : '999999999999';
-      const L = body.filter(p => p.grp === g).sort((a, b) => listRank(a) - listRank(b) || ek(a).localeCompare(ek(b)) || a.name.localeCompare(b.name, 'ko')), w = L.filter(p => p.kind === 'work'), t = w.filter(p => p.target), th = t.filter(p => lvOf(p.v, p.target, GY) === 'ok').length;
+      const L = body.filter(p => p.grp === g).sort((a, b) => listRank(a) - listRank(b) || ek(a).localeCompare(ek(b)) || a.name.localeCompare(b.name, 'ko')), w = L.filter(p => p.kind === 'work'), t = w.filter(p => p.target), th = t.filter(p => pctR(p.v, p.target) >= 100).length;   // v34.15 : 목표 달성 = 100% 이상
       const mg = (r.mgrs || {})[g] || L.filter(p => p.title === '매니저').map(p => p.disp).join('/');
       return { g, L, n: L.length, th, tn: t.length, att: L.filter(p => !p.off).length, w: w.length, sup: L.filter(p => p.kind === 'sup').length, mg,
         avg: w.length ? w.reduce((a, p) => a + p.v, 0) / w.length : null, tg: t.length ? t.reduce((a, p) => a + p.target, 0) / t.length : null,
@@ -11964,7 +11964,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
       mgr: P.filter(p => p.kind === 'mgr'), zero: body.filter(p => p.kind === 'zero'),
       sumV: work.reduce((a, p) => a + p.v, 0), sumO: work.reduce((a, p) => a + p.oth, 0), sumQ: Math.round(work.reduce((a, p) => a + p.q, 0)), sumMQ: work.reduce((a, p) => a + (p.mq || 0), 0), sumShip: work.reduce((a, p) => a + (p.ship || 0), 0), sumBan: work.reduce((a, p) => a + (p.ban || 0), 0), sumOS: work.reduce((a, p) => a + (p.os || 0), 0), sumST: work.reduce((a, p) => a + (p.st || 0), 0),
       sumBy: C.ASM.map(c => [c, work.reduce((a, p) => a + (p.qp ? (p.qp.by.find(x => x[0] === c) || [0, 0])[1] : 0), 0)]),
-      hit: tw.filter(p => lvOf(p.v, p.target, GY) === 'ok').length, GY, tgAvg: tw.length ? tw.reduce((a, p) => a + p.target, 0) / tw.length : null,
+      hit: tw.filter(p => pctR(p.v, p.target) >= 100).length, GY, tgAvg: tw.length ? tw.reduce((a, p) => a + p.target, 0) / tw.length : null,
       asgOff: P.filter(p => p.off && p.task), cvt: ddSummaryConv(work), sumOSC: work.reduce((a, p) => a + (p.osC || 0), 0), sumSTC: work.reduce((a, p) => a + (p.stC || 0), 0) };
   }
   // v29.73 : 오늘 전체 작업 구성 (환산 합계) — 조립 · 출고 · 제조 · OS · 안정화 · 기타시간. 구성 자료가 한 명이라도 없으면 null (기존 표시)
@@ -12238,12 +12238,12 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     const rows = groups.filter(x => x.w || x.n).map(x => {
       const offL = (x.L || []).filter(p => p.kind === 'off'), off = offL.length, rate = x.avg != null && x.tg > 0 ? pctR(x.avg, x.tg) : null, lc = ddBand(rate);
       const tw = (x.L || []).filter(p => p.kind === 'work' && p.target > 0), nm = p => p.disp || p.name, pp = p => pctR(p.v, p.target);
-      const hitL = tw.filter(p => lvOf(p.v, p.target, D.GY) === 'ok'), missL = tw.filter(p => lvOf(p.v, p.target, D.GY) !== 'ok');
+      const hitL = tw.filter(p => pctR(p.v, p.target) >= 100), missL = tw.filter(p => pctR(p.v, p.target) < 100);
       const offTip = offL.map(p => nm(p) + ' (' + (p.off || '휴무') + ')').join('\n');
       const hitTip = (hitL.length ? '달성 ' + hitL.length + '명\n' + hitL.map(p => '  ' + nm(p) + ' ' + f1d(p.v) + ' (' + pp(p) + '%)').join('\n') : '') + (missL.length ? (hitL.length ? '\n' : '') + '미달 ' + missL.length + '명\n' + missL.map(p => '  ' + nm(p) + ' ' + f1d(p.v) + ' (' + pp(p) + '%)').join('\n') : '');
       const ln = x.g === '라인' && r._prod && r._prod.status !== '확정' ? r._prod.qty : 0;   // 확정되면 제조 칸에 들어가므로 중복 표시 안 함
       return `<tr style="--gc:${gcol(x.g)}"><td class="g"><b>${esc(x.g)}</b><small>${esc(x.mg || '')}</small></td><td class="l">${x.n || 0}</td><td><b>${x.att || 0}</b></td><td class="${off ? 'off' : ''}"${off ? ` data-xh="${esc(x.g)} 휴무 ${off}명" data-xtip="${esc(offTip)}"` : ''}>${off || '<i>–</i>'}</td>
-        <td class="l"><b class="bd ${lc}">${f1d(x.avg)}</b> <span class="mut">/ ${x.tg > 0 ? f1d(x.tg) : '-'}</span></td><td class="pc ${lc}">${rate == null ? '-' : rate + '%'}</td><td class="hit"${tw.length ? ` data-xh="${esc(x.g)} 목표 달성 (목표의 90% 이상)" data-xtip="${esc(hitTip)}"` : ''}>${tw.length ? `<b>${hitL.length}</b><span class="mut">/${tw.length}</span>` : '-'}</td>
+        <td class="l"><b class="bd ${lc}">${f1d(x.avg)}</b> <span class="mut">/ ${x.tg > 0 ? f1d(x.tg) : '-'}</span></td><td class="pc ${lc}">${rate == null ? '-' : rate + '%'}</td><td class="hit"${tw.length ? ` data-xh="${esc(x.g)} 목표 달성 (100% 이상)" data-xtip="${esc(hitTip)}"` : ''}>${tw.length ? `<b>${hitL.length}</b><span class="mut">/${tw.length}</span>` : '-'}</td>
         <td class="l t1">${x.q || '<i>–</i>'}</td><td class="t2">${x.ship || '<i>–</i>'}</td><td class="t3">${x.mq || '<i>–</i>'}</td><td class="t4">${x.os || '<i>–</i>'}</td><td class="t5">${x.st || '<i>–</i>'}</td><td class="t6">${ln || '<i>–</i>'}</td></tr>`;
     }).join('');
     return `<div class="ddn-wrap"><table class="ddn-tb"><thead><tr><th rowspan="2">그룹 · 매니저</th><th colspan="3" class="gp">인원</th><th colspan="3" class="gp">실적 (${tMode() === 't' ? '팀' : '개인'} 목표 기준)</th><th colspan="6" class="gp">처리 수량 (대·건)</th></tr>
