@@ -2584,7 +2584,10 @@ html.q1v2 .q1ask:has(.q1g)>div{background:linear-gradient(160deg,rgba(40,46,56,.
 .fcb-tb tr.ex td{color:#94a3b8}.fcb-tb .fcb-p{width:22%}.fcb-bar{display:flex;height:8px;border-radius:4px;overflow:hidden;background:#f1f5f9}.fcb-bar b{display:block;height:100%}.fcb-bar .s0{background:#cbd5e1}.fcb-bar .s1{background:#60a5fa}.fcb-bar .s2{background:#c084fc}.fcb-bar .s3{background:#4ade80}
 .fcb-tb th.c1{color:#2563eb}.fcb-tb th.c2{color:#9333ea}.fcb-tb th.c3{color:#16a34a}
 .fcb-dl{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}.fcb-dl>div{background:#f6f8fb;border-radius:8px;padding:7px 9px}.fcb-dl small{display:block;font-size:11px;color:#64748b}.fcb-dl b{font-size:18px}.fcb-dl em{display:block;font-style:normal;font-size:10px;color:#94a3b8}.fcb-dl .g b{color:#16a34a}.fcb-dl .r b{color:#dc2626}.fcb-dl .o b{color:#ea580c}.fcb-note{font-size:12px;color:#94a3b8;margin-top:8px}
-@media(max-width:700px){.fcb-kpi{grid-template-columns:repeat(3,1fr)}.fcb-dl{grid-template-columns:repeat(3,1fr)}.fcb-tb .fcb-p{display:none}}
+@media(max-width:700px){.fcb-kpi{grid-template-columns:repeat(3,1fr)}.fcb-dl{grid-template-columns:repeat(3,1fr)}.fcb-st{display:none}}
+.fcb-tb td.c0{color:#475569}.fcb-tb td.c1{color:#2563eb;font-weight:600}.fcb-tb td.c2{color:#9333ea;font-weight:600}.fcb-tb td.c3{color:#15803d;font-weight:600}.fcb-tb .fcb-p{width:auto;white-space:nowrap}
+.fcb-pc{display:inline-block;min-width:46px;text-align:center;border-radius:10px;padding:1px 8px;font-weight:700;font-size:12px}.fcb-pc.hi{background:#dcfce7;color:#15803d}.fcb-pc.md{background:#fef3c7;color:#b45309}.fcb-pc.lo{background:#f1f5f9;color:#475569}.fcb-st{display:inline-block;min-width:60px;color:#94a3b8;font-size:11px;margin-left:6px;text-align:left}
+.fcb-kpi .k0 b{color:#334155}.fcb-kpi .k1 b{color:#2563eb}.fcb-kpi .k2 b{color:#9333ea}.fcb-kpi .k3 b{color:#15803d}.fcb-kpi .kt b{color:#0f172a}
 </style>
 <style>
 /* Unified compact search — 2026-10-21; visual only, zero effect on existing grid widths. */
@@ -9189,7 +9192,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v34.06';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v34.07';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -9777,13 +9780,13 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     const nm = { '7시': '7시 · 당일 미출고', '미처리': '미처리 · 전날 안정화', '17시': '17시 · 서울', '16시': '16시 · 지방' }, T = { 준비중: 0, 조립중: 0, 안정화중: 0, 조립완료: 0 };
     carry.concat(hr, etc).forEach(k => ST.forEach(s => T[s] += M[k][s]));
     const tot = o => ST.reduce((a, s) => a + o[s], 0), n = v => v ? v : '<i>·</i>';
-    const bar = o => { const t = tot(o) || 1; return `<span class="fcb-bar">${ST.map((s, i) => o[s] ? `<b class="s${i}" style="width:${o[s] / t * 100}%"></b>` : '').join('')}</span>`; };
+    const bar = o => { const t = tot(o); if (!t) return ''; const d = Math.round(o['조립완료'] / t * 100), w = Math.round((t - o['준비중']) / t * 100); return `<span class="fcb-pc ${d >= 80 ? 'hi' : d >= 40 ? 'md' : 'lo'}">${d}%</span><small class="fcb-st">착수 ${w}%</small>`; };
     const row = (k, o, cl) => `<tr class="${cl || ''}"><td class="fcb-n">${esc(nm[k] || k)}</td>${ST.map((s, i) => `<td class="c${i}">${n(o[s])}</td>`).join('')}<td class="fcb-t">${tot(o)}</td><td class="fcb-p">${bar(o)}</td></tr>`;
     const grp = (lab, ks) => ks.length ? `<tr class="fcb-g"><td colspan="7">${lab}</td></tr>` + ks.map(k => row(k, M[k])).join('') : '';
     const t = tot(T), pct = v => t ? Math.round(v / t * 100) : 0;
     let h = `<div class="fcbd fcb"><div class="fcb-h"><b>상황판 현재 수량</b><small>단위 대 · 상황판 그대로</small></div>
-      <div class="fcb-kpi">${ST.map((s, i) => `<div class="k${i}"><small>${s}</small><b>${T[s]}</b><em>${pct(T[s])}%</em></div>`).join('')}<div class="kt"><small>합계</small><b>${t}</b><em>대량 ${bulk ? tot(bulk) : 0} 별도</em></div></div>
-      <table class="fcb-tb"><thead><tr><th>묶음</th>${ST.map((s, i) => `<th class="c${i}">${s}</th>`).join('')}<th>합계</th><th>진행</th></tr></thead><tbody>
+      <div class="fcb-kpi">${ST.map((s, i) => `<div class="k${i}"><small>${s}</small><b>${T[s]}</b><em>${pct(T[s])}%</em></div>`).join('')}<div class="kt"><small>완료율</small><b>${pct(T['조립완료'])}%</b><em>${t}대 중</em></div></div>
+      <table class="fcb-tb"><thead><tr><th>묶음</th>${ST.map((s, i) => `<th class="c${i}">${s}</th>`).join('')}<th>합계</th><th>완료율</th></tr></thead><tbody>
       ${grp('전날 이월', carry)}${grp('오늘 출력', hr)}${grp('그 외', etc)}${bulk ? `<tr class="fcb-g"><td colspan="7">대량 (별도 처리 · 예측 제외)</td></tr>` + row('대량', bulk, 'ex') : ''}</tbody></table>`;
     if (prev && prev.c && prev.c.length) {
       const P = {}; prev.c.forEach(x => { P[x[0]] = x; }); const D = { nw: 0, st: 0, dn: 0, sb: 0, mv: 0, gone: 0, nwN: 0, goneN: 0 };
