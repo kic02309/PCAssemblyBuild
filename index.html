@@ -2594,6 +2594,16 @@ html[data-theme=dark] .fcb{--c2:#b794f6;--amb:#f5b454;--amb-soft:#3a2c14}
 .fcb-dl .c1 b{color:var(--c1)}.fcb-dl .c3 b{color:var(--c3)}.fcb-dl .warn b{color:var(--amb)}.fcb-note{font-size:12px;color:var(--sub);opacity:.75;margin-top:10px}
 @media(max-width:700px){.fcb-sum{grid-template-columns:1fr 1fr 1fr;gap:6px}.fcb-big b{font-size:20px}.fcb-dl{grid-template-columns:repeat(3,1fr)}.fcb-tb .fcb-n small{display:none}.fcb-tb td,.fcb-tb th{padding:6px 5px}}
 .ddq-nav{display:flex;align-items:center;gap:6px;flex:1;min-width:0}.ddq-nav>.ddq-dates{flex:1;min-width:0}.ddq-arr{flex:0 0 auto;width:34px;height:52px;padding:0;border-radius:10px;font-size:20px;font-weight:800;color:var(--blue);background:var(--panel);border:1px solid var(--line);box-shadow:0 1px 3px rgba(0,0,0,.1)}.ddq-arr:hover:not(:disabled){background:var(--blue-soft)}.ddq-arr:disabled{opacity:.3}
+.ddview-tg{display:inline-flex;margin-left:auto;background:var(--line2);border-radius:8px;padding:2px;gap:2px}.ddview-tg button{border:0;background:transparent;padding:4px 12px;border-radius:6px;font-size:12.5px;font-weight:700;color:var(--sub)}.ddview-tg button[aria-pressed=true]{background:var(--blue);color:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.ddquick-v7 .ddh{display:flex;align-items:center;gap:8px}
+.ddn-l{font-size:12px;font-weight:800;color:var(--sub);margin:4px 0 6px;text-align:center}.ddn-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:10px}
+.ddn-c{text-align:center;padding:9px 4px;border-left:1px solid var(--line2)}.ddn-c:first-child{border-left:0}.ddn-c small{display:flex;align-items:center;justify-content:center;gap:5px;font-size:12px;font-weight:700;color:var(--sub)}.ddn-c small i{width:9px;height:9px;border-radius:2px;display:inline-block}.ddn-c b{display:block;font-size:19px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}.ddn-c em{font-style:normal;font-size:11.5px;color:var(--sub);font-weight:700}
+.ddn-wrap{overflow-x:auto}.ddn-tb{width:100%;border-collapse:collapse;font-size:14px}.ddn-tb th{font-size:12px;font-weight:700;color:var(--sub);padding:7px 8px;background:var(--head);border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}.ddn-tb th.gp{color:var(--ink);background:var(--line2)}
+.ddn-tb td{padding:10px 8px;text-align:center;border-bottom:1px solid var(--line2);font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ink)}.ddn-tb td i{color:var(--line);font-style:normal}.ddn-tb .l{border-left:2px solid var(--line)}
+.ddn-tb td.g{text-align:left;border-left:5px solid var(--gc)}.ddn-tb td.g b{font-size:15px}.ddn-tb td.g small{color:var(--sub);margin-left:6px;font-size:12px}.ddn-tb td.off{color:var(--red);font-weight:800}.ddn-tb .mut{color:var(--sub)}
+.ddn-tb td.pc{font-weight:800;font-size:15px}.ddn-tb td.pc.ok{color:var(--blue);background:var(--blue-soft)}.ddn-tb td.pc.warn{color:#b45309;background:#fff1d6}.ddn-tb td.pc.bad{color:var(--red);background:var(--red-soft)}
+.ddn-tb .t1{background:rgba(79,127,208,.07)}.ddn-tb .t2{background:rgba(194,122,69,.07)}.ddn-tb .t3{background:rgba(139,111,208,.07)}.ddn-tb .t4{background:rgba(22,158,143,.07)}.ddn-tb .t5{background:rgba(110,168,58,.08)}.ddn-tb .t6{background:rgba(14,165,233,.07)}
+html[data-theme=dark] .ddn-tb td.pc.warn{background:#3a2c14;color:#f5b454}
 </style>
 <style>
 /* Unified compact search — 2026-10-21; visual only, zero effect on existing grid widths. */
@@ -9198,7 +9208,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v34.11';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v34.12';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -12209,6 +12219,29 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     }).catch(() => { }));
     await Promise.all(jobs); box._wait = false; draw();
   }
+  // v34.12 : 실적 요약 · 그룹별 평균 환산 [그래프형 / 숫자형] (PC마다 기억)
+  const ddView = () => { try { return localStorage.getItem('ddView') === 'num' ? 'num' : 'graph'; } catch (e) { return 'graph'; } };
+  const ddViewBtns = () => `<span class="ddview-tg" role="group" aria-label="보기 방식"><button type="button" data-ddview="graph" aria-pressed="${ddView() === 'graph'}">그래프형</button><button type="button" data-ddview="num" aria-pressed="${ddView() === 'num'}">숫자형</button></span>`;
+  function ddSumNum(D, prodWait) {
+    const T = D.cvt, f2 = n => (Math.round(n * 10) / 10).toFixed(1), tot = T ? T.asm + T.ship + T.mfg + T.other + T.os + T.st + T.support + T.training : 0, pc = n => tot > 0 ? Math.round(n / tot * 100) + '%' : '';
+    const segs = T ? [['조립', T.asm, '#4f7fd0'], ['출고', T.ship, '#c27a45'], ['제조', T.mfg, '#8b6fd0'], ['OS 설치', T.os, '#169e8f'], ['안정화', T.st, '#6ea83a'], ['기타시간', T.other, '#94a3b8'], ['지원', T.support, '#e07aa5'], ['교육', T.training, '#5fa79c']].filter(g => g[1] > 0.0001) : [];
+    const cell = (lab, v, sub, col) => `<div class="ddn-c"><small>${col ? `<i style="background:${col}"></i>` : ''}${lab}</small><b>${v}</b>${sub ? `<em>${sub}</em>` : ''}</div>`;
+    const q = [['조립', D.sumQ + '대', '#4f7fd0'], ['반조', D.sumBan + '대', ''], ['출고', D.sumShip + '대', '#c27a45'], ['제조', D.sumMQ + '대', '#8b6fd0'], ['OS 설치', (D.sumOS || 0) + '건', '#169e8f'], ['안정화', (D.sumST || 0) + '건', '#6ea83a']];
+    return (segs.length ? `<div class="ddn-l">환산 구성</div><div class="ddn-g">${segs.map(g => cell(g[0], f2(g[1]), pc(g[1]), g[2])).join('')}${cell('합계 환산', f2(tot), '', '')}</div>` : '')
+      + `<div class="ddn-l">처리 수량</div><div class="ddn-g">${q.map(x => cell(x[0], x[1], '', x[2])).join('')}${prodWait ? cell('라인 진행중', prodWait.qty + '대', '확정 전', '#7c3aed') : ''}</div>`;
+  }
+  function ddGroupNum(groups, D, r) {
+    const td = (v, c) => `<td class="${c || ''}">${v || v === 0 && c === 'k' ? v : (v ? v : '<i>–</i>')}</td>`;
+    const rows = groups.filter(x => x.w || x.n).map(x => {
+      const off = (x.L || []).filter(p => p.kind === 'off').length, rate = x.avg != null && x.tg > 0 ? pctR(x.avg, x.tg) : null, lc = rate == null ? '' : lvOf(x.avg, x.tg, D.GY);
+      const ln = x.g === '라인' && r._prod ? r._prod.qty : 0;
+      return `<tr style="--gc:${gcol(x.g)}"><td class="g"><b>${esc(x.g)}</b><small>${esc(x.mg || '')}</small></td><td class="l">${x.n || 0}</td><td><b>${x.att || 0}</b></td><td class="${off ? 'off' : ''}">${off || '<i>–</i>'}</td>
+        <td class="l"><b>${f1d(x.avg)}</b> <span class="mut">/ ${x.tg > 0 ? f1d(x.tg) : '-'}</span></td><td class="pc ${lc}">${rate == null ? '-' : rate + '%'}</td><td>${x.tn ? x.th + '/' + x.tn : '-'}</td>
+        <td class="l t1">${x.q || '<i>–</i>'}</td><td class="t2">${x.ship || '<i>–</i>'}</td><td class="t3">${x.mq || '<i>–</i>'}</td><td class="t4">${x.os || '<i>–</i>'}</td><td class="t5">${x.st || '<i>–</i>'}</td><td class="t6">${ln || '<i>–</i>'}</td></tr>`;
+    }).join('');
+    return `<div class="ddn-wrap"><table class="ddn-tb"><thead><tr><th rowspan="2">그룹 · 매니저</th><th colspan="3" class="gp">인원</th><th colspan="3" class="gp">실적 (${tMode() === 't' ? '팀' : '개인'} 목표 기준)</th><th colspan="6" class="gp">처리 수량 (대·건)</th></tr>
+      <tr><th class="l">총원</th><th>근무</th><th>휴무</th><th class="l">평균 / 목표</th><th>달성률</th><th>목표 달성</th><th class="l t1">조립</th><th class="t2">출고</th><th class="t3">제조</th><th class="t4">OS</th><th class="t5">안정화</th><th class="t6">라인</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  }
   function drawDaily(r, lv) {
     const staff = !!r.staff, D = ddModel(r, true), me = S.me, mine = r.myGroups || [];
     const prodOk = !!(r._prod && r._prod.status === '확정'), prodWait = r._prod && !prodOk && r._prod.qty > 0 ? r._prod : null;   // v33.70 : 라인생산 제조 수량은 [최종 확정] 뒤에만 합계에 넣음
@@ -12246,8 +12279,8 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     </div>`;
     // V7: 상단 숫자 = 요약, 그룹별 상세 카드는 아래에서 계속 표시. 
     h += `<div class="ddrow2 ddsummary-v7">
-      <div class="card ddquick-v7"><h3 class="ddh">실적 요약${D.cvt ? '<small>오늘 평가 환산 구성</small>' : ''}</h3>
-        ${(() => { const mx = Math.max(1, D.sumQ, D.sumBan, D.sumShip, D.sumMQ), T = D.cvt, f2 = n => (Math.round(n * 10) / 10).toFixed(1);
+      <div class="card ddquick-v7"><h3 class="ddh">실적 요약${D.cvt ? '<small>오늘 평가 환산 구성</small>' : ''}${ddViewBtns()}</h3>
+        ${ddView() === 'num' ? ddSumNum(D, prodWait) : (() => { const mx = Math.max(1, D.sumQ, D.sumBan, D.sumShip, D.sumMQ), T = D.cvt, f2 = n => (Math.round(n * 10) / 10).toFixed(1);
           const tot = T ? T.asm + T.ship + T.mfg + T.other + T.os + T.st + T.support + T.training : 0;
           const pc = n => tot > 0 ? Math.round(n / tot * 100) : 0;
           const segs = T && tot > 0 ? [['조립', T.asm, '#8daed5'], ['출고', T.ship, '#d5ab8b'], ['제조', T.mfg, '#b5a1e1'], ['OS 설치', T.os, '#56b4aa'], ['안정화', T.st, '#a8cf6a'], ['기타시간', T.other, ''], ['지원', T.support, '#eab1c8'], ['교육', T.training, '#a9cbc6']] : [];
@@ -12277,8 +12310,8 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
        <span class="ddsupport-toolbar" role="group" aria-label="지원업무 환산 보기 전환">
          <button type="button" data-ddsupport="include" aria-pressed="true">지원 포함</button>
          <button type="button" data-ddsupport="exclude" aria-pressed="false">지원업무 미포함</button>
-       </span><span class="ddsupport-help" id="ddsupport-help">지원 미포함: 전담 인원·지원 환산 제외, 생산 수량 유지</span></h3>
-      <div class="ddcombo-list">
+       </span><span class="ddsupport-help" id="ddsupport-help">지원 미포함: 전담 인원·지원 환산 제외, 생산 수량 유지</span>${ddViewBtns()}</h3>
+      ${ddView() === 'num' ? ddGroupNum(groups, D, r) : ''}<div class="ddcombo-list"${ddView() === 'num' ? ' style="display:none"' : ''}>
         ${activeGroups.map(x => `<div class="ddcombo-row" data-ddcombo-group="${esc(x.g)}">
           <div class="ddcombo-name">${gdot(x.g)}</div>
           ${ddGroupDisplay(x,groupScale)}
@@ -12320,6 +12353,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     if (!staff) h += ddFeedbackSection(r, D);
     $('#main').innerHTML = head + '<div class="pgb">' + h + '</div>';
     bindDailyTabs();
+    $('#main').querySelectorAll('[data-ddview]').forEach(b => b.onclick = () => { try { localStorage.setItem('ddView', b.dataset.ddview); } catch (e) { } drawDaily(r, lv); });
 
     // Purely client-side display toggle; retain check badges, production summary and API cache.
     const updateSupportComparison = () => {
