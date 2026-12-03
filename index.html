@@ -9197,7 +9197,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v34.08';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v34.09';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -9777,7 +9777,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
   }
   // v34.02 : 상황판 그대로 수량 + 직전 붙여넣기 대비 변화 (이동·빠짐은 처리량 아님)
   const fcPrevOf = (cards, t) => ({ t, c: (cards || []).map(c => [c.no, c.st, c.sec, +c.units || 1]) });
-  function fcBoardHtml(cards, prev, now) {   // v34.08 : 상황판 수량 — 한 줄 결론 · 남은 일/끝난 일 · 조립 완료율 · 지연 묶음
+  function fcBoardHtml(cards, prev, now) {   // v34.08 : 상황판 수량 — 출력시간 구역별 · 조립 완료율 · 지연 구역
     const ST = ['준비중', '조립중', '안정화중', '조립완료'], u = c => +c.units || 1, M = {};
     (cards || []).forEach(c => { const k = c.sec || '기타'; M[k] = M[k] || { 준비중: 0, 조립중: 0, 안정화중: 0, 조립완료: 0 }; if (M[k][c.st] != null) M[k][c.st] += u(c); });
     const carry = ['미처리', '7시', '17시', '16시', '호환불가'].filter(k => M[k]), hr = Object.keys(M).filter(k => /^\d{1,2}시$/.test(k) && carry.indexOf(k) < 0).sort((a, b) => parseInt(a, 10) - parseInt(b, 10)),
@@ -9795,8 +9795,8 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     let h = `<div class="fcbd fcb"><div class="fcb-h"><b>상황판 현재 수량</b><small>단위 대 · 상황판 숫자 그대로</small></div>
       <div class="fcb-sum"><div class="fcb-big"><small>남은 조립</small><b>${left}<span>대</span></b><em>준비중 ${T['준비중']} · 조립중 ${T['조립중']}</em></div>
         <div class="fcb-big"><small>조립 완료율</small><b>${rt(T)}<span>%</span></b><em>${t}대 중 ${done(T)}대 끝남 (안정화 포함)</em></div>
-        <div class="fcb-big ${lates.length ? 'warn' : ''}"><small>지연 묶음</small><b>${lates.length}<span>개</span></b><em>${lates.length ? lates.join(' · ') + ' · 출력 5시간 지나도 50% 미만' : '없음'}</em></div></div>
-      <table class="fcb-tb"><thead><tr class="fcb-hh"><th></th><th colspan="2">남은 일</th><th colspan="2" class="sep">끝난 일</th><th></th><th></th></tr><tr><th>묶음</th><th class="c0">준비중</th><th class="c1">조립중</th><th class="c2 sep">안정화중</th><th class="c3">조립완료</th><th>합계</th><th>조립 완료율</th></tr></thead><tbody>
+        <div class="fcb-big ${lates.length ? 'warn' : ''}"><small>지연 구역</small><b>${lates.length}<span>개</span></b><em>${lates.length ? lates.join(' · ') + ' · 출력 5시간 지나도 50% 미만' : '없음'}</em></div></div>
+      <table class="fcb-tb"><thead><tr class="fcb-hh"><th></th><th colspan="2">남은 일</th><th colspan="2" class="sep">끝난 일</th><th></th><th></th></tr><tr><th>출력시간 구역</th><th class="c0">준비중</th><th class="c1">조립중</th><th class="c2 sep">안정화중</th><th class="c3">조립완료</th><th>합계</th><th>조립 완료율</th></tr></thead><tbody>
       ${grp('전날 이월', carry)}${grp('오늘 출력', hr)}${grp('그 외', etc)}${row('합계', T, 'tot')}${bulk ? row('대량', bulk, 'ex') : ''}</tbody></table>`;
     if (prev && prev.c && prev.c.length) {
       const P = {}; prev.c.forEach(x => { P[x[0]] = x; }); const D = { nw: 0, st: 0, dn: 0, sb: 0, mv: 0, gone: 0, nwN: 0, goneN: 0 };
@@ -9805,7 +9805,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
         if (x[1] !== '조립완료' && c.st === '조립완료') D.dn += q; else if (x[1] === '준비중' && c.st === '조립중') D.st += q; else if (x[1] === '조립중' && c.st === '안정화중') D.sb += q; });
       Object.keys(P).forEach(k => { const x = P[k]; if (x[1] !== '조립완료') { D.gone += x[3]; D.goneN++; } });
       const ch = (l, v, c, sub) => `<div class="${c}"><small>${l}</small><b>${v}</b>${sub ? `<em>${sub}</em>` : ''}</div>`;
-      h += `<div class="fcb-h fcb-h2"><b>직전 붙여넣기 대비</b><small>${esc(prev.t || '')} → 지금</small></div><div class="fcb-dl">${ch('새로 들어옴', '+' + D.nw, '', D.nwN + '건')}${ch('조립 시작', D.st, 'c1', '준비→조립')}${ch('조립 끝남', D.dn + D.sb, 'c3', '안정화 ' + D.sb + ' 포함')}${ch('묶음 이동', D.mv, '', '처리 아님')}${ch('상황판에서 빠짐', D.gone, D.gone ? 'warn' : '', D.goneN + '건 · 확인 안 됨')}</div>`;
+      h += `<div class="fcb-h fcb-h2"><b>직전 붙여넣기 대비</b><small>${esc(prev.t || '')} → 지금</small></div><div class="fcb-dl">${ch('새로 들어옴', '+' + D.nw, '', D.nwN + '건')}${ch('조립 시작', D.st, 'c1', '준비→조립')}${ch('조립 끝남', D.dn + D.sb, 'c3', '안정화 ' + D.sb + ' 포함')}${ch('구역 이동', D.mv, '', '처리 아님')}${ch('상황판에서 빠짐', D.gone, D.gone ? 'warn' : '', D.goneN + '건 · 확인 안 됨')}</div>`;
     } else h += `<div class="fcb-note">직전 붙여넣기가 있으면 새로 들어온 건·끝난 건·이동한 건이 같이 나옵니다.</div>`;
     return h + '</div>';
   }
