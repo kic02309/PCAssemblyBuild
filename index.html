@@ -2593,6 +2593,7 @@ html[data-theme=dark] .fcb{--c2:#b794f6;--amb:#f5b454;--amb-soft:#3a2c14}
 .fcb-dl{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.fcb-dl>div{background:var(--head);border-radius:8px;padding:8px 10px}.fcb-dl small{display:block;font-size:11.5px;color:var(--sub)}.fcb-dl b{font-size:19px;color:var(--ink)}.fcb-dl em{display:block;font-style:normal;font-size:11px;color:var(--sub);opacity:.8}
 .fcb-dl .c1 b{color:var(--c1)}.fcb-dl .c3 b{color:var(--c3)}.fcb-dl .warn b{color:var(--amb)}.fcb-note{font-size:12px;color:var(--sub);opacity:.75;margin-top:10px}
 @media(max-width:700px){.fcb-sum{grid-template-columns:1fr 1fr 1fr;gap:6px}.fcb-big b{font-size:20px}.fcb-dl{grid-template-columns:repeat(3,1fr)}.fcb-tb .fcb-n small{display:none}.fcb-tb td,.fcb-tb th{padding:6px 5px}}
+.ddq-nav{display:flex;align-items:center;gap:6px;flex:1;min-width:0}.ddq-nav>.ddq-dates{flex:1;min-width:0}.ddq-arr{flex:0 0 auto;width:34px;height:52px;padding:0;border-radius:10px;font-size:20px;font-weight:800;color:var(--blue);background:var(--panel);border:1px solid var(--line);box-shadow:0 1px 3px rgba(0,0,0,.1)}.ddq-arr:hover:not(:disabled){background:var(--blue-soft)}.ddq-arr:disabled{opacity:.3}
 </style>
 <style>
 /* Unified compact search — 2026-10-21; visual only, zero effect on existing grid widths. */
@@ -9197,7 +9198,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v34.10';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v34.11';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -11767,7 +11768,8 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
       first.remove();
       const pop=$('.czf-pop',bar); if(pop) pop.remove();
     }
-    const dates=ddQuickDates(r.today,r.prevWork), mon=C.addDays(r.today,-((new Date(r.today+'T00:00:00').getDay()+6)%7));
+    const anc=r.date&&r.date<=r.today?r.date:r.today;   // v34.11 : 날짜 카드는 보는 날짜 기준 주 · ‹ 하루 « 한 주
+    const dates=ddQuickDates(anc,anc===r.today?r.prevWork:null), mon=C.addDays(anc,-((new Date(anc+'T00:00:00').getDay()+6)%7));
     const box=document.createElement('div'); box.className='ddq';
     const label=d=>`${+d.slice(5,7)}/${+d.slice(8)} (${C.WD[new Date(d+'T00:00:00').getDay()]})`;
     box.innerHTML=`<div class="ddq-head"><b>날짜 선택</b><span>${esc(label(r.date))} 업무현황</span>${!isMgrUser() ? `<label class="ddq-staff-pick">주간 날짜 <select id="ddStaffDate">${dates.filter(d=>d<=r.today).map(d=>`<option value="${d}" ${d===r.date?'selected':''}>${label(d)}</option>`).join('')}</select></label>` : ''}<small><i class="ddq-blue"></i>기본 조회 <i class="ddq-green"></i>오늘</small></div><div class="ddq-dates" role="group" aria-label="일일업무현황 날짜 선택">${dates.map(d=>{
@@ -11776,9 +11778,15 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
       return `<button type="button" class="ddq-day${def?' ddq-default':''}${today?' ddq-today':''}${on?' ddq-selected':''}" data-ddq-date="${d}" aria-label="${d} ${esc(status)}" aria-pressed="${on}" ${future?'disabled':''}><strong>${label(d)}</strong><small>${esc(status)||'&nbsp;'}</small></button>`;
     }).join('')}</div>`;
     const layout=document.createElement('div'); layout.className='ddq-layout';
-    const tiles=$('.ddq-dates',box); layout.appendChild(tiles);
+    const tiles=$('.ddq-dates',box);
+    const sh=(d,n)=>{let x=C.addDays(d,n); if(new Date(x+'T00:00:00').getDay()===0) x=C.addDays(x,n<0?-1:1); return x;};
+    const nb=(t,n,lab)=>{let x=sh(r.date,n); if(n>0&&x>r.today) x=n>1&&r.date<r.today?r.today:''; return `<button type="button" class="ddq-arr" ${x?`data-ddq-date="${x}"`:'disabled'} title="${lab}">${t}</button>`;};
+    const nav=document.createElement('div'); nav.className='ddq-nav';
+    nav.innerHTML=nb('«',-7,'이전 주')+nb('‹',-1,'이전 날')+'<span class="ddq-slot"></span>'+nb('›',1,'다음 날')+nb('»',7,'다음 주');
+    if (full) { $('.ddq-slot',nav).replaceWith(tiles); layout.appendChild(nav); } else layout.appendChild(tiles);   // 사원은 기존처럼 이번 주 안에서만
     if (full && first) {
       first.classList.add('ddq-query');
+      { const st=$('.czf-step',first), on=$('.czf-mode.on',first); if(st&&on&&/당일/.test(on.textContent)) st.style.display='none'; }   // v34.11 : 당일은 날짜 카드로 이동
       const spacer=$('.czf-spacer',first); if(spacer) spacer.remove();
       layout.appendChild(first);
     }
