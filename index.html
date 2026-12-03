@@ -9220,7 +9220,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v34.23';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v34.24';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -9852,27 +9852,33 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
       ${kk('평소 실력이면', fcFmt(a.t) + ' 종료', a.over ? 'r' : 'g', fcFmt(aL.t) + ' ~ ' + fcFmt(aH.t) + (a.over ? ' · 마감 +' + a.over + '분' : ''))}
       ${kk('전원 16이면', fcFmt(b.t) + ' 종료', b.over ? 'o' : 'g', b.over ? '+' + b.over + '분' : '마감 안에 끝')}
       ${kk(C.close + ' 마감하려면', addP ? '+' + addP + '명' : '현 인원 OK', addP ? 'r' : 'g', addP ? '또는 야근 약 ' + a.over + '분' : '')}</div>
-      ${(() => { const n = fcPaceRows().filter(r => /^[1-4]그룹$/.test(r.grp) && r.st === '확인 필요').length; return n ? `<button type="button" class="sm" data-fctab="pace" style="margin:4px 0">페이스 체크 · 확인 필요 ${n}명 →</button><br>` : ''; })()}<small class="muted">평소 기록 5일 미만인 사람은 조립 인원 평균(${avgK.toFixed(1)})으로 계산 · 반차는 아직 반영 안 됨</small></div>`;
+      ${(() => { const n = fcPaceRows().filter(r => /^[1-4]그룹$/.test(r.grp) && r.st === '느림').length; return n ? `<button type="button" class="sm" data-fctab="pace" style="margin:4px 0">페이스 체크 · 느림 ${n}명 →</button><br>` : ''; })()}<small class="muted">평소 기록 5일 미만인 사람은 조립 인원 평균(${avgK.toFixed(1)})으로 계산 · 반차는 아직 반영 안 됨</small></div>`;
   }
-  // v34.04 : 페이스 체크 — 평소 같은 시각까지 착수(입력)한 대수 대비 오늘 (매니저·팀장 전용, 순위 아님)
-  function fcPaceLoad(force) {   // v34.05 : 페이스 체크 자료는 따로 불러옴 (2초 · 5분마다)
-    if (!S.fc || S.fc.paceBusy || (!force && S.fc.paceAt && Date.now() - S.fc.paceAt < 300000)) return;
-    S.fc.paceBusy = true; api('fc', { op: 'pace2' }).then(r => { S.fc.pace2 = r.pace2 || []; S.fc.paceAt = Date.now(); const fo = $('#fcout'); if (fo && S.fcK && (S.fcTab || 'sum') !== 'rep') fo.innerHTML = fcView(S.fcK); }).catch(() => { }).finally(() => { S.fc.paceBusy = false; });
+  // v34.24 : 마감예측 페이스 체크 = 일일현황 페이스 체크와 같은 계산 (환산 · 지난달/지난주 같은 요일 · ±5% · 매니저는 본인 파트만)
+  const fcPaceR = () => ({ date: S.today || app_today(), today: S.today || app_today() });
+  function app_today() { const n = new Date(); return n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0'); }
+  function fcPaceLoad(force) {
+    const r = fcPaceR(), k = r.date + '|' + S.ddPace.base, c = S.ddPace.C[k]; if (force && c && !c.busy) delete S.ddPace.C[k];
+    else if (c && (c.busy || Date.now() - c.at < 120000)) return;   // 2분 안 = 다시 안 부름 (다시 그리기 반복 방지)
+    ddPaceLoad(r, () => { const fo = $('#fcout'); if (fo && S.fcK && (S.fcTab || 'sum') !== 'rep') fo.innerHTML = fcView(S.fcK); });
   }
   function fcPaceRows() {
-    return ((S.fc && S.fc.pace2) || []).map(r => { const [name, grp, days, u1, t1, u0, t0] = r; let st = '평소';
-      if (days < 10) st = '기록 부족'; else if (!t1) st = '입력 없음'; else if (u1 >= 1 && t1 >= u1 * 1.2) st = '빠름';
-      else if (u1 >= 1 && t1 <= u1 * 0.7 && u1 - t1 >= 2 && (u0 < 1 || t0 <= u0 * 0.7)) st = '확인 필요';
-      return { name, grp: grp || '-', days, u1: +u1, t1: +t1, st }; });
+    const r = fcPaceR(), c = S.ddPace.C[r.date + '|' + S.ddPace.base]; if (!c || !c.M) return [];
+    const L = { up: '빠름', dn: '느림', eq: '비슷' };
+    return Object.keys(c.M).map(name => { const v = ddPaceOf(r, name) || {}; return { name, grp: c.M[name].g || '-', st: v.wait ? '집계 중' : v.st ? L[v.st] : (v.none || '기준 없음'), v }; });
   }
   function fcPaceHtml() {
-    const R = fcPaceRows().filter(r => /^[1-4]그룹$/.test(r.grp)); if (!R.length) return '<p class="muted">페이스 기록이 아직 없습니다.</p>';
-    const mine = ((S.fc.roster || []).find(x => x[0] === S.me.name) || [])[1], G = ['1그룹', '2그룹', '3그룹', '4그룹'].sort((a, b) => (b === mine) - (a === mine));
-    const cl = { '빠름': 'g', '확인 필요': 'r', '평소': '', '입력 없음': 'mu', '기록 부족': 'mu' }, ord = { '확인 필요': 0, '빠름': 1, '평소': 2, '입력 없음': 3, '기록 부족': 4 };
-    const now = new Date(), tt = fcFmt(now.getHours() * 60 + now.getMinutes());
-    return `<div class="fcbd"><b class="fcbd-t">페이스 체크 <small>${tt} 기준 · 평소(최근 4주 평일) 같은 시각까지 착수 입력한 대수와 비교 · 순위 아님</small></b>${G.map(g => { const L = R.filter(r => r.grp === g).sort((a, b) => ord[a.st] - ord[b.st] || a.name.localeCompare(b.name)), c = s => L.filter(r => r.st === s).length;
-      return `<details class="fcpc" ${g === mine || !mine || !/그룹/.test(mine) ? 'open' : ''}><summary><b>${g}</b> · 빠름 ${c('빠름')} · 평소 ${c('평소')} · <span class="r">확인 필요 ${c('확인 필요')}</span>${c('입력 없음') ? ' · 입력 없음 ' + c('입력 없음') : ''}</summary><table><tr><th>이름</th><th>상태</th><th>오늘 착수</th><th>평소 이 시각</th></tr>${L.map(r => `<tr><td>${esc(r.name)}</td><td class="${cl[r.st]}">${r.st}</td><td>${r.t1}대</td><td>${r.u1}대</td></tr>`).join('')}</table></details>`; }).join('')}
-      <small class="muted">확인 필요 = 평소의 70% 이하가 1시간 넘게 이어지고 2대 이상 차이 · 빠름 = 평소의 120% 이상 · 기록 10일 미만은 판단 안 함. 장비·난이도 문제일 수 있으니 확인용으로만 쓰세요.</small></div>`;
+    fcPaceLoad();
+    const r = fcPaceR(), c = S.ddPace.C[r.date + '|' + S.ddPace.base];
+    const now = new Date(), tt = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+    const head = `<b class="fcbd-t">페이스 체크 <small><b class="ddpace-at">${tt} 현재까지 누적 비교</b> · 시범 운영 · 참고용 · 환산(입력 시작 시각 기준) · ±5% 비슷 · 일일 업무현황 페이스 체크와 같은 기준</small></b>
+      <div style="margin:6px 0"><span class="ddview-tg"><button type="button" data-fcpbase="m" aria-pressed="${S.ddPace.base === 'm'}">지난달 같은 요일</button><button type="button" data-fcpbase="w" aria-pressed="${S.ddPace.base === 'w'}">지난주 같은 요일</button></span></div>`;
+    if (!c || c.busy) return `<div class="fcbd">${head}<p class="muted">불러오는 중…</p></div>`;
+    const R = fcPaceRows(); if (!R.length) return `<div class="fcbd">${head}<p class="muted">페이스 기록이 아직 없습니다.</p></div>`;
+    const mine = ((S.fc.roster || []).find(x => x[0] === S.me.name) || [])[1], G = C.GROUP_LIST.filter(g => R.some(x => x.grp === g)).sort((a, b) => (b === mine) - (a === mine));
+    const cl = { '빠름': 'up', '느림': 'dn', '비슷': 'eq' }, ord = { '느림': 0, '빠름': 1, '비슷': 2 }, f = n => n == null ? '-' : (Math.round(n * 10) / 10).toFixed(1);
+    return `<div class="fcbd">${head}${G.map(g => { const L = R.filter(x => x.grp === g).sort((a, b) => (ord[a.st] ?? 9) - (ord[b.st] ?? 9) || a.name.localeCompare(b.name, 'ko')), n = s => L.filter(x => x.st === s).length;
+      return `<details class="fcpc" ${g === mine || !mine || !/그룹/.test(mine) ? 'open' : ''}><summary><b>${g}</b> · <span class="ddpace-sum" style="display:inline-flex;margin:0"><span class="up">빠름 <b>${n('빠름')}</b></span><span class="eq">비슷 <b>${n('비슷')}</b></span><span class="dn">느림 <b>${n('느림')}</b></span></span></summary><table><tr><th>이름</th><th>상태</th><th>오늘</th><th>기준</th><th>차이</th></tr>${L.map(x => `<tr><td>${esc(x.name)}</td><td><span class="ddpace-st ${cl[x.st] || 'na'}" style="display:inline-flex;padding:1px 8px;font-size:12px">${esc(x.st)}</span></td><td>${f(x.v.t1)} <small class="muted">(${x.v.tq ?? 0}대)</small></td><td>${f(x.v.b1)} <small class="muted">(${f(x.v.bq)}대${x.v.days ? ' · ' + x.v.days + '일' : ''})</small></td><td>${x.v.df == null ? '-' : (x.v.df > 0 ? '+' : '') + Math.round(x.v.df) + '%'}</td></tr>`).join('')}</table></details>`; }).join('')}</div>`;
   }
   function fcView(K) {
     const tab = S.fcTab || 'sum', tb = [['sum', '요약'], ['pace', '페이스 체크'], ['type', '분류별'], ['sec', '출력 묶음별'], ['ord', '주문건 확인'], ['ppl', '인원별'], ['calc', '계산식']].concat(K.now >= fcHm(K.C.close) && fcCanRep() ? [['rep', '📋 마감 리포트']] : []);
@@ -10059,7 +10065,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
       $('#fccfg', bg).onclick = () => { $('#fccfgbox', bg).hidden = !$('#fccfgbox', bg).hidden; };
       $('#fcprup', bg).onclick = () => fcPrOpen();
       $('#fchist', bg).onclick = () => fcHistOpen();
-      $('#fcout', bg).onclick = e => { const gb = e.target.closest('[data-fcg]'); if (gb && S.fcK) { S.fcG = gb.dataset.fcg; $('#fcout', bg).innerHTML = fcView(S.fcK); return; } const t = e.target.closest('[data-fctab]'); if (t && S.fcK) { S.fcTab = t.dataset.fctab; $('#fcout', bg).innerHTML = fcView(S.fcK); return; } if (e.target.closest('[data-fcsw]') && S.fcK) { S.fcU = S.fcU === 'a' ? 'u' : 'a'; $('#fcout', bg).innerHTML = fcView(S.fcK); } };
+      $('#fcout', bg).onclick = e => { const pb = e.target.closest('[data-fcpbase]'); if (pb && S.fcK) { S.ddPace.base = pb.dataset.fcpbase; fcPaceLoad(); $('#fcout', bg).innerHTML = fcView(S.fcK); return; } const gb = e.target.closest('[data-fcg]'); if (gb && S.fcK) { S.fcG = gb.dataset.fcg; $('#fcout', bg).innerHTML = fcView(S.fcK); return; } const t = e.target.closest('[data-fctab]'); if (t && S.fcK) { S.fcTab = t.dataset.fctab; $('#fcout', bg).innerHTML = fcView(S.fcK); return; } if (e.target.closest('[data-fcsw]') && S.fcK) { S.fcU = S.fcU === 'a' ? 'u' : 'a'; $('#fcout', bg).innerHTML = fcView(S.fcK); } };
       $('#fccs', bg).onclick = async () => { const c = Object.assign({}, (S.fc && S.fc.cfg) || {}, { start: $('#fcs', bg).value.trim(), lunch: [$('#fcl1', bg).value.trim(), $('#fcl2', bg).value.trim()], close: $('#fcclose', bg).value.trim(), wipP: Math.min(100, Math.max(0, +$('#fcw', bg).value || 50)), stbP: Math.min(100, Math.max(0, +$('#fcb', bg).value || 90)), open: $('#fco', bg).value.trim(), bulk: $('#fcbk', bg).value.trim(), exg: $('#fcexg', bg).value.trim() });
         if ([c.start, c.lunch[0], c.lunch[1], c.close, c.open].some(x => fcHm(x) == null)) return toast('시각은 10:00 처럼 적어 주세요', true);
         try { const r = await api('fc', { op: 'cfg', cfg: c }); S.fc.cfg = r.cfg; toast('근무시간 설정을 저장했습니다'); } catch (e) { toast(e.message, true); } };
@@ -12375,7 +12381,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
       <div id="ddchk" class="ddcombo-shared-v7">${staff ? '<span class="muted">그룹별 체크사항은 관리자·매니저에게 표시됩니다</span>' : '<span class="muted">공통 체크사항 확인 중…</span>'}</div>
     </div>`;
     const paceOk = !staff && canFc() && !S.ddPace.deny, pOn = paceOk && ddPaceOn(), pc = pOn ? S.ddPace.C[r.date + '|' + S.ddPace.base] : null, pGroups = pc && pc.groups || [];
-    if (pOn && !pc) ddPaceLoad(r, () => drawDaily(r, lv));
+    if (pOn && (!pc || (r.date === r.today && !pc.busy && Date.now() - pc.at > 120000))) ddPaceLoad(r, () => drawDaily(r, lv));
     h += `<div class="card ddleg"><b>그룹별 인원</b>${paceOk ? `<span class="ddview-tg ddpace-tg"><button type="button" data-ddpace="off" aria-pressed="${!pOn}">실적</button><button type="button" data-ddpace="on" aria-pressed="${pOn}">페이스 체크</button></span>` : ''}
       ${pOn ? `<span class="ddview-tg ddpace-tg"><button type="button" data-ddpbase="m" aria-pressed="${S.ddPace.base === 'm'}">지난달 같은 요일</button><button type="button" data-ddpbase="w" aria-pressed="${S.ddPace.base === 'w'}">지난주 같은 요일</button></span><span class="ddpace-note">${!pc || pc.busy ? '불러오는 중…' : (r.date === r.today ? `<b class="ddpace-at">${(() => { const n = new Date(); return String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0'); })()} 현재까지 누적 비교</b>` : '<b class="ddpace-at">하루 전체 비교</b>') + ' · 시범 운영 · 참고용 · 환산(입력 시작 시각 기준) · ±5% 비슷 · 기타시간 1시간 이상인 날은 기준 제외' + (r.date === r.today ? ' · 11시 전 집계 중' : '')}</span>` : ''}
       <span style="flex:1"></span>${staff?'':'<span class="muted" style="font-size:12px">이름 = 사람 카드 · [일일] = 그날 입력 화면</span>'}</div>`;
