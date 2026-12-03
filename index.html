@@ -2576,6 +2576,15 @@ html.q1v2 .q1ask:has(.q1g)>div{background:linear-gradient(160deg,rgba(40,46,56,.
 .fcbd table{border-collapse:collapse;width:100%;font-size:13px}.fcbd th,.fcbd td{border:1px solid #e2e5ea;padding:3px 6px;text-align:center}.fcbd th{background:#eef1f6}.fcbd td:first-child{text-align:left;font-weight:600}.fcbd tr.tot td{background:#fff7e0;font-weight:700}.fcbd tr.ex td{color:#aaa}
 .fcbd-ks{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0}.fcbd-k{flex:1;min-width:96px;background:#f7f9fc;border-radius:6px;padding:6px;text-align:center}.fcbd-k b{display:block;font-size:19px}.fcbd-k small{display:block;color:#777;font-size:11px}.fcbd .g{color:#1a7f37}.fcbd .r{color:#c62828}.fcbd .o{color:#e67e00}
 .fcpc{margin:6px 0;border:1px solid #e2e5ea;border-radius:6px;padding:4px 8px}.fcpc summary{cursor:pointer;padding:3px 0}.fcbd td.mu{color:#999}.fcbd td.r,.fcpc .r{color:#c62828;font-weight:600}.fcbd td.g{color:#1a7f37;font-weight:600}
+.fcb{padding:14px 16px}.fcb-h{display:flex;align-items:baseline;gap:8px;margin-bottom:10px}.fcb-h b{font-size:15px}.fcb-h small{color:#8a94a6;font-size:12px}.fcb-h2{margin-top:16px}
+.fcb-kpi{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:12px}.fcb-kpi>div{border-radius:8px;padding:8px 10px;background:#f6f8fb;border-left:4px solid #cbd5e1}.fcb-kpi small{display:block;font-size:11px;color:#64748b}.fcb-kpi b{font-size:20px;line-height:1.3}.fcb-kpi em{font-style:normal;font-size:11px;color:#94a3b8;margin-left:4px}
+.fcb-kpi .k0{border-color:#94a3b8}.fcb-kpi .k1{border-color:#3b82f6}.fcb-kpi .k2{border-color:#a855f7}.fcb-kpi .k3{border-color:#22c55e}.fcb-kpi .kt{border-color:#0f172a;background:#eef2f7}
+.fcb-tb{width:100%;border-collapse:collapse;font-size:13px}.fcb-tb th{font-size:11px;font-weight:600;color:#64748b;text-align:right;padding:6px 8px;border-bottom:2px solid #e2e8f0}.fcb-tb th:first-child{text-align:left}.fcb-tb td{padding:5px 8px;text-align:right;border-bottom:1px solid #f1f5f9;font-variant-numeric:tabular-nums}.fcb-tb td i{color:#cbd5e1;font-style:normal}
+.fcb-tb .fcb-n{text-align:left;font-weight:600;color:#1e293b;white-space:nowrap}.fcb-tb .fcb-t{font-weight:700}.fcb-tb tbody tr:not(.fcb-g):hover td{background:#f8fafc}.fcb-tb .fcb-g td{text-align:left;font-size:11px;font-weight:700;color:#475569;background:#f1f5f9;padding:4px 8px;letter-spacing:.5px}
+.fcb-tb tr.ex td{color:#94a3b8}.fcb-tb .fcb-p{width:22%}.fcb-bar{display:flex;height:8px;border-radius:4px;overflow:hidden;background:#f1f5f9}.fcb-bar b{display:block;height:100%}.fcb-bar .s0{background:#cbd5e1}.fcb-bar .s1{background:#60a5fa}.fcb-bar .s2{background:#c084fc}.fcb-bar .s3{background:#4ade80}
+.fcb-tb th.c1{color:#2563eb}.fcb-tb th.c2{color:#9333ea}.fcb-tb th.c3{color:#16a34a}
+.fcb-dl{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}.fcb-dl>div{background:#f6f8fb;border-radius:8px;padding:7px 9px}.fcb-dl small{display:block;font-size:11px;color:#64748b}.fcb-dl b{font-size:18px}.fcb-dl em{display:block;font-style:normal;font-size:10px;color:#94a3b8}.fcb-dl .g b{color:#16a34a}.fcb-dl .r b{color:#dc2626}.fcb-dl .o b{color:#ea580c}.fcb-note{font-size:12px;color:#94a3b8;margin-top:8px}
+@media(max-width:700px){.fcb-kpi{grid-template-columns:repeat(3,1fr)}.fcb-dl{grid-template-columns:repeat(3,1fr)}.fcb-tb .fcb-p{display:none}}
 </style>
 <style>
 /* Unified compact search — 2026-10-21; visual only, zero effect on existing grid widths. */
@@ -9180,7 +9189,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v34.05';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v34.06';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -9760,24 +9769,31 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
   }
   // v34.02 : 상황판 그대로 수량 + 직전 붙여넣기 대비 변화 (이동·빠짐은 처리량 아님)
   const fcPrevOf = (cards, t) => ({ t, c: (cards || []).map(c => [c.no, c.st, c.sec, +c.units || 1]) });
-  function fcBoardHtml(cards, prev) {
+  function fcBoardHtml(cards, prev) {   // v34.06 : 상황판 수량 — 묶음 구분 · 진행 막대 · 숫자 정렬
     const ST = ['준비중', '조립중', '안정화중', '조립완료'], u = c => +c.units || 1, M = {};
     (cards || []).forEach(c => { const k = c.sec || '기타'; M[k] = M[k] || { 준비중: 0, 조립중: 0, 안정화중: 0, 조립완료: 0 }; if (M[k][c.st] != null) M[k][c.st] += u(c); });
-    const fix = ['미처리', '7시', '17시', '16시', '호환불가'], hr = Object.keys(M).filter(k => /^\d{1,2}시$/.test(k) && fix.indexOf(k) < 0).sort((a, b) => parseInt(a, 10) - parseInt(b, 10)),
-      ord = fix.filter(k => M[k]).concat(hr, ['기타', '안정화'].filter(k => M[k]), Object.keys(M).filter(k => fix.indexOf(k) < 0 && hr.indexOf(k) < 0 && ['기타', '안정화', '대량'].indexOf(k) < 0)), bulk = M['대량'];
-    const nm = { '7시': '7시 (당일 미출고)' }, T = { 준비중: 0, 조립중: 0, 안정화중: 0, 조립완료: 0 };
-    ord.forEach(k => ST.forEach(s => T[s] += M[k][s]));
-    const row = (k, o, cl) => `<tr${cl ? ` class="${cl}"` : ''}><td>${esc(nm[k] || k)}</td>${ST.map(s => `<td>${o[s] || '-'}</td>`).join('')}<td><b>${ST.reduce((a, s) => a + o[s], 0)}</b></td></tr>`;
-    let h = `<div class="fcbd"><b class="fcbd-t">상황판 현재 수량 <small>단위 대 · 상황판과 동일</small></b><table><tr><th>묶음</th>${ST.map(s => `<th>${s}</th>`).join('')}<th>합계</th></tr>${ord.map(k => row(k, M[k])).join('')}${row('합계', T, 'tot')}${bulk ? row('대량 (별도·제외)', bulk, 'ex') : ''}</table>`;
+    const carry = ['미처리', '7시', '17시', '16시', '호환불가'].filter(k => M[k]), hr = Object.keys(M).filter(k => /^\d{1,2}시$/.test(k) && carry.indexOf(k) < 0).sort((a, b) => parseInt(a, 10) - parseInt(b, 10)),
+      etc = ['기타', '안정화'].filter(k => M[k]).concat(Object.keys(M).filter(k => carry.indexOf(k) < 0 && hr.indexOf(k) < 0 && ['기타', '안정화', '대량'].indexOf(k) < 0)), bulk = M['대량'];
+    const nm = { '7시': '7시 · 당일 미출고', '미처리': '미처리 · 전날 안정화', '17시': '17시 · 서울', '16시': '16시 · 지방' }, T = { 준비중: 0, 조립중: 0, 안정화중: 0, 조립완료: 0 };
+    carry.concat(hr, etc).forEach(k => ST.forEach(s => T[s] += M[k][s]));
+    const tot = o => ST.reduce((a, s) => a + o[s], 0), n = v => v ? v : '<i>·</i>';
+    const bar = o => { const t = tot(o) || 1; return `<span class="fcb-bar">${ST.map((s, i) => o[s] ? `<b class="s${i}" style="width:${o[s] / t * 100}%"></b>` : '').join('')}</span>`; };
+    const row = (k, o, cl) => `<tr class="${cl || ''}"><td class="fcb-n">${esc(nm[k] || k)}</td>${ST.map((s, i) => `<td class="c${i}">${n(o[s])}</td>`).join('')}<td class="fcb-t">${tot(o)}</td><td class="fcb-p">${bar(o)}</td></tr>`;
+    const grp = (lab, ks) => ks.length ? `<tr class="fcb-g"><td colspan="7">${lab}</td></tr>` + ks.map(k => row(k, M[k])).join('') : '';
+    const t = tot(T), pct = v => t ? Math.round(v / t * 100) : 0;
+    let h = `<div class="fcbd fcb"><div class="fcb-h"><b>상황판 현재 수량</b><small>단위 대 · 상황판 그대로</small></div>
+      <div class="fcb-kpi">${ST.map((s, i) => `<div class="k${i}"><small>${s}</small><b>${T[s]}</b><em>${pct(T[s])}%</em></div>`).join('')}<div class="kt"><small>합계</small><b>${t}</b><em>대량 ${bulk ? tot(bulk) : 0} 별도</em></div></div>
+      <table class="fcb-tb"><thead><tr><th>묶음</th>${ST.map((s, i) => `<th class="c${i}">${s}</th>`).join('')}<th>합계</th><th>진행</th></tr></thead><tbody>
+      ${grp('전날 이월', carry)}${grp('오늘 출력', hr)}${grp('그 외', etc)}${bulk ? `<tr class="fcb-g"><td colspan="7">대량 (별도 처리 · 예측 제외)</td></tr>` + row('대량', bulk, 'ex') : ''}</tbody></table>`;
     if (prev && prev.c && prev.c.length) {
       const P = {}; prev.c.forEach(x => { P[x[0]] = x; }); const D = { nw: 0, st: 0, dn: 0, sb: 0, mv: 0, gone: 0, nwN: 0, goneN: 0 };
-      (cards || []).forEach(c => { const x = P[c.no], n = u(c); if (!x) { D.nw += n; D.nwN++; return; } delete P[c.no];
-        if (x[2] !== c.sec) D.mv += n;
-        if (x[1] !== '조립완료' && c.st === '조립완료') D.dn += n; else if (x[1] === '준비중' && c.st === '조립중') D.st += n; else if (x[1] === '조립중' && c.st === '안정화중') D.sb += n; });
+      (cards || []).forEach(c => { const x = P[c.no], q = u(c); if (!x) { D.nw += q; D.nwN++; return; } delete P[c.no];
+        if (x[2] !== c.sec) D.mv += q;
+        if (x[1] !== '조립완료' && c.st === '조립완료') D.dn += q; else if (x[1] === '준비중' && c.st === '조립중') D.st += q; else if (x[1] === '조립중' && c.st === '안정화중') D.sb += q; });
       Object.keys(P).forEach(k => { const x = P[k]; if (x[1] !== '조립완료') { D.gone += x[3]; D.goneN++; } });
-      const kk = (l, v, c, sub) => `<div class="fcbd-k"><small>${l}</small><b class="${c}">${v}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
-      h += `<b class="fcbd-t">직전 붙여넣기 대비 <small>${esc(prev.t || '')} → 지금</small></b><div class="fcbd-ks">${kk('신규 들어옴', '+' + D.nw, 'o', D.nwN + '건')}${kk('조립 시작', D.st, '', '준비중→조립중')}${kk('완료', D.dn, 'g', '→조립완료')}${kk('안정화로', D.sb, '', '조립중→안정화중')}${kk('묶음 이동', D.mv, '', '다른 묶음으로')}${kk('상황판에서 빠짐', D.gone, D.gone ? 'r' : '', D.goneN + '건 · 확인 안 됨')}</div><small class="muted">완료 전에 빠진 건과 묶음 이동은 처리량에 넣지 않습니다.</small>`;
-    } else h += `<small class="muted">직전 붙여넣기가 있으면 변화(신규·완료·이동)가 같이 나옵니다.</small>`;
+      const ch = (l, v, c, sub) => `<div class="${c}"><small>${l}</small><b>${v}</b>${sub ? `<em>${sub}</em>` : ''}</div>`;
+      h += `<div class="fcb-h fcb-h2"><b>직전 붙여넣기 대비</b><small>${esc(prev.t || '')} → 지금</small></div><div class="fcb-dl">${ch('신규', '+' + D.nw, 'o', D.nwN + '건')}${ch('조립 시작', D.st, '', '준비→조립')}${ch('완료', D.dn, 'g', '→조립완료')}${ch('안정화로', D.sb, '', '조립→안정화')}${ch('묶음 이동', D.mv, '', '처리 아님')}${ch('빠짐', D.gone, D.gone ? 'r' : '', D.goneN + '건 · 확인 안 됨')}</div>`;
+    } else h += `<div class="fcb-note">직전 붙여넣기가 있으면 신규·완료·이동 변화가 같이 나옵니다.</div>`;
     return h + '</div>';
   }
   // v34.03 : 평소 실력 기준 예측 (최근 60일 개인 평균 환산 · 1~4그룹 조립 인원만)
