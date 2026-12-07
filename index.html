@@ -9247,7 +9247,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v34.52';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v34.53';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -9926,7 +9926,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
   function fcStbSet(tm) { try { const o = JSON.parse(localStorage.getItem('fcStb') || '{}'); return new Set(o.d === S.today ? (tm ? o.t : o.n) || [] : []); } catch (e) { return new Set(); } }
   function fcStbAdd(text) {   // v34.51 : 제목 날짜로 오늘/내일 나눠 기억 (이어서 붙여넣은 여러 화면도 나눔)
     const td = String(S.today).slice(5), A = fcStbSet(), B = fcStbSet(1), n0 = A.size + B.size;
-    String(text || '').split(/(?=\d{1,2}월\s*\d{1,2}일\s*조립처리)/).forEach(part => { const m = part.match(/(\d{1,2})월\s*(\d{1,2})일\s*조립처리/), bd = m ? String(m[1]).padStart(2, '0') + '-' + String(m[2]).padStart(2, '0') : td, st = bd === td ? A : B; (part.match(/\b\d{8,9}\b/g) || []).forEach(x => st.add(x)); });
+    String(text || '').split(/(?=(?<!\d)\d{1,2}월\s*\d{1,2}일\s*조립처리)/).forEach(part => { const m = part.match(/(?<!\d)(\d{1,2})월\s*(\d{1,2})일\s*조립처리/), bd = m ? String(m[1]).padStart(2, '0') + '-' + String(m[2]).padStart(2, '0') : td, st = bd === td ? A : B; (part.match(/\b\d{8,9}\b/g) || []).forEach(x => st.add(x)); });
     try { localStorage.setItem('fcStb', JSON.stringify({ d: S.today, n: [...A], t: [...B] })); } catch (e) { } return A.size + B.size - n0; }
   function fcTmrSave(R, t) { let o; try { o = JSON.parse(localStorage.getItem('fcTmr') || '{}'); } catch (e) { o = {}; } if (o.d !== S.today) o = { d: S.today, h: [] };
     o.cards = R.cards.map(c => [c.no, +c.units || 0, c.sec, c.type, c.st]); o.t = t; o.bd = R.bd; o.h = (o.h || []).filter(x => x[0] !== t).concat([[t, Math.round(R.cards.reduce((a, c) => a + (+c.units || 0), 0))]]).slice(-12);
