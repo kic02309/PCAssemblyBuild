@@ -9247,7 +9247,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v34.34';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v34.35';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -10185,6 +10185,9 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
         const C2 = Object.assign(fcCfg(), { close: fcHm($('#fcclose', bg).value.trim()) != null ? $('#fcclose', bg).value.trim() : fcCfg().close });
         const d = new Date(), now = d.getHours() * 60 + d.getMinutes(), extra = String(st.extra || '').trim() === '' ? null : +st.extra || 0, carry = +st.carry || 0;
         try { const r = await api('fc', { op: 'get' }); S.fc.canRep = !!r.canRep; S.fc.snaps = r.snaps || []; S.fc.cfg = r.cfg || S.fc.cfg; S.fc.base = r.base || S.fc.base; S.fc.prt = r.prt || S.fc.prt; S.fc.roster = r.roster || S.fc.roster; S.fc.pace = r.pace || S.fc.pace; S.fc.tgt = r.tgt || S.fc.tgt; S.fc.team = r.team || S.fc.team; S.fc.carry = r.carry || S.fc.carry; S.fc.pcarry = r.pcarry || S.fc.pcarry; S.fc.prev = r.prev || null; S.fc.skill = r.skill || (S.fc && S.fc.skill) || null; S.fc.pace2 = S.fc.pace2 || []; S.fc.pcd = r.pcd || null; } catch (e) { }
+        { const t = new Date(S.today + 'T00:00:00'); t.setDate(t.getDate() - (t.getDay() === 1 ? 2 : 1)); const y = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');   // v34.35 : 전 근무일 마감 기록이 없으면 오늘 상황판의 이월 묶음으로 자동 기록
+          if (t.getDay() !== 0 && S.fc.pcd !== y && !isRO()) { const cy = fcCarry(R, now); cy.auto = 1; cy.t = fcFmt(now) + ' 오늘 상황판 자동';
+            api('fc', { op: 'carryAuto', d: y, c: cy }).then(x => { if (!x || x.skip) return; S.fc.pcd = y; S.fc.pcarry = cy; toast(y.slice(5) + ' 마감 기록이 없어 오늘 상황판 이월 묶음으로 자동 기록했습니다 (' + cy.act.n + '건)'); }).catch(() => { }); } }
         const K = fcBuild(R, now, C2, extra, carry, S.fc.snaps);
         if (!K) {   // v34.26 : 속도를 못 구해도(출근 직후 등) 기록은 저장하고 상황판 숫자는 보여줌
           try { await api('fc', { op: 'save', early: true, s: { t: fcFmt(now), early: true, cards: R.cards.length }, r: { outTot: R.outTot, procTot: R.procTot, out: R.out, proc: R.proc, cards: R.cards, people: R.people, miss: [] } }); S.fc.early = (S.fc.early || 0) + 1; } catch (e) { toast('저장 실패 : ' + e.message, true); }
