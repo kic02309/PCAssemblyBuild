@@ -9247,7 +9247,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v34.53';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v34.54';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -9929,13 +9929,14 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     String(text || '').split(/(?=(?<!\d)\d{1,2}월\s*\d{1,2}일\s*조립처리)/).forEach(part => { const m = part.match(/(?<!\d)(\d{1,2})월\s*(\d{1,2})일\s*조립처리/), bd = m ? String(m[1]).padStart(2, '0') + '-' + String(m[2]).padStart(2, '0') : td, st = bd === td ? A : B; (part.match(/\b\d{8,9}\b/g) || []).forEach(x => st.add(x)); });
     try { localStorage.setItem('fcStb', JSON.stringify({ d: S.today, n: [...A], t: [...B] })); } catch (e) { } return A.size + B.size - n0; }
   function fcTmrSave(R, t) { let o; try { o = JSON.parse(localStorage.getItem('fcTmr') || '{}'); } catch (e) { o = {}; } if (o.d !== S.today) o = { d: S.today, h: [] };
-    o.cards = R.cards.map(c => [c.no, +c.units || 0, c.sec, c.type, c.st]); o.t = t; o.bd = R.bd; o.h = (o.h || []).filter(x => x[0] !== t).concat([[t, Math.round(R.cards.reduce((a, c) => a + (+c.units || 0), 0))]]).slice(-12);
+    o.cards = R.cards.map(c => [c.no, +c.units || 0, c.sec, c.type, c.st]); o.t = t; o.bd = R.bd; o.h = (o.h || []).filter(x => x[0] !== t).concat([[t, Math.round(R.cards.filter(c => c.sec === '미처리').reduce((a, c) => a + (+c.units || 0), 0))]]).slice(-12);
     try { localStorage.setItem('fcTmr', JSON.stringify(o)); } catch (e) { } }
   function fcTmrHtml() { let o; try { o = JSON.parse(localStorage.getItem('fcTmr') || '{}'); } catch (e) { return ''; } if (o.d !== S.today || !o.cards) return '<div class="fcc-tmr muted">② 내일 상황판을 넣으면 이미 내일로 넘긴 물량이 여기에 나옵니다</div>';
-    const SB = fcStbSet(1), u = o.cards.reduce((a, c) => a + c[1], 0), G = {}, K = {}; let sb = 0;
-    o.cards.forEach(([no, v, sec, ty]) => { G[sec || '그 외'] = (G[sec || '그 외'] || 0) + v; const k = fcCat(ty); K[k] = (K[k] || 0) + v; if (SB.has(String(no)) || sec === '안정화') sb += v; });
-    const g = Object.entries(G).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${esc(k)} <b>${v}</b>`).join(' · '), kk = FC_CAT.filter(k => K[k]).map(k => `${k} <b>${K[k]}</b>`).join(' · ');
-    return `<div class="fcc-tmr"><div><small>내일로 넘긴 물량 <span>(${esc(o.t)} 기준 · ${esc(o.bd || '')} 상황판)</span></small><b>${u}대</b>${SB.size || sb ? `<em>그중 안정화 <b>${sb}</b>대</em>` : '<em class="muted">안정화 수 = 내일 날짜 안정화 검색을 넣으면 표시</em>'}</div><div><small>묶음</small><p>${g}</p><small>분류</small><p>${kk}</p></div>${o.h && o.h.length > 1 ? `<div><small>이월 흐름</small><p>${o.h.map(x => `${esc(x[0])} <b>${x[1]}</b>`).join(' → ')}</p></div>` : ''}</div>`; }
+    const SB = fcStbSet(1), CO = o.cards.filter(c => c[2] === '미처리'), ET = o.cards.filter(c => c[2] !== '미처리'), sum = L => L.reduce((a, c) => a + c[1], 0), u = sum(CO), K = {}, G = {}; let sb = 0;   // v34.54 : 이월 = '미처리' 묶음만 · 대량·내일 출력분은 따로
+    CO.forEach(([no, v, sec, ty]) => { const k = fcCat(ty); K[k] = (K[k] || 0) + v; if (SB.has(String(no))) sb += v; });
+    ET.forEach(([, v, sec]) => { G[sec || '그 외'] = (G[sec || '그 외'] || 0) + v; });
+    const kk = FC_CAT.filter(k => K[k]).map(k => `${k} <b>${K[k]}</b>`).join(' · '), g = Object.entries(G).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${esc(k)} <b>${v}</b>`).join(' · ');
+    return `<div class="fcc-tmr"><div><small>오늘 → 내일 이월 <span>(${esc(o.t)} 기준 · ${esc(o.bd || '')} 상황판 미처리)</span></small><b>${u}대</b>${SB.size ? `<em>그중 안정화 <b>${sb}</b>대</em>` : '<em class="muted">안정화 수 = 내일 날짜 안정화 검색을 넣으면 표시</em>'}</div><div><small>이월 분류</small><p>${kk || '-'}</p>${g ? `<small>내일 상황판 그 외 (이월 아님 · 대량·내일 출력분) ${sum(ET)}대</small><p>${g}</p>` : ''}</div>${o.h && o.h.length > 1 ? `<div><small>이월 흐름</small><p>${o.h.map(x => `${esc(x[0])} <b>${x[1]}</b>`).join(' → ')}</p></div>` : ''}</div>`; }
 
   function fcAttTxt(onB, asm) {
     const A = S._fcAtt && S._fcAtt.d === S.today ? S._fcAtt : null;
@@ -10188,7 +10189,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
         if (!R.cards.length) return toast('주문 카드를 읽지 못했습니다', true);
         const d0 = new Date(), cy = fcCarry(R, d0.getHours() * 60 + d0.getMinutes());
         fcTmrSave(R, fcFmt(d0.getHours() * 60 + d0.getMinutes()));   // v34.51 : 내일 상황판 = 이미 넘긴 물량 (하루 중 언제든)
-        if (fcNowM() < fcHm(fcCfg().close)) { $('#fcraw2', bg).value = ''; toast(R.bd + ' 상황판 : 내일로 넘긴 물량 ' + Math.round(R.cards.reduce((a, c) => a + (+c.units || 0), 0)) + '대 반영'); if (S.fcK) $('#fcout', bg).innerHTML = fcView(S.fcK); return; }
+        if (fcNowM() < fcHm(fcCfg().close)) { $('#fcraw2', bg).value = ''; toast(R.bd + ' 상황판 : 이월(미처리) ' + Math.round(R.cards.filter(c => c.sec === '미처리').reduce((a, c) => a + (+c.units || 0), 0)) + '대 반영'); if (S.fcK) $('#fcout', bg).innerHTML = fcView(S.fcK); return; }
         try { await api('fc', { op: 'carrySave', c: cy, r: { bd: R.bd, cards: R.cards } }); S.fc.carry = cy; toast(`${R.bd} 상황판을 오늘 이월 내역으로 저장했습니다 (실제 이월 ${cy.act.n}건)`); } catch (e) { return toast('이월 저장 실패 : ' + e.message, true); }
         $('#fcraw2', bg).value = ''; $('#fcinbox', bg).hidden = true;
         if (S.fcK) { S.fcTab = fcCanRep() ? 'rep' : 'sum'; $('#fcout', bg).innerHTML = fcView(S.fcK); } else $('#fcout', bg).innerHTML = `<div class="frep">${fcCarryHtml(cy, null)}</div><p class="muted">① 오늘 상황판을 분석하면 마감 리포트에 같이 나옵니다.</p>`;
