@@ -2614,7 +2614,7 @@ html[data-theme=dark] .fcb{--c2:#b794f6;--amb:#f5b454;--amb-soft:#3a2c14}
 .fcc-spd{display:grid;grid-template-columns:300px 1fr;gap:16px;align-items:center;background:var(--head);border:1px solid var(--line2);border-radius:12px;padding:10px 16px;margin-bottom:6px;text-align:center}.fcc-lv{display:flex!important;flex-direction:column;align-items:center;gap:2px}.fcc-lv>b{display:block;font-size:26px;color:#ea580c}.fcc-lv>b.l0,.fcc-lv>b.l1{color:#dc2626}.fcc-lv>b.l3,.fcc-lv>b.l4{color:#2563eb}.fcc-spd small{color:var(--mut);font-size:12px}
 .fcc-ppl{display:flex;gap:6px;justify-content:center;margin-top:4px}.fcc-ppl span{background:var(--panel);border:1px solid var(--line2);border-radius:8px;padding:2px 9px;font-size:12px}.fcc-ppl b{font-size:14px}
 .fcc-sc{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}.fcc-sc span{padding:6px 0;border-radius:6px;font-size:13px;background:var(--panel);color:var(--mut);border:1px solid var(--line2)}.fcc-sc span.on{background:#ffedd5;color:#c2410c;border:2px solid #ea580c;font-weight:700}.fcc-nums{display:flex;justify-content:space-around;font-size:12.5px;margin-top:6px}
-.fcc-rg{color:var(--ink)!important;font-weight:600}.fcc-rg span{color:var(--mut);font-weight:400}.fcc-rg.bad{color:#dc2626!important}.fcc-ppl span.m{border-color:#2563eb;color:#1d4ed8}.fcc-ppl span.m b{font-size:16px}.fcc-nt{font-size:11.5px;color:var(--mut);margin-bottom:6px;text-align:center}
+.fcc-rg{color:var(--ink)!important;font-weight:600}.fcc-rg span{color:var(--mut);font-weight:400}.fcc-rg.bad{color:#dc2626!important}.fcc-ppl span.m{border-color:#2563eb;color:#1d4ed8}.fcc-ppl span.m b{font-size:16px}.fcc-att{margin-top:4px;line-height:1.5}.fcc-att b{color:var(--ink)}.fcc-nt{font-size:11.5px;color:var(--mut);margin-bottom:6px;text-align:center}
 @media(max-width:1000px){.fcg-row,.fcg-4{grid-template-columns:repeat(2,1fr)}.fcc-big,.fcc-spd{grid-template-columns:1fr}.fcc-sw{margin:0 0 8px}}
 .fcb-2c.fcb-as{margin-bottom:8px;grid-template-columns:1fr 1fr;gap:16px;font-size:12.5px}.fcb-tt{display:block;margin:4px 0 4px;font-size:13px}.fcb-tt small{font-weight:400;color:var(--sub);font-size:11px;margin-left:6px}.fcb-as .fcb-tb td,.fcb-as .fcb-tb th{padding:2px 6px;font-size:12.5px}
 .fcb-src{display:grid;grid-template-columns:auto repeat(4,1fr);gap:8px;align-items:stretch;margin-bottom:4px}.fcb-tag{align-self:center;font-size:11px;font-weight:700;color:var(--ink);background:var(--line2);border-radius:6px;padding:4px 8px;white-space:nowrap}.fcb-tag2{display:inline-block;margin:0 0 6px;font-weight:600;color:var(--sub);background:transparent;border:1px dashed var(--line);padding:2px 8px}
@@ -9247,7 +9247,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v34.39';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v34.40';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -9921,6 +9921,14 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
   // v34.31 : 한눈에 보기 — 상단 합계 카드 + 분류별 남은 물량 · 지금까지 해야 할 양 · 차이 (안정화 포함 / 이월)
   const FC_CAT = ['일반', '특수', '프리', '추천', '웍스', '나머지'];
   const fcCat = t => { t = String(t || ''); return /일반/.test(t) ? '일반' : /특수/.test(t) ? '특수' : /프리/.test(t) ? '프리' : /추천/.test(t) ? '추천' : /웍스/.test(t) ? '웍스' : '나머지'; };
+  // v34.40 : 팀 인원 흐름 — 팀 총원 → 출근 / 휴무 → 상황판(조립·지원) · 그 외 (일일 현황과 같은 숫자)
+  function fcAttTxt(onB, asm) {
+    const A = S._fcAtt && S._fcAtt.d === S.today ? S._fcAtt : null;
+    if (!A) { if (!S._fcAttL) { S._fcAttL = 1; api('daily', { date: S.today }).then(r => { const D = ddModel(r); S._fcAtt = { d: S.today, total: D.total, off: D.off.length }; document.querySelectorAll('[data-fcatt]').forEach(el => (el.innerHTML = fcAttTxt(+el.dataset.onb || onB, +el.dataset.asm || asm))); }).catch(() => { }).finally(() => { S._fcAttL = 0; }); }
+      return `<small>오늘 상황판 ${onB}명 · 팀 인원 불러오는 중…</small>`; }
+    const att = A.total - A.off, etc = Math.max(0, att - onB);
+    return `<small>팀 <b>${A.total}</b> = 출근 <b>${att}</b> + 휴무 <b>${A.off}</b></small><small>출근 ${att} = 상황판 <b>${onB}</b> (조립 ${asm} · 지원 ${onB - asm}) + 그 외 업무 <b>${etc}</b></small>`;
+  }
   function fcCatHtml(K) {
     const { R, C, now, U, X } = K, carry = S.fcStb === 'carry', u = c => isFinite(+c.units) ? +c.units : 1, wip = (C.wipP == null ? 50 : +C.wipP) / 100, stb = (C.stbP == null ? 90 : +C.stbP) / 100;
     const M = {}; FC_CAT.concat('합계').forEach(k => (M[k] = { D: 0, w: 0, wc: 0, a: 0, ac: 0, s: 0, sc: 0, d: 0, dc: 0 }));
@@ -9948,7 +9956,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
         <div><small>더 나올 출력 예상</small><b>+${n0(ext)}대</b>${pf && exHi > exLo ? `<small class="fcc-rg">적으면 +${n0(exLo)} ~ 많으면 +${n0(exHi)}대 <span>(${+pf.afMaxD.slice(5, 7)}/${+pf.afMaxD.slice(8)} 기준)</span></small>` : ''}<small>오늘 총 ${n0(all)}대 (지금 출력 ${n0(T.D)}대)</small>${K.pf ? `<small title="${K.pf.skip ? K.pf.skip + '일은 출력 기록이 중간에 끊겨 제외' : ''}">${esc(K.pf.kind)} 최근 ${K.pf.n}일 평균${K.auto ? '' : ' · 직접 입력값 사용'}</small>` : '<small>출력 기록 없음 · 예상 0</small>'}</div>
         <div title="지금 처리 속도 기준 · 범위 = 출력 적은 날·빠를 때 ~ 출력 많은 날·느릴 때"><small>예상 끝나는 시각${early ? ' · 참고' : ''}</small><b class="${over ? 'fcc-m' : ''}">${mid == null ? '-' : fcFmt(mid)}</b><small>${mid == null ? '' : fcFmt(lo) + ' ~ ' + fcFmt(hi) + ' · ' + (over ? '마감 ' + C.close + ' → ' + Math.round(mid - close) + '분 넘김' : '마감 ' + C.close + ' 안')}</small>${pf && exHi > exLo && hi != null ? `<small class="fcc-rg ${hiOver ? 'bad' : ''}">출력 많은 날이면 ${fcFmt(hi)}${hiOver ? ' → ' + Math.round(hi - close) + '분 넘김' : ' · 마감 안'}</small>` : ''}</div></div>
       <table class="fcc-tb"><colgroup><col style="width:14%"><col style="width:16%"><col style="width:14%"><col style="width:20%"><col style="width:18%"><col style="width:18%"></colgroup><tr><th>분류</th><th>남은 대수</th><th>남은 환산</th><th>지금까지 해야 할 양</th><th>한 양</th><th>차이</th></tr>${FC_CAT.concat('합계').map(k => row(k, M[k])).join('')}</table>
-      <div class="fcc-spd"><div class="fcc-lv"><b class="${li >= 0 ? 'l' + li : ''}">${li >= 0 ? LV[li] : '-'}</b><small>팀 전체 업무속도</small><div class="fcc-ppl"><span class="m">조립 <b>${asm}</b>명</span><span>지원 <b>${act.length - asm}</b>명</span></div><small>오늘 상황판 ${act.length}명${(S.fc.roster || []).length ? ' / 팀 ' + S.fc.roster.length + '명' : ''}</small></div>
+      <div class="fcc-spd"><div class="fcc-lv"><b class="${li >= 0 ? 'l' + li : ''}">${li >= 0 ? LV[li] : '-'}</b><small>팀 전체 업무속도</small><div class="fcc-ppl"><span class="m">조립 <b>${asm}</b>명</span><span>지원 <b>${act.length - asm}</b>명</span></div><div class="fcc-att" data-fcatt>${fcAttTxt(act.length, asm)}</div></div>
         <div><div class="fcc-sc">${LV.map((l, i) => `<span class="${i === li ? 'on l' + i : ''}">${l}</span>`).join('')}</div>
         <div class="fcc-nums"><span>지금 속도 <b>시간당 ${n0(rate)}대</b></span><span>${C.close}에 끝내려면 <b>시간당 ${isFinite(needR) ? n0(needR) : '-'}대</b> 필요${ratio != null ? ' · 지금은 필요한 속도의 ' + Math.round(ratio * 100) + '%' : ''}</span><span>${addP ? '모자란 만큼 약 <b>' + addP + '명</b> 더 필요' : mid != null && !over ? '이 속도면 <b>' + C.close + ' 안</b>에 끝남' : ''}</span></div></div></div>
       <div class="fcc-nt">해야 할 양 = 오늘 총 물량(출력 예상 포함) × 근무 경과 ${Math.round(P * 100)}% · 한 양 = 완료 + 조립중 ${Math.round(wip * 100)}% + 안정화중 ${carry ? 100 : Math.round(stb * 100)}% · 업무속도 = 지금 속도 ÷ ${C.close}에 끝내는 데 필요한 속도</div>`;
