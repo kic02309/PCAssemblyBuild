@@ -9247,7 +9247,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v34.47';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v34.48';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -9611,7 +9611,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
   const fcCfg = () => Object.assign({}, FC_DEF, (S.fc && S.fc.cfg) || {});
   const fcOff = (t, C) => { const tm = ((t % 1440) + 1440) % 1440, a = fcHm(C.lunch[0]), b = fcHm(C.lunch[1]); return tm < fcHm(C.start) || (a != null && b != null && tm >= a && tm < b); };
   const fcWork = (a, b, C) => { let w = 0; for (let t = a; t < b; t++) if (!fcOff(t, C)) w++; return w; };   // 분 (출근 전 · 점심 제외)
-  const fcAdd = (a, need, C) => { let t = a, w = 0; while (w < need && t < a + 2880) { if (!fcOff(t, C)) w++; t++; } return t; };
+  const fcAdd = (a, need, C) => { let t = a, w = 0; while (w < need && t < a + 2880) { if (!fcOff(t, C)) w += (t % 1440) >= 900 ? 0.8 : 1; t++; } return t; };   // v34.48 : 15시 이후 속도 0.8배 (지난 기록 기준 · 요약과 같게)
   function fcParse(raw) {
     const L = String(raw || '').replace(/\r/g, '').split('\n'), num = s => { const v = parseFloat(String(s || '').replace(/,/g, '')); return isFinite(v) ? v : 0; };
     const R = { out: [], outTot: null, proc: [], procTot: null, cards: [], people: [], miss: [] };
@@ -9690,7 +9690,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
   function fcBand(Y, now, C) {   // 시간당 처리 ±오차 → 종료 시각 범위 · 마감까지 처리 가능량
     const close = fcHm(C.close), h = Y.rate > 0 ? Y.left / Y.rate : null;
     Y.mid = h == null ? null : fcAdd(now, h * 60, C); Y.lo = h == null ? null : fcAdd(now, h / (1 + Y.err) * 60, C); Y.hi = h == null ? null : fcAdd(now, h / Math.max(0.5, 1 - Y.err) * 60, C);
-    Y.cap = Y.rate * fcWork(now, close, C) / 60; Y.marg = Y.cap - Y.left; Y.close = close; return Y;
+    Y.cap = Y.rate * (fcWork(now, close, C) - fcWork(Math.max(now, 900), close, C) * 0.2) / 60; Y.marg = Y.cap - Y.left; Y.close = close; return Y;
   }
   function fcCalcA(R, now, C, X, extra, carry) {   // 환산 기준 (기존 계산 · 막대는 주문 카드 환산)
     const B = (S.fc && S.fc.base) || {}, by = {}; FC_ST.forEach(([k]) => { by[k] = 0; }); R.cards.forEach(c => { by[c.st] = (by[c.st] || 0) + c.conv; });
