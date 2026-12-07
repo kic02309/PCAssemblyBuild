@@ -5127,6 +5127,7 @@ const SB_KEY = 'sb_publishable_5LoR30TsduFp6ivEaKNkXg_58Vbm2ur';
         if (base != null) { support = min / 60 * base / 8.5; const r = support / (min / 30), oo = {}; OTHER.forEach(([k]) => { if (num((s0.o || {})[k])) oo[k] = num(s0.o[k]) * r; }); s = Object.assign({}, s0, { o: oo }); kind = 'adjusted'; reason = '지원 4시간 이상 · 평균 보정'; }
         else reason = '지원 4시간 이상 · 평균 자료 없음 (기존 계산)';
       }
+      if (o.pay && o.pay[d] && s && !s.pay && new Date(d + 'T00:00:00').getDay() === 6) s = Object.assign({}, s, { pay: 1 });   // v34.30 : 수당근무 날 지원(평균 대체)도 수당으로
       const now = sumDay(s, o.mins);
       if (kind || reason) meta[d] = { kind, reason, base, source: src2, min, actual: raw.e2 - min / 30, support: kind ? support : min / 30, before: raw.f7, f7: now.f7, e2: now.e2, virtual: !!it.virtual };
       out.push({ date: d, sum: s, _adj: meta[d] || null });
@@ -5150,7 +5151,8 @@ const SB_KEY = 'sb_publishable_5LoR30TsduFp6ivEaKNkXg_58Vbm2ur';
       const original = raw.get(it.date) || { d: o.half?.[it.date] ? 0.5 : 1, t: {}, r10: {}, o: {}, e2: 0, f7: 0 };
       const days = num(original.d) > 0 ? num(original.d) : 1;
       const support = base == null ? 0 : base * days;
-      const sum = base == null ? original : { ...original, d: days, h7: 0, t: {}, gq: 0, prod: 0, r10: original.r10 || {}, o: { U7: support * 30 } };
+      const sum0 = base == null ? original : { ...original, d: days, h7: 0, t: {}, gq: 0, prod: 0, r10: original.r10 || {}, o: { U7: support * 30 } };
+      const sum = o.pay && o.pay[it.date] && !sum0.pay && new Date(it.date + 'T00:00:00').getDay() === 6 ? { ...sum0, pay: 1 } : sum0;   // v34.30
       const day = sumDay(sum, mins);
       const reason = base == null ? '지원 · 산정 대기' : '지원 · ' + source + (o.asg?.[it.date] && !o.conf?.[it.date] ? ' (업무배정)' : '');
       const _adj = { ...it._adj, base, source, reason, support, actual: sumDay(original, mins).e2, f7: day.f7, e2: day.e2 };
@@ -9232,7 +9234,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v34.29';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v34.30';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -9441,6 +9443,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     (r.roster || []).forEach(([n, g, t, st, inr]) => (A.roster[nmKey(n)] = { grp: g, title: t, status: st, inr }));
     (r.reviews || []).forEach(x=>{ const n=nmKey(x.name); (A.reviews[n] ||= {})[x.date]=x; });
     A.hol = new Set(r.hol || []);
+    A.pay = {}; (r.pay || []).forEach(([n, d]) => { (A.pay[nmKey(n)] ||= {})[d] = true; });   // v34.30 : 토요 수당근무 확인된 날
     if (A.err || tk !== S.token) return A;                                              // 다른 계정으로 바뀌었으면 기억하지 않음
     return (S._att[ym] = A);
   }
@@ -9455,7 +9458,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
   function adjOne(name, ym, items, prev, A, group) {
     const n = nmKey(name), half = A?.half?.[n] || {};
     const work = items.map(it => half[it.date] ? { ...it, sum: halfDaySummary(it.sum) } : it);
-    return C.adjustMonth(work, { ym, mins: minsYm(ym), prev, conf: A?.conf?.[n], asg: A?.asg?.[n], off: A?.off?.[n], half, reviews: A?.reviews?.[n], supportAverage: usesSupportAverage(A?.roster?.[n]?.grp || group) });
+    return C.adjustMonth(work, { ym, mins: minsYm(ym), prev, conf: A?.conf?.[n], asg: A?.asg?.[n], off: A?.off?.[n], half, reviews: A?.reviews?.[n], pay: A?.pay?.[n], supportAverage: usesSupportAverage(A?.roster?.[n]?.grp || group) });
   }
   // 매니저 이상 : 귀속월 전체 인원 (월 목록 자료) → { by: {이름: 결과} }
   async function adjYm(ym, depth) {
