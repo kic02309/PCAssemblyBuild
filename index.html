@@ -9235,7 +9235,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v34.31';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v34.32';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -9915,7 +9915,8 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     R.cards.forEach(c => { const v = u(c), cv = +c.conv || 0; [M[fcCat(c.type)], M['합계']].forEach(m => { m.D += v; if (c.st === '준비중') { m.w += v; m.wc += cv; } else if (c.st === '조립중') { m.a += v; m.ac += cv; } else if (c.st === '안정화중') { m.s += v; m.sc += cv; } else if (c.st === '조립완료') m.d += v; }); });
     const dayM = fcWork(fcHm(C.start), fcHm(C.close), C) || 510, elM = Math.max(0, fcWork(fcHm(C.start), now, C)), P = Math.max(0, Math.min(1, elM / dayM));
     const n0 = v => Math.round(v).toLocaleString(), f1 = v => (Math.round(v * 10) / 10).toFixed(1), cell = (n, c) => `${n0(n)}대<small>${f1(c)}</small>`;
-    const row = (k, m) => { const left = m.w + m.a + (carry ? 0 : m.s), done = m.d + (carry ? m.s : m.s * stb) + m.a * wip, need = m.D * P, df = Math.round(done - need);
+    const ext = Math.max(0, (+U.tot || 0) - M['합계'].D), exOf = m => M['합계'].D > 0 ? ext * m.D / M['합계'].D : 0;   // v34.32 : 오늘 더 나올 출력 예상까지 하루 물량에 넣음 (분류 비율로 나눔)
+    const row = (k, m) => { const left = m.w + m.a + (carry ? 0 : m.s), done = m.d + (carry ? m.s : m.s * stb) + m.a * wip, need = (m.D + exOf(m)) * P, df = Math.round(done - need);
       return `<tr class="${k === '합계' ? 'tot' : ''}"><td>${k}</td><td>${cell(m.w, m.wc)}</td><td>${cell(m.a, m.ac)}</td><td class="${carry ? 'fcc-x' : ''}">${cell(m.s, m.sc)}</td><td><b>${n0(left)}대</b></td><td>${P > 0 ? n0(need) + '대' : '-'}</td><td>${n0(done)}대 ${P > 0 ? `<b class="${df >= 0 ? 'fcc-p' : 'fcc-m'}">${df >= 0 ? '+' : '−'}${Math.abs(df)}</b>` : ''}</td></tr>`; };
     const T = M['합계'], lU = T.w + T.a + (carry ? 0 : T.s), lC = T.wc + T.ac + (carry ? 0 : T.sc);
     // 끝나는 시각 : 포함 = 기존 예측 · 이월 = 안정화중을 끝난 것으로 보고 같은 속도로 다시 계산
@@ -9926,7 +9927,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
       <div class="fcc-big"><div><small>남은 물량</small><b>준비중 ${n0(T.w)} + 조립중 ${n0(T.a)}${carry ? '' : ' + 안정화중 ' + n0(T.s)} = 총 ${n0(lU)}대 <em>(환산 ${f1(lC)})</em></b><small>${carry ? '안정화중 ' + n0(T.s) + '대는 이월 (끝난 것으로 봄)' : '안정화중 ' + n0(T.s) + '대 포함'}</small></div>
       <div><small>예상 끝나는 시각${now < (fcHm(C.open) ?? 840) ? ' · 참고' : ''}</small><b class="${over ? 'fcc-m' : ''}">${mid == null ? '-' : fcFmt(mid)}</b><small>${mid == null ? '' : '예상 ' + fcFmt(lo) + ' ~ ' + fcFmt(hi) + ' · ' + (over ? '마감 ' + C.close + ' → ' + Math.round(mid - U.close) + '분 넘김' : '마감 ' + C.close + ' 안')}</small></div></div>
       <table class="fcc-tb"><colgroup><col style="width:10%"><col><col><col><col style="width:12%"><col style="width:13%"><col style="width:15%"></colgroup><tr><th>분류</th><th>준비중</th><th>조립중</th><th>안정화중</th><th>남은</th><th>지금까지<br>해야 할 양</th><th>한 양 · 차이</th></tr>${FC_CAT.concat('합계').map(k => row(k, M[k])).join('')}</table>
-      <div class="fcc-nt">차이 = 한 양 − 지금까지 해야 할 양 · 해야 할 양 = 하루 물량 × 근무 경과 ${Math.round(P * 100)}% · 한 양 = 완료 + 조립중 ${Math.round(wip * 100)}% + 안정화중 ${carry ? '100' : Math.round(stb * 100)}%</div>`;
+      <div class="fcc-nt">차이 = 한 양 − 지금까지 해야 할 양 · 해야 할 양 = (지금 출력 ${n0(T.D)}대 + 더 나올 출력 예상 ${n0(ext)}대) × 근무 경과 ${Math.round(P * 100)}% · 한 양 = 완료 + 조립중 ${Math.round(wip * 100)}% + 안정화중 ${carry ? '100' : Math.round(stb * 100)}%</div>`;
   }
   function fcGlanceHtml(K) {   // v34.26 : 한눈에 보기 — 숫자만 (완료·안정화·조립중·준비중 · 인원 · 진행률 · 지금쯤 필요 · 차이 · 예상 완료)
     const { R, C, now, U } = K, u = c => isFinite(+c.units) ? +c.units : 1, by = { 조립완료: 0, 안정화중: 0, 조립중: 0, 준비중: 0 }, nk = { 조립완료: 0, 안정화중: 0, 조립중: 0, 준비중: 0 }, M = {};
