@@ -6534,7 +6534,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     const go = k => { const ny = +nextYm(L.ym, k).slice(0, 4); L.ym = nextYm(L.ym, k); if (ny !== L.year) render(main); else draw(); };
     A.$('#lvp').onclick = () => go(-1); A.$('#lvn').onclick = () => go(1);
     A.$('#lvt').onclick = () => { L.ym = A.S.today.slice(0, 7); render(main); };
-    A.$$('[data-lt]').forEach(b => (b.onclick = () => { L.tab = b.dataset.lt; L.pAuto = false; draw(); }));
+    A.$$('[data-lt]').forEach(b => (b.onclick = () => { const was = L.tab; L.tab = b.dataset.lt; L.pAuto = false; (was === 'satpay' || L.tab === 'satpay') ? render(main) : draw(); }));   // v34.68 : 수당근무 조사 ↔ 다른 탭 = 위 날짜 줄 바꿈
     if (A.$('#lvimp')) A.$('#lvimp').onclick = importXlsx;
     if (A.$('#lvxl')) A.$('#lvxl').onclick = exportXlsx;
     if (A.$('#lvadd')) A.$('#lvadd').onclick = () => leaveModal({ d1: A.S.today, d2: A.S.today });
@@ -6572,16 +6572,18 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     };
     const bl = groups.map(blk).join('');
     const hs = Object.keys(tot.h).sort((a, b) => a - b).map(h => `<tr><td class="l">　${h}시까지</td><td>${tot.h[h]}</td></tr>`).join('');
-    el.innerHTML = `<div class="sphd"><button id="spp">◀</button><b>${+D0.slice(5, 7)}월 ${+D0.slice(8)}일(토) 수당근무 조사</b><button id="spn">▶</button>${r.conf ? `<span class="chip" style="background:#dcfce7;color:#15803d">✔ 최종 확정 (${A.esc(r.confBy || '')})</span>` : '<span class="chip">조사중 · 확정 전까지 수정 가능</span>'}</div>
-      <div class="spwrap"><div class="sprow">${bl}</div>
+    el.innerHTML = `      <div class="spwrap"><div class="sprow">${bl}</div>
       <div class="spsum"><div class="spk"><div><small>토요근무</small><b style="color:#1d4ed8">${tot.duty}</b></div><div><small>수당근무</small><b style="color:#c2410c">${tot.pay}</b>${Object.keys(tot.h).length ? `<em>${Object.keys(tot.h).sort((a, b) => a - b).map(h => h + '시 ' + tot.h[h]).join(' · ')}</em>` : ''}</div><div><small>총 근무</small><b>${tot.duty + tot.pay}</b></div></div>
         <table class="spt spst2"><tr><th>그룹</th><th>총원</th><th>토요</th><th>수당</th><th>휴무</th></tr>${groups.map(g => { const v = GS[g] || [0, 0, 0, 0]; return `<tr><td class="l" style="border-left:4px solid ${SPC[g] || '#94a3b8'}">${A.esc(g)}</td><td>${v[0]}</td><td style="color:#1d4ed8">${v[1] || '–'}</td><td style="color:#c2410c">${v[2] || '–'}</td><td style="color:#c62828">${v[3] || '–'}</td></tr>`; }).join('')}<tr><td class="l tt">합계</td>${[0, 1, 2, 3].map(i => `<td class="tt">${groups.reduce((s0, g) => s0 + ((GS[g] || [])[i] || 0), 0)}</td>`).join('')}</tr></table>
         ${me.fadm ? `<button class="primary" id="spcf" style="margin-top:8px;width:100%">${r.conf ? '확정 취소' : '✔ 최종 확정'}</button>` : ''}</div></div>
       ${(() => { const N = r.staff.filter(z => val(z[0])[1]); return N.length ? `<div class="spnl"><b>특이사항 ${N.length}건</b><table class="spt"><tr><th>그룹</th><th>이름</th><th>내용</th></tr>${N.map(z => `<tr><td style="border-left:4px solid ${SPC[z[1]] || '#94a3b8'}">${A.esc(z[1])}</td><td><b>${A.esc(z[0])}</b></td><td class="l">${A.esc(val(z[0])[1])}</td></tr>`).join('')}</table></div>` : ''; })()}
       <div class="splg"><span class="p">○시까지 = 수당근무</span><span class="t">토요근무 = 배정 그대로 (대체 포함)</span><span class="off">휴가·병가·육아 (자동)</span><span>✎ = 특이사항 적기 · <i style="color:#ea580c;font-style:normal">●</i> = 특이사항 있음 (아래 목록)</span><span>고르면 바로 자동 저장 · 관리자 최종 확정 뒤에는 수정 잠김</span></div>`;
     { const ph = document.querySelector('.lvph'), t = ph ? ph.offsetHeight + (parseFloat(getComputedStyle(ph).top) || 0) : 0; A.$$('.sphh', el).forEach(h => (h.style.top = t + 'px')); const sm = A.$('.spsum', el); if (sm) sm.style.top = (t + 8) + 'px'; }   // v34.64 : 머리글 = 페이지 제목 줄 바로 아래 고정
-    A.$('#spp').onclick = () => { L.spD = spSat(-1); drawSatPay(); };
-    A.$('#spn').onclick = () => { L.spD = spSat(1); drawSatPay(); };
+    { const ym = A.$('.lvym'); if (ym) ym.textContent = `${+D0.slice(5, 7)}월 ${+D0.slice(8)}일(토) 수당근무`;   // v34.68 : 날짜 = 위 제목 줄 하나로
+      A.$('#lvp').onclick = () => { L.spD = spSat(-1); drawSatPay(); }; A.$('#lvn').onclick = () => { L.spD = spSat(1); drawSatPay(); };
+      const lt = A.$('#lvt'); if (lt) { lt.textContent = '이번 주'; lt.onclick = () => { L.spD = null; drawSatPay(); }; }
+      let cp = A.$('#spchip'); if (!cp && lt) { cp = document.createElement('span'); cp.id = 'spchip'; lt.after(cp); }
+      if (cp) { cp.className = 'chip'; cp.style.cssText = r.conf ? 'background:#dcfce7;color:#15803d' : ''; cp.textContent = r.conf ? `✔ 최종 확정 (${r.confBy || ''})` : '조사중 · 확정 전까지 수정 가능'; } }
     const gOf = n => (r.staff.find(z => z[0] === n) || [])[1];
     const sv = async (n, hh, nt) => { E[n] = [hh, nt]; spDraw();   // v34.57 : 바꾸면 바로 자동 저장
       try { L.spR = await A.api('satPlan', { op: 'save', d: D0, grp: gOf(n), rows: [{ name: n, hh: hh || '', note: nt || '' }] }); delete L.spE[n]; A.toast(n + ' 저장됨'); spDraw(); } catch (e) { delete L.spE[n]; A.toast(e.message, true); spDraw(); } };
@@ -9296,7 +9298,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v34.67';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v34.68';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
