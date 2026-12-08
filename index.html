@@ -8803,19 +8803,23 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
           <span class="seg sm2"><button data-ak="" class="${!Z.fk ? 'on' : ''}">전체 구분</button>${KINDS.map(k => `<button data-ak="${k}" class="${Z.fk === k ? 'on' : ''}">${k}${kc[k] ? ' ' + kc[k] : ''}</button>`).join('')}</span>
           <input id="acq" placeholder="${self ? '주문번호 · 내용' : '이름 · 주문번호 · 제품 · 내용'} 찾기" value="${esc(Z.q)}" autocomplete="off" style="width:230px"></div>
       </div>
-      <div class="acckpi">
-        <button type="button" class="card acc-total-reset" title="사고 구분 전체 보기" aria-label="전체 사고 보기 · 사고 구분만 해제"><span>${Z.mode === '기간 지정' && Z.range ? ymLab(Z.range.from) + ' ~ ' + ymLab(Z.range.to) : Z.mode === '전체' ? '전체 기간' : Z.mode === '월간' && Z.ym ? ymLab(Z.ym) : Z.year + '년'} 사고</span><b>${total}<small> 건</small></b><em class="acc-source">${self ? (total ? '내용을 누르면 자세히' : '사고가 없습니다 👍') : '사고 난 인원 ' + ppl + '명 · 웹 등록 ' + nWeb + '건 · 엑셀 ' + (total - nWeb) + '건'}</em></button>
-        <div class="card wide"><span>구분별 <small class="acc-kind-base">전체 ${total}건 기준</small></span><div class="acckb">${KINDS.map(k => {
-          const count = kc[k] || 0;
-          return `<button type="button" data-acc-kind="${k}" aria-pressed="${Z.fk === k}" class="${!count ? 'acc-kind-zero' : count === highest ? 'acc-kind-high' : ''}" style="--kind:${KC[k]}" title="${k} 사고만 보기 · 다시 누르면 전체 구분"><span class="acc-kind-label"><i aria-hidden="true"></i>${k}</span><span class="acc-kind-values"><span><b>${count}</b><small>건</small></span><span class="acc-share">${share.format(total ? count / total : 0)}</span></span></button>`;
-        }).join('')}</div></div>
-      </div>
-      ${self || !(D.staff || []).length ? '' : (() => {
-        const GL = Array.from(new Set(Object.keys(GN).concat(sel.map(r => r.grp).filter(Boolean)))).filter(g => g !== '팀장' && (scope() === 'all' || (A.S.me.mg || []).includes(g))).sort((a, b) => (A.C.GROUP_LIST.indexOf(a) + 1 || 99) - (A.C.GROUP_LIST.indexOf(b) + 1 || 99)), FG = (Z.fg || '').split(',').filter(Boolean);
-        const gc = {}; sel.forEach(r => { if (r.grp) gc[r.grp] = (gc[r.grp] || 0) + 1; });
-        const tot = sel.length, per = g => GN[g] ? (gc[g] || 0) / GN[g] : 0, top = Math.max(0, ...GL.map(per));
-        return `<div class="card accgrp"><div class="accgh"><b>그룹별 사고</b><small class="muted">현재 조직도 명단 기준 · 점유율 = 그룹 사고 ÷ 전체 · 인당 = 그룹 사고 ÷ 인원 · 누르면 그 그룹으로 조회 (여러 개 선택 가능)</small></div><div class="accgb"><button type="button" data-acc-grp="" aria-pressed="${!FG.length}" class="all${!FG.length ? ' on' : ''}"><span class="t">전체 그룹</span><span class="n"><b>${tot}</b>건<em>100%</em></span><span class="pb"><i style="width:100%"></i></span><span class="p">${GL.reduce((a, g) => a + (GN[g] || 0), 0)}명 · 인당 <b>${(() => { const n = GL.reduce((a, g) => a + (GN[g] || 0), 0); return n ? (tot / n).toFixed(2) : '-'; })()}</b></span></button>${GL.map(g => { const n = gc[g] || 0, pp = per(g);
-          return `<button type="button" data-acc-grp="${esc(g)}" aria-pressed="${FG.includes(g)}" class="${!n ? 'z' : ''}${pp && pp === top ? ' hi' : ''}${FG.includes(g) ? ' on' : ''}"><span class="t">${A.gdot ? A.gdot(g) : esc(g)}</span><span class="n"><b>${n}</b>건<em>${tot ? Math.round(n / tot * 1000) / 10 : 0}%</em></span><span class="pb"><i style="width:${tot ? Math.round(n / tot * 100) : 0}%"></i></span><span class="p">${GN[g] || 0}명 · 인당 <b>${GN[g] ? pp.toFixed(2) : '-'}</b></span></button>`; }).join('')}</div></div>`; })()}
+      ${(() => {   // v34.71 : 사고 요약 = 카드 1장 (합계 · 구분 줄 · 그룹 줄 · 숫자만)
+        const pct = v => (Math.round(v * 1000) / 10) + '%';
+        const kRow = KINDS.map(k => { const n = kc[k] || 0;
+          return `<button type="button" class="acs-c${!n ? ' z' : ''}${n && n === highest ? ' top' : ''}${Z.fk === k ? ' on' : ''}" data-acc-kind="${k}" title="${k} 사고만 보기 · 다시 누르면 전체"><span class="nm"><i style="background:${KC[k]}"></i>${k}</span><span class="v"><b>${n}</b><small>건</small>${n ? `<em>${pct(total ? n / total : 0)}</em>` : ''}</span></button>`; }).join('');
+        let gRow = '';
+        if (!self && (D.staff || []).length) {
+          const GL = Array.from(new Set(Object.keys(GN).concat(sel.map(r => r.grp).filter(Boolean)))).filter(g => g !== '팀장' && (scope() !== 'mg' || (A.S.me.mg || []).includes(g))).sort((a, b) => (A.C.GROUP_LIST.indexOf(a) + 1 || 99) - (A.C.GROUP_LIST.indexOf(b) + 1 || 99)), FG = (Z.fg || '').split(',').filter(Boolean);
+          const gc = {}; sel.forEach(r => { if (r.grp) gc[r.grp] = (gc[r.grp] || 0) + 1; });
+          const tot = sel.length, mx = Math.max(0, ...GL.map(g => gc[g] || 0));
+          gRow = `<div class="acs-r"><div class="acs-t">그룹</div><div class="acs-s">${GL.map(g => { const n = gc[g] || 0;
+            return `<button type="button" class="acs-c${!n ? ' z' : ''}${n && n === mx ? ' top' : ''}${FG.includes(g) ? ' on' : ''}" data-acc-grp="${esc(g)}" title="${esc(g)} 사고 보기 (여러 개 선택 가능)"><span class="nm">${A.gdot ? A.gdot(g) : esc(g)}</span><span class="v"><b>${n}</b><small>건</small>${n ? `<em>${pct(tot ? n / tot : 0)}</em>` : ''}</span><span class="pp">인당 ${GN[g] ? (n / GN[g]).toFixed(2) : '-'}</span></button>`; }).join('')}</div></div>`;
+        }
+        const staffN = Object.values(GN).reduce((a, n) => a + n, 0);
+        return `<div class="card acs"><button type="button" class="acs-tot acc-total-reset" title="구분·그룹 선택 풀기"><span>${Z.mode === '기간 지정' && Z.range ? ymLab(Z.range.from) + ' ~ ' + ymLab(Z.range.to) : Z.mode === '전체' ? '전체 기간' : Z.mode === '월간' && Z.ym ? ymLab(Z.ym) : Z.year + '년'} 사고</span><b>${total}<small>건</small></b><em>${self ? (total ? '내용을 누르면 자세히' : '사고가 없습니다 👍') : `사고 난 인원 ${ppl}명${staffN ? ' · 인당 ' + (total / staffN).toFixed(2) : ''}`}</em></button>
+          <div class="acs-b"><div class="acs-r"><div class="acs-t">구분</div><div class="acs-s">${kRow}</div></div>${gRow}</div></div>
+          <div class="acs-h">칸을 누르면 아래 목록이 그 조건으로 바뀝니다 · 다시 누르면 해제 · 그룹은 여러 개 선택 가능</div>`;
+      })()}
       <div class="card acc-table-wrap"><table class="list acctl ${self ? 'acc-self' : 'acc-team'}"><colgroup><col style="width:64px">${Z.ym || self ? '' : '<col style="width:64px">'}${self ? '' : '<col style="width:76px"><col style="width:74px">'}<col style="width:84px"><col style="width:104px">${self ? '' : '<col>'}<col><col>${self ? '' : '<col style="width:54px">'}</colgroup><thead><tr><th>출고일</th>${Z.ym || self ? '' : '<th>귀속월</th>'}${self ? '' : '<th>이름</th><th>그룹</th>'}<th>구분</th><th>주문번호</th>${self ? '' : '<th class="acc-text">제품</th>'}<th class="acc-text">증상 · 내용</th><th class="acc-text">처리</th>${self ? '' : '<th aria-label="첨부 및 출처"></th>'}</tr></thead><tbody>
         ${shown.map((r, i) => `<tr class="click" data-ai="${i}"><td class="nw">${r.d ? md(r.d) : '<span class="muted">-</span>'}</td>${Z.ym || self ? '' : `<td class="nw">${+r.ym.slice(5)}월</td>`}${self ? '' : `<td class="nw"><b>${esc(r.name)}</b></td><td class="nw">${A.gdot(r.grp)}</td>`}
           <td>${kTag(r.kind)}</td><td class="nw" title="${esc(r.ord)}">${esc(r.ord) || '<span class="muted">-</span>'}</td>
@@ -8830,7 +8834,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     $$('[data-acc-kind]',main).forEach(b => (b.onclick = () => { Z.fk = Z.fk === b.dataset.accKind ? '' : b.dataset.accKind; render(main); }));
     $$('[data-acc-grp]',main).forEach(b => (b.onclick = () => { Z.fg = b.dataset.accGrp && window.CZFilterV4 ? window.CZFilterV4.toggle(Z.fg, b.dataset.accGrp).join(',') : ''; render(main); }));
     const totalReset = $('.acc-total-reset',main);
-    if (totalReset) totalReset.onclick = () => { Z.fk = ''; render(main); };
+    if (totalReset) totalReset.onclick = () => { Z.fk = ''; Z.fg = ''; render(main); };
     if ($('#acg')) $('#acg').onchange = e => { Z.fg = e.target.value; render(main); };
     const qi = $('#acq'); let tq; qi.oninput = () => { clearTimeout(tq); tq = setTimeout(() => { Z.q = qi.value; const p = qi.selectionStart; render(main).then(() => { const n = $('#acq'); if (n) { n.focus(); n.setSelectionRange(p, p); } }); }, 250); };
     let selected = null, expanded = null;
@@ -9298,7 +9302,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v34.70';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v34.71';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -25599,6 +25603,7 @@ html[data-theme="dark"] .ddcombo-v28 .ddcombo-pure-note{color:#a2b8d4}
 /* Reserve sufficient height for the support legend before the line production detail row. */
 .ddcombo-v28 .ddcombo-row:has(.ddline-integrated){grid-template-rows:minmax(48px,auto) minmax(18px,auto)}
 }
+#main .acc .acs{display:flex;padding:0;overflow:hidden;margin-bottom:6px}#main .acc .acs-tot{all:unset;box-sizing:border-box;cursor:pointer;width:190px;flex:none;padding:14px 18px;border-right:1px solid var(--line2);display:flex;flex-direction:column;justify-content:center;text-align:center;gap:2px}#main .acc .acs-tot>span{font-size:12.5px;color:var(--mut,#64748b)}#main .acc .acs-tot>b{font-size:36px;line-height:1.15}#main .acc .acs-tot>b small{font-size:15px;font-weight:600;color:var(--mut,#64748b);margin-left:2px}#main .acc .acs-tot>em{font-style:normal;font-size:12px;color:var(--mut,#64748b)}#main .acc .acs-b{flex:1;min-width:0}#main .acc .acs-r{display:flex}#main .acc .acs-r+.acs-r{border-top:1px solid var(--line2)}#main .acc .acs-t{width:60px;flex:none;display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:700;color:var(--mut,#64748b);border-right:1px solid var(--line2)}#main .acc .acs-s{flex:1;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}#main .acc .acs-c{all:unset;box-sizing:border-box;cursor:pointer;text-align:center;padding:8px 4px 7px;border-right:1px solid var(--line2);display:flex;flex-direction:column;align-items:center;gap:1px}#main .acc .acs-c:last-child{border-right:none}#main .acc .acs-c:hover{background:color-mix(in srgb,var(--blue) 5%,transparent)}#main .acc .acs-c .nm{font-size:12.5px;display:flex;align-items:center;gap:5px;color:var(--ink2,#475569)}#main .acc .acs-c .nm i{width:7px;height:7px;border-radius:50%;display:inline-block}#main .acc .acs-c .v b{font-size:20px}#main .acc .acs-c .v small{font-size:11.5px;color:var(--mut,#94a3b8);margin:0 5px 0 1px}#main .acc .acs-c .v em{font-style:normal;font-size:12px;color:var(--mut,#94a3b8)}#main .acc .acs-c .pp{font-size:11px;color:var(--mut,#94a3b8)}#main .acc .acs-c.z{opacity:.4}#main .acc .acs-c.top .v b{color:#dc2626}#main .acc .acs-c.on{background:color-mix(in srgb,var(--blue) 7%,transparent);box-shadow:inset 0 -3px 0 var(--blue)}#main .acc .acs-h{text-align:center;font-size:11.5px;color:var(--mut,#94a3b8);margin:0 0 10px}
 #main .acc .acckpi .acc-total-reset{display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:4px;width:100%;text-align:left;color:inherit;cursor:pointer;font:inherit;border:1px solid var(--line2);background:var(--panel)}
 #main .acc .acc-total-reset:hover{border-color:var(--blue)}
 #main .acc .acc-total-reset:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
