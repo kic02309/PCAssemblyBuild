@@ -6560,14 +6560,14 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     let r; try { r = await A.api('satPlan', { op: 'stats', ym: L.spYm }); } catch (e) { el.innerHTML = `<div class="note">${A.esc(e.message)}</div>`; return; }
     const P = {}, G = {}; let nOld = 0;
     r.days.forEach(dd => { dd.pay.forEach(([n, g, h]) => { const o = P[n] = P[n] || { g, c: 0, hr: 0, h: {}, ds: [] }; o.c++; o.hr += spHrs(h); o.h[h] = (o.h[h] || 0) + 1; o.ds.push(dd.d.slice(5).replace('-', '/') + ' ' + h + '시'); });
-      dd.old.forEach(([n, g]) => { const o = P[n] = P[n] || { g, c: 0, hr: 0, h: {}, ds: [] }; o.c++; o.h['미기록'] = (o.h['미기록'] || 0) + 1; o.ds.push(dd.d.slice(5).replace('-', '/') + ' 미기록'); nOld++; }); });
+      (dd.dold || []).concat(dd.old).forEach(([n, g]) => { const o = P[n] = P[n] || { g, c: 0, hr: 0, h: {}, ds: [] }; o.c++; o.h['미기록'] = (o.h['미기록'] || 0) + 1; o.ds.push(dd.d.slice(5).replace('-', '/') + ' 미기록'); nOld++; }); });
     Object.entries(P).forEach(([n, o]) => { const g = G[o.g || '기타'] = G[o.g || '기타'] || { c: 0, hr: 0, ppl: 0 }; g.c += o.c; g.hr += o.hr; g.ppl++; });
     const ord = g => (SPG.indexOf(g) + 1) || 99, names = Object.keys(P).sort((a, b) => ord(P[a].g) - ord(P[b].g) || P[b].c - P[a].c || a.localeCompare(b));
     const HS = Array.from(new Set(names.flatMap(n => Object.keys(P[n].h)))).sort((a, b) => (a === '미기록') - (b === '미기록') || a - b);
     const tc = names.reduce((a, n) => a + P[n].c, 0), th = names.reduce((a, n) => a + P[n].hr, 0);
     el.innerHTML = `<div class="spstat">
       <div class="spk"><div><small>수당근무 연인원</small><b style="color:#c2410c">${tc}<em>회</em></b></div><div><small>근무 시간 합계</small><b>${th}<em>시간</em></b></div><div><small>참여 인원</small><b>${names.length}<em>명</em></b></div></div>
-      <h4>날짜별</h4><table class="spt spst2"><tr><th>토요일</th><th>토요근무</th><th>수당근무</th><th>근무 시간</th><th>상태</th></tr>${r.days.map(dd => `<tr><td>${+dd.d.slice(5, 7)}/${+dd.d.slice(8)}</td><td style="color:#1d4ed8">${dd.duty.length || '–'}</td><td style="color:#c2410c">${(dd.pay.length + dd.old.length) || '–'}</td><td>${dd.pay.reduce((a, x) => a + spHrs(x[2]), 0) || '–'}</td><td class="muted">${dd.conf ? '확정' : dd.old.length ? '이전 기록' : dd.pay.length ? '조사중' : '–'}</td></tr>`).join('')}</table>
+      <h4>날짜별</h4><table class="spt spst2"><tr><th>토요일</th><th>토요근무</th><th>수당근무</th><th>근무 시간</th><th>상태</th></tr>${r.days.map(dd => `<tr><td>${+dd.d.slice(5, 7)}/${+dd.d.slice(8)}</td><td style="color:#1d4ed8">${dd.duty.length || '–'}</td><td style="color:#c2410c">${(dd.pay.length + dd.old.length + (dd.dold || []).length) || '–'}</td><td>${dd.pay.reduce((a, x) => a + spHrs(x[2]), 0) || '–'}</td><td class="muted">${dd.conf ? '확정' : dd.old.length || (dd.dold || []).length ? '이전 기록' : dd.pay.length ? '조사중' : '–'}</td></tr>`).join('')}</table>
       <h4>그룹별</h4><table class="spt spst2"><tr><th>그룹</th><th>인원</th><th>횟수</th><th>시간</th></tr>${Object.keys(G).sort((a, b) => ord(a) - ord(b)).map(g => `<tr><td style="border-left:4px solid ${SPC[g] || '#94a3b8'}">${A.esc(g)}</td><td>${G[g].ppl}</td><td style="color:#c2410c">${G[g].c}</td><td>${G[g].hr}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">기록 없음</td></tr>'}</table>
       <h4>인원별</h4><table class="spt spst2"><tr><th>그룹</th><th>이름</th><th>횟수</th>${HS.map(h => `<th>${h === '미기록' ? '시간 미기록' : h + '시까지'}</th>`).join('')}<th>시간</th><th>날짜</th></tr>${names.map(n => { const o = P[n]; return `<tr><td style="border-left:4px solid ${SPC[o.g] || '#94a3b8'}">${A.esc(o.g || '')}</td><td><b>${A.esc(n)}</b></td><td style="color:#c2410c;font-weight:700">${o.c}</td>${HS.map(h => `<td>${o.h[h] || '–'}</td>`).join('')}<td>${o.hr || '–'}</td><td class="l">${o.ds.join(', ')}</td></tr>`; }).join('') || `<tr><td colspan="${4 + HS.length}" class="muted">기록 없음</td></tr>`}</table>
       <div class="muted" style="text-align:center;font-size:12px;margin-top:8px">근무 시간 = 토요일 9시 시작 · 점심 18시까지 1시간, 그 전 30분 제외 (예: 18시까지 = 8시간, 15시까지 = 5.5시간)${nOld ? ' · 시간 미기록 = 12/5 이전 방식 기록 (시간 합계에서 제외)' : ''}</div></div>`;
@@ -6584,7 +6584,10 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     const cpx = A.$('#spchip'); if (cpx) cpx.style.display = stat ? 'none' : '';
   }
   function spDraw() {
-    const el = body(), r = L.spR, E = L.spE, me = r.me, duty = new Set(r.duty), D0 = r.d;
+    const el = body(), r = L.spR, E = L.spE, me = r.me, D0 = r.d;
+    const dpay = new Set(r.dpay || []), hasH = n => !!((E[n] || r.plan[n] || [])[0]);   // v34.74 : 대체휴무 없는 토요 배정 = 수당 · 시간 입력 = 수당 우선
+    const duty = new Set((r.duty || []).filter(n => !dpay.has(n) && !hasH(n)));
+    r.old = Array.from(new Set((r.old || []).concat([...dpay].filter(n => !hasH(n)))));
     const G = {}; r.staff.forEach(([n, g, t, st]) => (G[g] = G[g] || []).push({ n, t, st }));
     const groups = SPG.filter(g => G[g]).concat(Object.keys(G).filter(g => !SPG.includes(g)));
     const canG = g => !r.conf && (me.adm || (me.mg || []).includes(g));
@@ -9336,7 +9339,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v34.73';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v34.74';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
