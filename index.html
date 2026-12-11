@@ -9394,7 +9394,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v34.90';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v34.91';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -11160,6 +11160,10 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     // v28.18 : 기타시간은 [사유 + 분] 창으로만 (칸 값 = 합계)
   }
 
+  function gridSticky(g) {   // v34.91 : 머리 줄마다 실제 높이를 재서 sticky top 지정
+    try { let y = 0; $$('thead > tr', g).forEach(tr => { tr.querySelectorAll('th,td').forEach(c => { c.style.top = y + 'px'; }); y += tr.getBoundingClientRect().height; }); } catch (e) { }
+  }
+  if (!window._gsRz) { window._gsRz = 1; window.addEventListener('resize', () => { const g = document.getElementById('grid'); g && gridSticky(g); }); }
   function buildGrid() {
     const D = S.day, doc = D.doc, ro = !D.canEdit, cols = gridCols(doc, S.date);
     const MN = C.minsMap(minsOf(S.date)), TP = tipsYm(ymOfDate(S.date));
@@ -11200,6 +11204,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     const g = $('#grid');
     g.classList.toggle('pad', !ro);
     g.innerHTML = '<thead>' + h1 + h2 + h3 + f1 + f2r + '</thead><tbody>' + body + '</tbody>';
+    gridSticky(g); requestAnimationFrame(() => gridSticky(g));   // v34.91 : 머리 줄 높이 실측 → 고정 위치 맞춤 (드래그 때 움찔 방지)
     qcMarkGrid();   // v30.93 : 2차 검수된 주문번호 색 표시     // v28.18 : 합계 · 환산 줄을 위로 (스크롤해도 보임)
     $$('td.mk[data-c]', g).forEach(td => syncSpecialCell(td, td.dataset.c, doc.rows[+td.closest('tr').dataset.i].m[td.dataset.c]));
     $('#rowinfo').textContent = doc.rows.length + ' / ' + C.MAX_ROWS + '줄';
