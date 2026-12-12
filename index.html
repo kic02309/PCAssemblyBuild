@@ -2293,6 +2293,7 @@ html[data-theme=dark] .bfL .bfc-att>.bfr,html[data-theme=dark] .bfL .bfc-team .b
 
 /* v35.10 : 최종 다듬기 */
 .bft2{width:100%}.bft2-r{display:grid;grid-template-columns:62px 48px 12px 48px 12px 78px 1fr;align-items:center;justify-items:center;padding:6px 0;border-top:1px dotted var(--line)}.bft2-h{border-top:0;padding:0 0 2px;font-size:11.5px;font-weight:700;color:var(--muted)}.bft2-c{justify-self:end}.bft2-l{font-size:13px;justify-self:start;line-height:1.1}.bft2-k{display:block;font-size:10.5px;font-weight:600;color:var(--muted)}.bft2-n{font-size:21px;font-weight:800}.bft2-r>i{font-style:normal;color:var(--muted);font-size:12px}.bft2-p{font-size:23px;font-weight:800;color:#1e63c4}.bft2-p small{font-size:11px;color:var(--muted)}.bft2-m{justify-self:end;white-space:nowrap;padding:3px 9px!important;font-size:12px!important}.bft2-m .mi{color:#c2410c}.bft2-m.live .mi{color:inherit}
+.bfmt{width:100%;min-width:300px;border-collapse:collapse;font-size:13px}.bfmt th{font-size:11.5px;color:var(--muted);font-weight:700;padding:4px 8px;border-bottom:1px solid var(--line);text-align:center}.bfmt td{padding:4px 8px;text-align:center;border-bottom:1px dotted var(--line)}.bfmt td small{font-size:10.5px;color:var(--muted)}.bfmt .mu{color:var(--muted)}.bfmt-g td{text-align:left;font-weight:800;color:var(--gc);padding:9px 6px 3px;border-bottom:1px solid var(--gc)}.bfmt-g i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--gc);margin-right:6px}.bfmt-g small{font-weight:600;color:var(--muted)}
 .bfb-rate{display:flex;flex-direction:column;align-items:center;gap:2px}.bfL .bfc-team .bfv{font-size:34px;line-height:1.05}.bfL .bfc-team{padding-top:8px!important;padding-bottom:8px!important}.bfb-rate>.bfb{min-width:0}
 .bfgrid .bfc-team .bff{gap:5px;font-size:12px}.bfgrid .bfc-team .bfchip{padding:3px 8px}.bfgrid .bfc-team .bf-miss{padding:3px 9px;font-size:12px}
 .bfchip.sel{background:color-mix(in srgb,var(--blue,#1d6bf3) 12%,var(--panel));color:var(--blue,#1d6bf3)}
@@ -9503,7 +9504,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v35.18';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v35.19';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -12977,7 +12978,8 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     $$('[data-tb]').forEach(b => (b.onclick = () => { S.tbase = b.dataset.tb; try { localStorage.setItem('tbase', S.tbase); } catch (e) { } drawDaily(r, lv); }));
     if ($('#ddpend')) $('#ddpend').onclick = () => confirmModal(S._teamRows || [], D.GY, () => renderDash());
     if (staff) $$('.bfh [data-tm]').forEach(b => (b.onclick = () => { setTMode(b.dataset.tm); S.pc = {}; drawDaily(r, lv); }));
-    $$('[data-bfmiss]').forEach(bt => (bt.onclick = () => { const k = bt.dataset.bfmiss, M = TI && TI[k === 't' ? 'tm' : 'pm'] ? TI[k === 't' ? 'tm' : 'pm'].miss : []; S._bfMiss = M; modal(`<h3>목표 미달 ${M.length}명 <small class="muted">${esc(dLabel(r.date))} · ${k === 't' ? '팀' : '개인'} 목표 기준</small></h3><table class="list"><thead><tr><th>그룹</th><th>이름</th><th class="num">환산</th><th class="num">목표</th><th class="num">달성</th></tr></thead><tbody>${S._bfMiss.slice().sort((a, b) => a[2] / a[3] - b[2] / b[3]).map(([n, g, v, t]) => `<tr><td>${esc(g || '')}</td><td>${esc(n)}</td><td class="num">${f1d(v)}</td><td class="num">${f1d(t)}</td><td class="num">${pctR(v, t)}%</td></tr>`).join('')}</tbody></table><div class="acts"><button data-n>닫기</button></div>`, (bg, close) => { $('[data-n]', bg).onclick = close; }); }));
+    $$('[data-bfmiss]').forEach(bt => (bt.onclick = () => { const k = bt.dataset.bfmiss, M = TI && TI[k === 't' ? 'tm' : 'pm'] ? TI[k === 't' ? 'tm' : 'pm'].miss : []; S._bfMiss = M; modal(`<h3>목표 미달 ${M.length}명 <small class="muted">${esc(dLabel(r.date))} · ${k === 't' ? '팀' : '개인'} 목표 기준</small></h3><table class="bfmt"><thead><tr><th>이름</th><th>환산</th><th>목표</th><th>달성률</th></tr></thead><tbody>${(() => { const GO = C.GROUP_LIST || [], by = {}; S._bfMiss.forEach(x => { (by[x[1] || '기타'] = by[x[1] || '기타'] || []).push(x); });
+      return Object.keys(by).sort((a, b) => (GO.indexOf(a) < 0 ? 99 : GO.indexOf(a)) - (GO.indexOf(b) < 0 ? 99 : GO.indexOf(b))).map(g => `<tr class="bfmt-g" style="--gc:${gcol(g)}"><td colspan="4"><i></i>${esc(g)} <small>${by[g].length}명</small></td></tr>` + by[g].sort((a, b) => a[2] / a[3] - b[2] / b[3]).map(([n, , v, t]) => `<tr><td>${esc(n)}</td><td>${f1d(v)}</td><td class="mu">${f1d(t)}</td><td class="${ddBand(pctR(v, t))}"><b>${pctR(v, t)}</b><small>%</small></td></tr>`).join('')).join(''); })()}</tbody></table><div class="acts"><button data-n>닫기</button></div>`, (bg, close) => { $('[data-n]', bg).onclick = close; }); }));
     if (staff) return;
     if (ddCanRange() || (S._mcache && S._mcache['M|' + D.GY])) fillHits(D.GY, $('#main'));
     else $$('[data-hm]', $('#main')).forEach(el => { el.hidden = true; });
