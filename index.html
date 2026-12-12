@@ -2290,6 +2290,14 @@ html[data-theme=dark] .bfL .bfc-att>.bfr,html[data-theme=dark] .bfL .bfc-team .b
 .bfL>.card:last-child{flex:1}
 .bfh-sep{width:1px;height:22px;background:var(--line);margin:0 2px}
 .bfv.bf-live{color:#4f7fb8}html[data-theme=dark] .bfv.bf-live{color:#9cbff2}
+
+/* v35.10 : 최종 다듬기 */
+.bfh-c{background:transparent!important;border-color:var(--line)!important}.bfh-c>span{color:var(--sub)!important}.bfh-c>i{background:var(--line)!important}
+#main .ddcombo-v28 .ddcombo-value>span{background:transparent!important}
+#main .ddcombo-v28 .ddcombo-qty>span{filter:saturate(.45) brightness(1.18)}
+.bfR .ddq100{height:16px!important;font-size:10.5px}
+.bf-miss.live{background:#eef4fb;color:#3d6aa3}html[data-theme=dark] .bf-miss.live{background:#1d2a3c;color:#9cbff2}
+.bftail-in{margin:0!important;padding:8px 12px;font-size:12.5px}.bftail-in .ddcombo-shared-v7{border-top:0}
 /* v34.98 : 작은 글씨 선명하게 */
 .ddcombo-v28 small,.ddcombo-v28 .ddcombo-checks,.ddcombo-v28 .ddsplit-lg,.ddcombo-v28 .ddcombo-pure-note,.ddcombo-v28 .ddline-integrated,.ddquick-v7 .ddq100-lg,.dd-support-v7 .ddpn,.dd-support-v7 .ddac .t{font-size:12.5px!important}
 .ddcombo-v28 .ddcombo-checks,.ddcombo-v28 .ddsplit-lg,.ddquick-v7 .ddq100-lg,.dd-support-v7 .ddpn{color:var(--ink)!important}
@@ -9489,7 +9497,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v35.09';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v35.10';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -12770,7 +12778,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
       const L2 = D.sumBy.filter(([, n]) => n).map(([c, n]) => [QC[c] || '#64748b', C.QLAB[c], n, '대', 'qc-' + c]);
       const miss = D.tw.filter(p => pctR(p.v, p.target) < 100);
       const teamCard = TI ? `<div class="bf2">${big('팀 평균', f1d(TI.avg), '', '')}<i class="bfsep"></i>${big('팀 달성률', TI.rt == null ? '-' : TI.rt, TI.rt == null ? '' : '%', r.date === r.today ? 'bf-live' : (TI.rc || 'bf-rate'))}</div>
-          <div class="bff"><span class="bfchip">${TI.cnt}명 ${TI.lab}</span><span class="bfchip">목표 <b>${TI.g.team ? f1d(TI.g.team) : '-'}</b></span><span class="bfchip">${tMode() === 't' ? '팀' : '개인'} 목표 달성 <b>${D.hit}</b><small>/${D.tw.length}명</small></span>${miss.length ? `<button type="button" class="bf-miss" id="bf-miss">미달 ${miss.length}명 ▸</button>` : ''}</div>`
+          <div class="bff"><span class="bfchip">${TI.cnt}명 ${TI.lab}</span><span class="bfchip">목표 <b>${TI.g.team ? f1d(TI.g.team) : '-'}</b></span><span class="bfchip">${tMode() === 't' ? '팀' : '개인'} 목표 달성 <b>${D.hit}</b><small>/${D.tw.length}명</small></span>${miss.length ? `<button type="button" class="bf-miss${r.date === r.today ? ' live' : ''}" id="bf-miss" title="${r.date === r.today ? '하루가 끝나지 않아 진행 중 · 누르면 명단' : '누르면 명단'}">${r.date === r.today ? `달성 ${D.hit} · 진행 중 ${miss.length}명` : `미달 ${miss.length}명`} ▸</button>` : ''}</div>`
         : `<div class="bf2">${big('평균 환산', D.work.length ? f1d(D.sumV / D.work.length) : '-', '', '')}<i class="bfsep"></i>${big('목표 달성', D.hit, '/' + D.tw.length + '명', '')}</div>`;
       h += `<div class="ddkpis ddkpis-v7 bfk">
       <div class="card ddk bfc bfc-att"><div class="bfb-w">${big('출근', att, '명', '')}${!staff && !isRO() ? '<button id="ddasg" class="bf-btn">🧩 업무배정·휴무</button>' : ''}</div><div class="bfr">${attRight}</div>
@@ -12942,7 +12950,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
       if (k && cb && sm) { const g = document.createElement('div'); g.className = 'bfgrid'; const L = document.createElement('div'); L.className = 'bfL'; const R = document.createElement('div'); R.className = 'bfR';
         k.before(g); g.append(L, R); [...k.children].forEach(c => L.appendChild(c)); const sp = sm.querySelector('.dd-support-v7'), qk = sm.querySelector('.ddquick-v7');
         if (sp && !sp.classList.contains('bf-empty')) L.appendChild(sp); if (qk) R.appendChild(qk); R.appendChild(cb); k.remove(); sm.remove();
-        const tl = $$('.ddcombo-noresult, #ddchk', cb); if (tl.length) { const t = document.createElement('div'); t.className = 'card bftail'; t.id = 'bf-tail'; tl.forEach(e => t.appendChild(e)); g.after(t); } } }
+        const tl = $$('.ddcombo-noresult, #ddchk', cb); if (tl.length) { const t = document.createElement('div'); t.className = 'card bftail'; t.id = 'bf-tail'; tl.forEach(e => t.appendChild(e)); if (!L.querySelector('.dd-support-v7')) { t.classList.add('bftail-in'); L.appendChild(t); } else g.after(t); } } }   // v35.10 : 업무지원 없는 날은 왼쪽 빈 곳에 알림
     if (!staff) { $('#main').classList.toggle('ddfold', S.ddFold !== false); }
     $$('#main .ddcombo-v28 .ddconv').forEach(cv => { const gl = cv.querySelector('.ddconv-goal'); if (!gl) return; const gx = gl.getBoundingClientRect().left;   // v35.09 : 목표선과 겹치는 숫자는 비켜 표시
       cv.querySelectorAll('.ddconv-seg small').forEach(sm => { const b = sm.getBoundingClientRect(); if (!b.width) return; if (gx > b.left - 4 && gx < b.right + 4) { const right = (b.left + b.right) / 2 >= gx; sm.style.transform = `translateX(calc(-50% + ${right ? 1 : -1} * ${Math.round(b.width / 2 + 8)}px))`; } }); });
