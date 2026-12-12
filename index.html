@@ -2292,6 +2292,7 @@ html[data-theme=dark] .bfL .bfc-att>.bfr,html[data-theme=dark] .bfL .bfc-team .b
 .bfv.bf-live{color:#4f7fb8}html[data-theme=dark] .bfv.bf-live{color:#9cbff2}
 
 /* v35.10 : 최종 다듬기 */
+.bfb-rate{display:flex;flex-direction:column;align-items:center;gap:4px}.bfb-rate>.bfb{min-width:0}
 .bfgrid .bfc-team .bff{gap:5px;font-size:12px}.bfgrid .bfc-team .bfchip{padding:3px 8px}.bfgrid .bfc-team .bf-miss{padding:3px 9px;font-size:12px}
 .bfchip.sel{background:color-mix(in srgb,var(--blue,#1d6bf3) 12%,var(--panel));color:var(--blue,#1d6bf3)}
 .bfR>.ddcombo-v28{display:flex;flex-direction:column}.bfR>.ddcombo-v28>.ddcombo-list{flex:1;display:flex;flex-direction:column}
@@ -9501,7 +9502,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v35.13';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v35.14';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -12781,9 +12782,9 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
       const QC = { C: '#4f46e5', D: '#a16207', D2: '#0891b2', E: '#db2777', E2: '#9333ea' };   // v35.02 : 마감예측 구분 색과 같게
       const L2 = D.sumBy.filter(([, n]) => n).map(([c, n]) => [QC[c] || '#64748b', C.QLAB[c], n, '대', 'qc-' + c]);
       const miss = D.tw.filter(p => pctR(p.v, p.target) < 100);
-      const teamCard = TI ? `<div class="bf2">${big('팀 평균', f1d(TI.avg), '', '')}<i class="bfsep"></i>${big('팀 달성률', TI.rt == null ? '-' : TI.rt, TI.rt == null ? '' : '%', r.date === r.today ? 'bf-live' : (TI.rc || 'bf-rate'))}</div>
+      const teamCard = TI ? `<div class="bf2">${big('팀 평균', f1d(TI.avg), '', '')}<i class="bfsep"></i><div class="bfb bfb-rate">${big('팀 달성률', TI.rt == null ? '-' : TI.rt, TI.rt == null ? '' : '%', r.date === r.today ? 'bf-live' : (TI.rc || 'bf-rate'))}${miss.length ? `<button type="button" class="bf-miss${r.date === r.today ? ' live' : ''}" id="bf-miss" title="${r.date === r.today ? '하루가 끝나지 않아 진행 중 · 누르면 명단' : '누르면 명단'}">${r.date === r.today ? `달성 ${D.hit} · 진행 중 ${miss.length}명` : `미달 ${miss.length}명`} ▸</button>` : ''}</div></div>
           <div class="bff"><span class="bfchip" title="팀 평균 계산 인원">${TI.cnt}명 ${TI.lab}</span><span class="bfchip">목표 <b>${TI.g.team ? f1d(TI.g.team) : '-'}</b></span>${(() => { const PW = D.work.filter(p => p.ptarget > 0), ph = PW.filter(p => pctR(p.v, p.ptarget) >= 100).length, tt = TI.g.team || 0, th = tt > 0 ? D.work.filter(p => pctR(p.v, tt) >= 100).length : null;   // v35.12 : 개인 · 팀 목표 달성 둘 다
-          return `<span class="bfchip${tMode() === 'p' ? ' sel' : ''}" title="개인 목표 달성 인원">개인 달성 <b>${ph}</b><small>/${PW.length}명</small></span>${th != null ? `<span class="bfchip${tMode() === 't' ? ' sel' : ''}" title="팀 목표 달성 인원">팀 달성 <b>${th}</b><small>/${D.work.length}명</small></span>` : ''}`; })()}${miss.length ? `<button type="button" class="bf-miss${r.date === r.today ? ' live' : ''}" id="bf-miss" title="${r.date === r.today ? '하루가 끝나지 않아 진행 중 · 누르면 명단' : '누르면 명단'}">${r.date === r.today ? `달성 ${D.hit} · 진행 중 ${miss.length}명` : `미달 ${miss.length}명`} ▸</button>` : ''}</div>`
+          return `<span class="bfchip${tMode() === 'p' ? ' sel' : ''}" title="개인 목표 달성 인원">개인 달성 <b>${ph}</b><small>/${PW.length}명</small></span>${th != null ? `<span class="bfchip${tMode() === 't' ? ' sel' : ''}" title="팀 목표 달성 인원">팀 달성 <b>${th}</b><small>/${D.work.length}명</small></span>` : ''}`; })()}</div>`
         : `<div class="bf2">${big('평균 환산', D.work.length ? f1d(D.sumV / D.work.length) : '-', '', '')}<i class="bfsep"></i>${big('목표 달성', D.hit, '/' + D.tw.length + '명', '')}</div>`;
       h += `<div class="ddkpis ddkpis-v7 bfk">
       <div class="card ddk bfc bfc-att"><div class="bfb-w">${big('출근', att, '명', '')}${!staff && !isRO() ? '<button id="ddasg" class="bf-btn">🧩 업무배정·휴무</button>' : ''}</div><div class="bfr">${attRight}</div>
