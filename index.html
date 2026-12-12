@@ -9396,7 +9396,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v34.94';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v34.95';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -12562,6 +12562,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
 
   // ---- v34.20 : 일일현황 페이스 체크 (시범) — 환산 = 평가 공식 그대로 · 기준 = 지난달 같은 요일 평균 / 지난주 같은 요일 · ±5% = 비슷
   S.ddPace = S.ddPace || { on: false, base: 'g', C: {} };
+  if (S.ddPace.base === 'm' || S.ddPace.base === 'w') S.ddPace.base = 'g';   // v34.95 : 목표 기준 · 최근 2주 평소만 사용
   const pKey = d => d + '|' + (S.ddPace.base === 'w' || S.ddPace.base === 'r' ? S.ddPace.base : 'm');   // v34.86 : r = 최근 2주 평일(본인 평소)   // v34.25 : 목표 기준(g)은 지난달 자료로 시간대 흐름을 씀
   const PACE_TYPES = ['C', 'D', 'D2', 'E', 'E2', 'F', 'G'];
   const paceEv = (ev, ym) => (ev || []).map(([m, rows]) => { const mins = minsYm(ym), d = C.calcDay({ rows }, 0, mins);
@@ -12719,7 +12720,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     const paceOk = !staff && canFc() && !S.ddPace.deny, pOn = paceOk && ddPaceOn(), pc = pOn ? S.ddPace.C[pKey(r.date)] : null, pGroups = pc && pc.groups || [];
     if (pOn && (!pc || (r.date === r.today && !pc.busy && Date.now() - pc.at > 120000))) ddPaceLoad(r, () => drawDaily(r, lv));
     h += `<div class="card ddleg"><b>그룹별 인원</b>${paceOk ? `<span class="ddview-tg ddpace-tg"><button type="button" data-ddpace="off" aria-pressed="${!pOn}">실적</button><button type="button" data-ddpace="on" aria-pressed="${pOn}">페이스 체크</button></span>` : ''}
-      ${pOn ? `<span class="ddview-tg ddpace-tg"><button type="button" data-ddpbase="g" aria-pressed="${S.ddPace.base === 'g'}">목표 기준</button><button type="button" data-ddpbase="m" aria-pressed="${S.ddPace.base === 'm'}">지난달 같은 요일</button><button type="button" data-ddpbase="w" aria-pressed="${S.ddPace.base === 'w'}">지난주 같은 요일</button><button type="button" data-ddpbase="r" aria-pressed="${S.ddPace.base === 'r'}" title="최근 2주 평일 본인 평균 (예측 오차 가장 작음)">최근 2주 평소</button></span><span class="ddpace-note">${!pc || pc.busy ? '불러오는 중…' : (r.date === r.today ? `<b class="ddpace-at">${(() => { const n = new Date(); return String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0'); })()} 현재까지 누적 비교</b>` : '<b class="ddpace-at">하루 전체 비교</b>') + ' · 시범 운영 · 참고용 · 환산(입력 시작 시각 기준) · 기준 20분 단위 · ±10%·차이 1.0 이상만 빠름/느림' + (S.ddPace.base === 'g' ? ' · 목표 = ' + (tMode() === 't' ? '팀' : '개인') + ' 목표 × 지난달 같은 요일 시간대 흐름 (반차·기타시간 반영)' : ' · 기타시간 1시간 이상인 날은 기준 제외') + (r.date === r.today ? ' · 11시 전 집계 중' : '')}</span>` : ''}
+      ${pOn ? `<span class="ddview-tg ddpace-tg"><button type="button" data-ddpbase="g" aria-pressed="${S.ddPace.base === 'g'}">목표 기준</button><button type="button" data-ddpbase="m" hidden aria-pressed="${S.ddPace.base === 'm'}">지난달 같은 요일</button><button type="button" data-ddpbase="w" hidden aria-pressed="${S.ddPace.base === 'w'}">지난주 같은 요일</button><button type="button" data-ddpbase="r" aria-pressed="${S.ddPace.base === 'r'}" title="최근 2주 평일 본인 평균 (예측 오차 가장 작음)">최근 2주 평소</button></span><span class="ddpace-note">${!pc || pc.busy ? '불러오는 중…' : (r.date === r.today ? `<b class="ddpace-at">${(() => { const n = new Date(); return String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0'); })()} 현재까지 누적 비교</b>` : '<b class="ddpace-at">하루 전체 비교</b>') + ' · 시범 운영 · 참고용 · 환산(입력 시작 시각 기준) · 기준 20분 단위 · ±10%·차이 1.0 이상만 빠름/느림' + (S.ddPace.base === 'g' ? ' · 목표 = ' + (tMode() === 't' ? '팀' : '개인') + ' 목표 × 지난달 같은 요일 시간대 흐름 (반차·기타시간 반영)' : ' · 기타시간 1시간 이상인 날은 기준 제외') + (r.date === r.today ? ' · 11시 전 집계 중' : '')}</span>` : ''}
       <span style="flex:1"></span>${staff?'':'<span class="muted" style="font-size:12px">이름 = 사람 카드 · [일일] = 그날 입력 화면</span>'}</div>`;
     h += '<div class="ddgroups">' + D.G.map(x => {
       // 평균/목표는 기존 일일모델의 값 재사용. 개인 목표 미설정 또는 근무 실적 없음이면 달성률을 임의로 0% 처리하지 않음.
