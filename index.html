@@ -2201,6 +2201,8 @@ html[data-theme=dark] .ddgc-v5 .ddpr-v5 .ddpv{color:#1b293d;background:rgba(255,
 html[data-theme=dark] .ddgc-v5 .ddpr-v5 .ddcounts .s b{color:#f5b972}
 html[data-theme=dark] .ddgc-v5 .ddpr-v5 .ddcounts .m b{color:#c4a8f7}
 .ddgroups .ddgc-v5 .ddpr.ddpr-v5{padding:5px 9px!important;gap:3px 7px!important}.ddgroups .ddgc-v5 .ddpr-v5.ddpr-status{min-height:30px}.ddgroups .ddgc-v5 .ddpr-v5 .ddperf .ddtr{height:13px}.ddgroups .ddgc-v5 .ddpr-work .ddcounts>span:not(.hm){padding:2px 1px!important;gap:0!important}
+.ddpayline{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;padding:6px 9px;font-size:12px;border-top:1px dashed #d8cdf3;background:color-mix(in srgb,#8b5cf6 6%,var(--panel));color:#5b3fa8}.ddpayline b{font-weight:800}.ddpayline small{color:#8b7bb8;font-size:11px}.ddpayline span{border-bottom:1px dotted #a58fe0;font-weight:700}html[data-theme=dark] .ddpayline{color:#c4b5fd}
+.ddleg>b,.ddleg .ddview-tg button,.ddleg>.muted{white-space:nowrap}.ddleg .ddview-tg{flex-shrink:0}.ddpace-note{flex:1 1 160px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ddpace-note:hover{white-space:normal}
 .ddpace-tg{margin-left:6px}.ddpace-oth{font-size:10.5px;font-weight:700;color:var(--sub);background:var(--line2);border-radius:5px;padding:1px 5px;white-space:nowrap}.ddpace-note{font-size:11.5px;color:var(--sub);font-weight:700}.ddpace-at{color:var(--ink);background:var(--blue-soft);border-radius:6px;padding:2px 8px;margin-right:2px;font-size:12.5px}
 .ddpace-sum{display:flex;justify-content:center;gap:6px;margin-top:6px}.ddpace-sum span{font-size:12px;font-weight:700;padding:2px 10px;border-radius:999px;background:var(--line2);color:var(--sub)}.ddpace-sum b{font-weight:900}.ddpace-sum .up{color:#1d4ed8;background:#e8f0ff}.ddpace-sum .dn{color:#c2410c;background:#fff1e3}
 .ddgroups .ddgc-v5 .ddpr-pace{grid-template-columns:minmax(0,1fr) 86px!important}.ddpace-bars{grid-column:1;grid-row:2;display:grid;gap:2px}.ddpace-bars>div{display:grid;grid-template-columns:28px minmax(0,1fr) 92px;align-items:center;gap:5px}.ddpace-bars small{font-size:10.5px;color:var(--sub);font-weight:700;text-align:center}.ddpace-bars span{height:8px;background:var(--line2);border-radius:6px;overflow:hidden;display:block;position:relative}.ddpace-bars u{position:absolute;top:-1px;bottom:-1px;width:0;border-left:2px dashed #1e293b;margin-left:-1px}html[data-theme=dark] .ddpace-bars u{border-left-color:#e2e8f0}.ddpace-bars i{display:block;height:100%;border-radius:6px;background:#94a3b8}.ddpace-bars i.td{background:#64748b}.ddpace-bars i.td.up{background:#3b82f6}.ddpace-bars i.td.dn{background:#f59e0b}.ddpace-bars i.bs{background:#cbd5e1}.ddpace-bars b{font-size:11.5px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}.ddpace-bars em{font-style:normal;font-weight:600;color:var(--sub);font-size:10.5px;margin-left:2px}
@@ -9394,7 +9396,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v34.92';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v34.93';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -12238,7 +12240,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
   }
   function ddModel(r, liveView = false) {
     const N = s => normName(s || ''), off = {}, half = {}, why = {};
-    const saturdayDuty = Array.isArray(r.satDuty) ? new Set(r.satDuty.map(N)) : null;
+    const saturdayDuty = Array.isArray(r.satDuty) ? new Set(r.satDuty.map(N)) : null, saturdayPay = Array.isArray(r.satPay) ? new Set(r.satPay.map(N)) : new Set();   // v34.93 : 수당근무 명단
     (r.leaves || []).forEach(l => { const n = N(l.name); if (l.half) half[n] = l.half; else { off[n] = l.train ? '훈련' : lvKind(l.reason) || '연차'; why[n] = l.reason || ''; } });
     (r.alts || []).forEach(n => { if (!off[N(n)]) off[N(n)] = '대체'; });
     (r.offs || []).forEach(o => (off[N(o.name)] = o.kind));                                  // 병가 · 경조 (대시보드 입력)가 먼저
@@ -12267,7 +12269,9 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
       }
       o.kind = o.off ? 'off' : o.task && !o.supportWithoutAverage && o.adj?.kind !== 'support' ? 'sup' : s && o.v > 0 ? 'work' : o.supportWithoutAverage ? 'sup' : ['매니저', '팀장'].includes(p.title) ? 'mgr' : s ? 'zero' : 'none';
       if (liveView && r._prod && !(o.adj?.kind === 'support' && o.adj.base != null)) ddProdPerson(o, s, r._prod, M);
-      if (saturdayDuty && !saturdayDuty.has(N(p.name)) && !o.off) {
+      if (saturdayDuty && !saturdayDuty.has(N(p.name)) && !o.off && saturdayPay.has(N(p.name))) {   // v34.93 : 수당근무 등록 · 입력 없음 → 휴무 아님, 따로 표시
+        if (o.kind !== 'work' || !(o.v > 0)) { o.kind = 'pay'; o.pay = 1; }
+      } else if (saturdayDuty && !saturdayDuty.has(N(p.name)) && !o.off) {
         o.off = '토요 미배정';
         // Keep actual production visible even when the employee is outside the duty roster.
         if (o.kind !== 'work' || !(o.v > 0)) o.kind = 'off';
@@ -12290,7 +12294,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
         q: Math.round(w.reduce((a, p) => a + p.q, 0) * 10) / 10, mq: w.reduce((a, p) => a + (p.mq || 0), 0), ship: w.reduce((a, p) => a + (p.ship || 0), 0), ban: w.reduce((a, p) => a + (p.ban || 0), 0), os: w.reduce((a, p) => a + (p.os || 0), 0), st: w.reduce((a, p) => a + (p.st || 0), 0),
         osc: w.length && w.every(p => typeof p.osC === 'number') ? w.reduce((a, p) => a + p.osC, 0) / w.length : null, stc: w.length && w.every(p => typeof p.stC === 'number') ? w.reduce((a, p) => a + p.stC, 0) / w.length : null };
     });
-    return { r, P, body, work, tw, G, total: P.length, off: P.filter(p => p.off), sup: P.filter(p => p.kind === 'sup'), none: body.filter(p => p.kind === 'none'),
+    return { r, P, body, work, tw, G, total: P.length, off: P.filter(p => p.off), payN: P.filter(p => p.kind === 'pay').length, sup: P.filter(p => p.kind === 'sup'), none: body.filter(p => p.kind === 'none'),
       mgr: P.filter(p => p.kind === 'mgr'), zero: body.filter(p => p.kind === 'zero'),
       sumV: work.reduce((a, p) => a + p.v, 0), sumO: work.reduce((a, p) => a + p.oth, 0), sumQ: Math.round(work.reduce((a, p) => a + p.q, 0)), sumMQ: work.reduce((a, p) => a + (p.mq || 0), 0), sumShip: work.reduce((a, p) => a + (p.ship || 0), 0), sumBan: work.reduce((a, p) => a + (p.ban || 0), 0), sumOS: work.reduce((a, p) => a + (p.os || 0), 0), sumST: work.reduce((a, p) => a + (p.st || 0), 0),
       sumBy: C.ASM.map(c => [c, work.reduce((a, p) => a + (p.qp ? (p.qp.by.find(x => x[0] === c) || [0, 0])[1] : 0), 0)]),
@@ -12640,7 +12644,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
         ${staff ? '' : `<button id="ddn" title="다음 날" ${dl >= r.today ? 'disabled' : ''}>▶</button><input type="date" id="ddd" value="${dl}" max="${r.today}">`}
         ${isPrev ? '<span class="chip open">전 근무일</span>' : staff ? '' : '<button id="ddprev" class="sm">전 근무일로</button>'}${r.satDuty?.length ? '<span class="chip open">토요근무</span>' : r.workday ? '' : '<span class="chip closed">휴일</span>'}<span class="chip asmc hide" id="ddasmc"></span></div>`,
       staff ? '' : `${isRO() ? '' : '<button id="ddasg">🧩 업무배정 · 휴무 입력</button>'}${isAdm() && !isRO() ? '<button id="ddasm">🌙 조립 야근</button>' : ''}<button class="primary" id="ddxl">⬇ 일일 업무데이터 엑셀</button>`);
-    const att = D.total - D.off.length;
+    const att = D.total - D.off.length - (D.payN || 0);   // v34.93 : 수당(입력 없음)은 따로
     const kinds = ['연차', '병가', '경조', '출산', '대체', '육아', '훈련'];
     const tasks = r.tasks || [];
     const sh = s => s.replace(/\s*&\s*/g, '·').replace(/\s*\/\s*/g, '·');
@@ -12650,7 +12654,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     // V7: 체크사항은 그룹별 평균환산 카드 안으로 통합. 상단에 별도 카드를 만들지 않음.
     h += `<div class="ddkpis ddkpis-v7">
       <div class="card ddk ddk-att-v7"><div class="l">출근 / 휴무 <small>(총 ${D.total}명${Array.isArray(r.satDuty)?' · 토요근무 명단 기준':''})</small></div>
-        <div class="v">${att}<small> / 휴무 ${D.off.length}명</small><em class="dd-att-rate">${D.total ? Math.round(att / D.total * 100) : 0}%</em></div>
+        <div class="v">${att}${D.payN ? `<small style="color:#6d4fc4"> · 수당 ${D.payN}</small>` : ''}<small> / 휴무 ${D.off.length}명</small><em class="dd-att-rate">${D.total ? Math.round(att / D.total * 100) : 0}%</em></div>
         <div class="ddstack dd-att-stack">${att > 0 ? `<i style="flex:${att};background:#1f5fbf"></i>` : ''}${D.off.length ? `<i style="flex:${D.off.length};background:#d9344a"></i>` : ''}</div>
         <div class="dd-att-legend"><span class="dd-att-in">출근 ${att}</span>${D.off.length ? `<button type="button" id="dd-off-toggle" class="dd-off-toggle" aria-expanded="false" aria-controls="dd-off-panel">휴무 ${D.off.length} ▾</button>` : '<span class="dd-att-off">휴무 0</span>'}<span class="dd-att-none">업무 미입력 ${D.none.length}</span><span>입력 완료·실적 0 ${D.zero.length}명</span></div>
         ${D.off.length ? `<div class="dd-off-pop" id="dd-off-panel" hidden><div class="dd-off-pop-title"><b>휴무자 명단 (${D.off.length}명)</b><button type="button" id="dd-off-close" aria-label="휴무자 명단 닫기">✕</button></div><div class="dd-off-list">${D.off.map(p => `<div><span>${esc(p.disp || p.name)}</span><small>${esc(p.off || '휴무')}</small></div>`).join('')}</div></div>` : ''}
@@ -12727,7 +12731,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
         <div class="ddvol"><span class="ddvol-asm">조립 <b>${x.q}</b></span><span class="ddvol-ship">출고 <b>${x.ship || 0}</b></span><span class="ddvol-mfg${staff ? '' : ' glink'}" ${staff ? '' : `data-gmf="${esc(x.g)}" title="제조 내역"`}>제조 <b>${x.mq || 0}</b></span></div>
         ${x.os || x.st ? `<div class="ddvol2"><span>OS <b>${x.os || 0}</b></span><span>안정화 <b>${x.st || 0}</b></span></div>` : ''}
         ${x.sup || (x.g === '라인' && r.line) ? `<div class="ddextra">${x.sup ? '지원 ' + x.sup + '명' : ''}${x.sup && x.g === '라인' && r.line ? ' · ' : ''}${x.g === '라인' && r.line ? '총량 배분' : ''}</div>` : ''}${psum}</div>
-      ${x.L.filter(p => p.kind !== 'off').map(p => {
+      ${x.L.filter(p => p.kind !== 'off' && p.kind !== 'pay').map(p => {
         const nm = `<div class="n ${staff ? '' : 'click'}" data-nt="${esc(p.name)}">${canNote(p) ? (p.uid ? `<button class="d1" data-d1="${esc(p.name)}" title="${esc(p.disp)} ${esc(dLabel(r.date))} 입력 화면">일일</button>` : '<span class="d1 d0" title="아직 가입 안 함">일일</span>') : ''}${esc(p.disp)}${p.title === '파트장' ? '<i>장</i>' : ''}${p.half ? '<i class="hf">반차</i>' : ''}${canNote(p) && p.uid ? `<button class="oth1" data-oth="1" title="기타시간 · 주문 메모 보기 · 고치기">⏱</button>` : ''}</div>`;
         if (p.kind === 'sup' || (!p.off && (p.supportWithoutAverage || p.adj?.kind === 'support'))) {
           return `<div class="ddpr ddpr-v5 ddpr-status"><div class="ddrowhead">${nm}</div><span class="ddst up">지원</span></div>`;
@@ -12751,7 +12755,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
         }
         const [t, c] = p.kind === 'off' ? [p.off, DD_OFFCLS[p.off] || 'lv'] : p.kind === 'mgr' ? [p.title, 'ch'] : p.kind === 'zero' ? ['실적 없음', 'ch'] : ['미입력', 'no'];
         return `<div class="ddpr ddpr-v5 ddpr-status"><div class="ddrowhead">${nm}${hmSpan(p)}</div><span class="ddst ${c}">${esc(t)}</span></div>`;
-      }).join('')}${(() => { const O = x.L.filter(p => p.kind === 'off'); return O.length ? `<div class="ddoffline"><b>휴무 ${O.length}</b>${O.map(p => `<span class="${staff ? '' : 'click'}" data-nt="${esc(p.name)}">${esc(p.disp)}<small>${esc(p.off || '휴무')}</small></span>`).join('')}</div>` : ''; })()}</div>`;   // v34.19 : 휴무자는 맨 아래 한 줄
+      }).join('')}${(() => { const Y = x.L.filter(p => p.kind === 'pay'); return Y.length ? `<div class="ddpayline"><b>수당근무 ${Y.length}</b><small>(입력 없음)</small>${Y.map(p => `<span class="${staff ? '' : 'click'}" data-nt="${esc(p.name)}">${esc(p.disp)}</span>`).join('')}</div>` : ''; })()}${(() => { const O = x.L.filter(p => p.kind === 'off' && !(Array.isArray(r.satDuty) && p.off === '토요 미배정')); return O.length ? `<div class="ddoffline"><b>휴무 ${O.length}</b>${O.map(p => `<span class="${staff ? '' : 'click'}" data-nt="${esc(p.name)}">${esc(p.disp)}<small>${esc(p.off || '휴무')}</small></span>`).join('')}</div>` : ''; })()}</div>`;   // v34.19 : 휴무자는 맨 아래 한 줄
     }).join('') + '</div>';
     if (!staff) h += ddFeedbackSection(r, D);
     $('#main').innerHTML = head + '<div class="pgb">' + h + '</div>';
