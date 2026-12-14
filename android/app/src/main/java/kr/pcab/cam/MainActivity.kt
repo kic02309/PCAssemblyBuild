@@ -571,6 +571,17 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface fun versionCode(): Int = try { @Suppress("DEPRECATION") packageManager.getPackageInfo(packageName, 0).versionCode } catch (_: Exception) { 0 }
         /** 확대 0~1 (0 = 기본) */
         @JavascriptInterface fun zoom(r: Double) { runOnUiThread { try { camera?.cameraControl?.setLinearZoom(r.toFloat().coerceIn(0f, 1f)) } catch (_: Exception) {} } }
+        /** 배율 범위 (예: {"min":0.6,"max":10,"r":1}) — 0.6 = 초광각 (기기가 지원할 때만) */
+        @JavascriptInterface fun zoomInfo(): String = try {
+            val z = camera?.cameraInfo?.zoomState?.value
+            if (z == null) "{}" else JSONObject().put("min", z.minZoomRatio.toDouble()).put("max", z.maxZoomRatio.toDouble()).put("r", z.zoomRatio.toDouble()).toString()
+        } catch (_: Exception) { "{}" }
+        /** 배율 직접 지정 (0.6 · 1 · 2 · 3 …) — 범위 밖이면 가장 가까운 값 */
+        @JavascriptInterface fun zoomTo(r: Double) { runOnUiThread { try {
+            val c = camera ?: return@runOnUiThread; val z = c.cameraInfo.zoomState.value
+            val v = if (z == null) r.toFloat() else r.toFloat().coerceIn(z.minZoomRatio, z.maxZoomRatio)
+            c.cameraControl.setZoomRatio(v)
+        } catch (_: Exception) {} } }
         /** 밝기 보정 (EV, 예: -0.7 = 조금 어둡게 → 모니터 글자 번짐 줄임) */
         @JavascriptInterface fun exposure(ev: Double) { runOnUiThread { try {
             val c = camera ?: return@runOnUiThread; val st = c.cameraInfo.exposureState
