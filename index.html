@@ -6699,6 +6699,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
   const SPC = { '1그룹': '#2563eb', '2그룹': '#059669', '3그룹': '#7c3aed', '4그룹': '#db2777', '라인': '#0891b2', '제조': '#a16207', '안정화': '#4d7c0f', '지원': '#64748b', '출력': '#c2410c', '영상': '#475569' };
   const SPH = { 12: ['#e0f2fe', '#0369a1'], 13: ['#ccfbf1', '#0f766e'], 14: ['#dcfce7', '#15803d'], 15: ['#fef3c7', '#b45309'], 16: ['#ffedd5', '#c2410c'], 17: ['#ffe4e6', '#be123c'], 18: ['#ede9fe', '#6d28d9'] };   // v34.83 : 마감 시간별 색
   const sphS = h => SPH[h] ? `background:${SPH[h][0]} !important;color:${SPH[h][1]} !important;border-color:${SPH[h][0]}` : '';
+  const spOffLab = k => !k ? k : ['일반', '휴가', '연차휴가'].includes(k) ? '연차' : k;   // v35.36 : 구분 '일반' = 연차 (일일 현황과 같은 이름)
   function spSat(off) { let d = L.spD; if (!d) { d = A.S.today; while (LC.dow(d) !== 6) d = LC.addDays(d, 1); } return off ? LC.addDays(d, off * 7) : d; }
   async function drawSatPay() {
     if (L.spStat) return spStats();
@@ -6762,7 +6763,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     const groups = SPG.filter(g => G[g]).concat(Object.keys(G).filter(g => !SPG.includes(g)));
     const canG = g => !r.conf && (me.adm || (me.mg || []).includes(g));
     const val = n => E[n] || r.plan[n] || [null, ''];
-    const offOf = (n, st) => duty.has(n) ? null : r.off[n] || (/육아|병가/.test(st) ? st : null);
+    const offOf = (n, st) => duty.has(n) ? null : spOffLab(r.off[n]) || (/육아|병가/.test(st) ? st : null);
     let tot = { duty: 0, pay: 0, h: {} }; const GS = {};
     const blk = g => {
       const rows = G[g], mg = (rows.find(x => x.t === '매니저') || {}).n || '', ed = canG(g); let k = 0, dk = 0, ok = 0;
@@ -6824,7 +6825,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     const groups = SPG.filter(g => G[g]).concat(Object.keys(G).filter(g => !SPG.includes(g)));
     const canG = g => !r.conf && (me.adm || (me.mg || []).includes(g));
     const val = n => E[n] || r.plan[n] || [null, ''];
-    const offOf = (n, st) => r.off[n] || (/육아|병가|휴직/.test(st || '') ? st : null);
+    const offOf = (n, st) => spOffLab(r.off[n]) || (/육아|병가|휴직/.test(st || '') ? st : null);
     const tot = { ot: 0, sn: 0, att: 0, q: 0, h: {} }, GS = {};
     const blk = g => {
       const rows = G[g], mg = (rows.find(x => x.t === '매니저') || {}).n || '', ed = canG(g); let k = 0, sn = 0, ok = 0;
@@ -9599,7 +9600,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v35.35';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v35.36';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
