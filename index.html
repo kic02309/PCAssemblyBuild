@@ -2301,6 +2301,7 @@ html[data-theme=dark] #main .ddcombo-rate.ddr-b1{color:#a5b8f0}html[data-theme=d
 .ddquick-v7>.ddn-g .ddn-c{display:block;padding:6px 4px!important}.ddquick-v7>.ddn-g .ddn-c b{font-size:18px!important;line-height:1.3!important}.ddquick-v7>.ddn-g .ddn-c em{font-size:11px!important}
 #main .ddcombo-v28 .ddcombo-name{align-self:center!important}#main .ddcombo-v28 .ddcombo-row.ddline-1>.ddcombo-name{grid-row:1/3!important}
 #main .ddcombo-v28 .ddsplit-lg .ddline-integrated{display:inline-flex!important;gap:4px 12px;margin:0 0 0 14px!important;padding:0!important;border:0!important;background:none!important;white-space:nowrap;vertical-align:middle;grid-column:auto!important}
+#main .ddcombo-v28 .ddsplit-lg .ddline-integrated b{color:var(--ink)!important}
 .ddn-tb td.g b{display:inline-block;min-width:58px}.ddn-tb td.g small{margin-left:2px!important}
 .bfmt{width:100%;min-width:300px;border-collapse:collapse;font-size:13px}.bfmt th{font-size:11.5px;color:var(--muted);font-weight:700;padding:4px 8px;border-bottom:1px solid var(--line);text-align:center}.bfmt td{padding:4px 8px;text-align:center;border-bottom:1px dotted var(--line)}.bfmt td small{font-size:10.5px;color:var(--muted)}.bfmt .mu{color:var(--muted)}.bfmt-g td{text-align:left;font-weight:800;color:var(--gc);padding:9px 6px 3px;border-bottom:1px solid var(--gc)}.bfmt-g i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--gc);margin-right:6px}.bfmt-g small{font-weight:600;color:var(--muted)}
 .bfb-rate{display:flex;flex-direction:column;align-items:center;gap:2px}.bfL .bfc-team .bfv{font-size:34px;line-height:1.05}.bfL .bfc-team{padding-top:8px!important;padding-bottom:8px!important}.bfb-rate>.bfb{min-width:0}
@@ -9513,7 +9514,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v35.23';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v35.24';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -9697,7 +9698,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
   // v28.99: retain any previously saved custom target in each selector.
   const targetChoices = value => [...new Set(C.TARGETS.concat(+value > 0 ? [+value] : []))].sort((a, b) => a - b);
   const canMonthlyExport = () => isAdm0() && !isRO() && !S.pv;
-  const tMode = () => { if (!S.tmode) { try { S.tmode = localStorage.getItem('tmode') === 't' ? 't' : 'p'; } catch (e) { S.tmode = 'p'; } } return S.tmode; };
+  const tMode = () => { if (S.view === 'dash') return 'p';   /* v35.24 : 일일 현황은 개인 목표 고정 (저장값은 그대로) */ if (!S.tmode) { try { S.tmode = localStorage.getItem('tmode') === 't' ? 't' : 'p'; } catch (e) { S.tmode = 'p'; } } return S.tmode; };
   const setTMode = m => { S.tmode = m === 't' ? 't' : 'p'; try { localStorage.setItem('tmode', S.tmode); } catch (e) { } };
   const effT = (pt, ym) => tMode() === 't' ? (goalOf(ym).team || 0) : (+pt || 0);          // 지금 기준의 목표
   const pctR = (v, t) => Math.round(v / t * 1000) / 10;                                    // 소수 첫째 자리 (89.9 = 주의)
@@ -12745,7 +12746,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     const cell = (lab, v, sub, col) => `<div class="ddn-c${col ? '' : ' tot'}"${col ? ` style="--c:${col}"` : ''}><small>${lab}</small><b>${v}</b>${sub ? `<em>${sub}</em>` : ''}</div>`;   // v34.16 : 칸마다 자기 색 바탕 + 같은 계열 진한 숫자
     const q = [['조립', D.sumQ + '대', '#4f7fd0'], ['반조', D.sumBan + '대', '#64748b'], ['출고', D.sumShip + '대', '#c27a45'], ['제조', D.sumMQ + '대', '#8b6fd0'], ['OS 설치', (D.sumOS || 0) + '건', '#169e8f'], ['안정화', (D.sumST || 0) + '건', '#6ea83a']];
     return (segs.length ? `<div class="ddn-l">환산 구성</div><div class="ddn-g">${segs.map(g => cell(g[0], f2(g[1]), pc(g[1]), g[2])).join('')}${cell('합계 환산', f2(tot), '', '')}</div>` : '')
-      + '';   // v35.22 : 처리 수량은 조립 실적 카드에만 (중복 삭제)
+      + (segs.length ? '' : `<div class="ddn-l">처리 수량</div><div class="ddn-g">${q.map(x => cell(x[0], x[1], '', x[2])).join('')}</div>`);   // v35.22 : 처리 수량은 조립 실적 카드에만 · v35.24 : 환산 구성이 없는 화면(사원)은 처리 수량 표시
   }
   function ddGroupNum(groups, D, r) {
     const td = (v, c) => `<td class="${c || ''}">${v || v === 0 && c === 'k' ? v : (v ? v : '<i>–</i>')}</td>`;
@@ -12767,7 +12768,6 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
   }
   function drawDaily(r, lv) {
     S._ddRedraw = () => { if (document.body.contains($('#main')) && $('#main').querySelector('.pcb')) drawDaily(r, lv); };   // v34.90 : 20분마다 다시 그리기
-    if (!r.staff && tMode() !== 'p') setTMode('p');   // v35.16 : 일일 현황 아래 화면은 개인 목표 기준 고정
     const staff = !!r.staff, D = ddModel(r, true), me = S.me, mine = r.myGroups || [];
     const prodOk = !!(r._prod && r._prod.status === '확정'), prodWait = r._prod && !prodOk && r._prod.qty > 0 ? r._prod : null;   // v33.70 : 라인생산 제조 수량은 [최종 확정] 뒤에만 합계에 넣음
     if (prodOk) { D.sumMQ += r._prod.qty; const line = D.G.find(x => x.g === '라인'); if (line) line.mq = (line.mq || 0) + r._prod.qty; }   // v29.35 : 라인 생산 수량 = 제조
@@ -12800,7 +12800,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
       const L2 = D.sumBy.filter(([, n]) => n).map(([c, n]) => [QC[c] || '#64748b', C.QLAB[c], n, '대', 'qc-' + c]);
       const miss = D.tw.filter(p => pctR(p.v, p.target) < 100);
       const live = r.date === r.today;   // v35.16 : 팀 목표 · 개인 목표 두 줄 (같은 인원)
-      const trow = (k, lab, o) => `<div class="bft2-r"><b class="bft2-l">${lab}${o.all.length !== TI.cnt ? `<small class="bft2-k" title="개인 목표가 있는 사람만 (매니저는 개인 목표 없음)">${o.all.length}명</small>` : ''}</b><span class="bft2-n">${o.tg ? f1d(o.tg) : '-'}</span><i>→</i><span class="bft2-n">${o.avg == null ? '-' : f1d(o.avg)}</span><i>=</i><span class="bft2-p${live ? ' bf-live' : ''}">${o.rt == null ? '-' : o.rt}<small>%</small></span>${o.all.length ? `<button type="button" class="bf-miss bft2-m${live ? ' live' : ''}" data-bfmiss="${k}" title="누르면 미달 명단">달성 <b>${o.all.length - o.miss.length}</b> · <b class="mi">${live ? '진행 중' : '미달'} ${o.miss.length}</b> ▸</button>` : '<span></span>'}</div>`;
+      const trow = (k, lab, o) => `<div class="bft2-r"><b class="bft2-l">${lab}${o.all.length !== TI.cnt ? `<small class="bft2-k" title="개인 목표가 있는 사람만 (매니저는 개인 목표 없음)">${o.all.length}명</small>` : ''}</b><span class="bft2-n">${o.tg ? f1d(o.tg) : '-'}</span><i>→</i><span class="bft2-n">${o.avg == null ? '-' : f1d(o.avg)}</span><i>=</i><span class="bft2-p${live ? ' bf-live' : ''}">${o.rt == null ? '-' : o.rt + '<small>%</small>'}</span>${o.all.length ? `<button type="button" class="bf-miss bft2-m${live ? ' live' : ''}" data-bfmiss="${k}" title="누르면 미달 명단">달성 <b>${o.all.length - o.miss.length}</b> · <b class="mi">${live ? '진행 중' : '미달'} ${o.miss.length}</b> ▸</button>` : '<span></span>'}</div>`;
       const teamCard = TI ? `<div class="bft2"><div class="bft2-r bft2-h"><span></span><span>목표</span><span></span><span>1인 평균</span><span></span><span>달성률</span><span class="bft2-c" title="인원 버튼 기준 · 두 줄 같은 인원">평가 ${TI.cnt}명</span></div>${trow('t', '팀 목표', TI.tm)}${trow('p', '개인 목표', TI.pm)}</div>`
         : `<div class="bf2">${big('평균 환산', D.work.length ? f1d(D.sumV / D.work.length) : '-', '', '')}<i class="bfsep"></i>${big('목표 달성', D.hit, '/' + D.tw.length + '명', '')}</div>`;
       h += `<div class="ddkpis ddkpis-v7 bfk">
@@ -20934,7 +20934,8 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     const off = {}; (P.off || []).forEach(([n, k]) => { const x = normName(n); if (!off[x] || k !== '반차') off[x] = k; });
     const U = {}; (P.users || []).forEach(u => (U[normName(u.name)] = u));
     const names = [...new Set((P.roster || []).filter(r => !['퇴사', '육아', '병가'].includes(r.status)).map(r => normName(r.name)).concat((P.users || []).filter(u => u.group === '라인').map(u => normName(u.name))))];
-    return names.map(n => { const u = U[n], o = off[n]; return { name: u ? u.name : n, userId: u ? u.id : '', group: '라인', st: o || '출근', inc: !o || o === '반차', half: o === '반차', base: o === '반차' ? 240 : 480, ot: 0, line: true }; })
+    const SW = Array.isArray(P.satWork) ? new Set(P.satWork.map(normName)) : null;   // v35.24 : 토요일은 토요근무 배정 + 수당근무 명단만 출근
+    return names.map(n => { const u = U[n], o = off[n] || (SW && !SW.has(n) ? '토요 미출근' : ''); return { name: u ? u.name : n, userId: u ? u.id : '', group: '라인', st: o || '출근', inc: !o || o === '반차', half: o === '반차', base: o === '반차' ? 240 : 480, ot: 0, line: true }; })
       .sort((a, b) => (b.inc - a.inc) || a.name.localeCompare(b.name));
   }
   let prTimer = null;
