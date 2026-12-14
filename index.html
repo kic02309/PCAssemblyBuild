@@ -6657,11 +6657,11 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
   }
   function tabsFor() {
     const d = D();
-    if (!d.all) return [['satpay', '수당근무 조사'], ['cal', '우리 파트 달력'], ['sum', '내 합계']];   // v34.72 : 사원 = 수당근무 조사 보기 전용
+    if (!d.all) return [['ot', '야근조사'], ['satpay', '수당근무 조사'], ['cal', '우리 파트 달력'], ['sum', '내 합계']];   // v34.72 : 사원 = 수당근무 조사 보기 전용
     const t = [];
     if (ownedGroups().length || d.canEdit) t.push(['part', '파트 신청 확인', L.counts.partWait + (d.canEdit ? L.counts.confirmWait : 0)]);   // v28.26 : 관리자 확정도 여기서
     t.push(['cal', '달력', d.canEdit ? L.counts.swaps : 0]);                           // v28.26 : 토요 바꾸기 요청 · 월 마감 = 달력 위 if (myStaff() && !d.canEdit && !(A.S.me && A.S.me.ro)) t.push(['mine', '내 연차']);   // v28.10 : 보기 전용(팀장)은 신청 안 함          // v28 : 매니저 · 보기 전용 관리자 본인 연차
-    t.push(['sat', '토요근무'], ['sum', '개인별 합계']); t.unshift(['satpay', '수당근무 조사']);   // v34.58 : 맨 앞 · 별도 음영   // v34.56 : 토요 수당근무 조사                     // v28.32 : 사유 기록부 = 달력 밑으로
+    t.push(['sat', '토요근무'], ['sum', '개인별 합계']); t.unshift(['ot', '야근조사'], ['satpay', '수당근무 조사']);   // v34.58 : 맨 앞 · 별도 음영   // v34.56 : 토요 수당근무 조사                     // v28.32 : 사유 기록부 = 달력 밑으로
     if (d.full || ownedGroups().length) t.push(['actual', '실근무현황 업데이트']);
     if (d.canEdit) t.push(['set', '인원 · 설정']);
     return t;
@@ -6675,23 +6675,23 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
         <button id="lvp" aria-label="이전 달">◀</button><b class="lvym">${ymLab(L.ym)}</b><button id="lvn" aria-label="다음 달">▶</button><button id="lvt">이번 달</button>
         ${closed ? '<span class="chip closed">🔒 마감</span>' : ''}
         <span style="flex:1"></span>
-        ${L.tab === 'satpay' || L.tab === 'sat' ? '<span id="spright" class="sprt"></span>' : `${d.canEdit ? '<button id="lvimp" title="연차 엑셀(xlsm)로 전체를 바꿉니다">원본 엑셀 가져오기</button>' : ''}
+        ${L.tab === 'satpay' || L.tab === 'sat' || L.tab === 'ot' ? '<span id="spright" class="sprt"></span>' : `${d.canEdit ? '<button id="lvimp" title="연차 엑셀(xlsm)로 전체를 바꿉니다">원본 엑셀 가져오기</button>' : ''}
         ${!own ? `<button id="lvxl">⬇ 엑셀 (${String(L.year).slice(2)}년 전체)</button>` : ''}
         ${d.canEdit ? '<button class="primary" id="lvadd">+ 연차 등록</button>' : ''}`}
         ${myStaff() && (own || !d.canEdit) && !(A.S.me && A.S.me.ro) ? '<button class="primary big" id="lvreq">+ 연차 신청</button>' : ''}
       </div>
-      <nav class="lvtabs">${tabs.map(([k, t, n]) => `<button data-lt="${k}" class="${L.tab === k ? 'on' : ''}${k === 'satpay' ? ' lvsp' : ''}">${t}${n ? ' <b>' + n + '</b>' : ''}</button>`).join('')}</nav>
+      <nav class="lvtabs">${tabs.map(([k, t, n]) => `<button data-lt="${k}" class="${L.tab === k ? 'on' : ''}${k === 'satpay' || k === 'ot' ? ' lvsp' : ''}">${t}${n ? ' <b>' + n + '</b>' : ''}</button>`).join('')}</nav>
       <div id="lvbody" class="${side ? 'pgb' : ''}"></div>`;
     { const cz = document.querySelector('.czn'), nv = main.querySelector('.lvtabs'); if (cz && nv) { nv.classList.add('top'); cz.replaceChildren(nv); } }   // v28.19 : 탭 = 위 막대 세부 메뉴
     const go = k => { const ny = +nextYm(L.ym, k).slice(0, 4); L.ym = nextYm(L.ym, k); if (ny !== L.year) render(main); else draw(); };
     A.$('#lvp').onclick = () => go(-1); A.$('#lvn').onclick = () => go(1);
     A.$('#lvt').onclick = () => { L.ym = A.S.today.slice(0, 7); render(main); };
-    A.$$('[data-lt]').forEach(b => (b.onclick = () => { const was = L.tab; L.tab = b.dataset.lt; L.pAuto = false; (was === 'satpay' || L.tab === 'satpay') ? render(main) : draw(); }));   // v34.68 : 수당근무 조사 ↔ 다른 탭 = 위 날짜 줄 바꿈
+    A.$$('[data-lt]').forEach(b => (b.onclick = () => { const was = L.tab; L.tab = b.dataset.lt; L.pAuto = false; (['satpay', 'ot'].includes(was) || ['satpay', 'ot'].includes(L.tab)) ? render(main) : draw(); }));   // v34.68 : 수당근무 조사 ↔ 다른 탭 = 위 날짜 줄 바꿈
     if (A.$('#lvimp')) A.$('#lvimp').onclick = importXlsx;
     if (A.$('#lvxl')) A.$('#lvxl').onclick = exportXlsx;
     if (A.$('#lvadd')) A.$('#lvadd').onclick = () => leaveModal({ d1: A.S.today, d2: A.S.today });
     if (A.$('#lvreq')) A.$('#lvreq').onclick = () => requestModal({ d1: A.S.today, d2: A.S.today });
-    ({ conf: drawConf, part: drawPart, cal: drawCal, mine: drawMine, rec: drawRec, sat: () => { if (L.satStat) { L.spKind = 'duty'; spStats(); } else { L.spKind = null; drawSat(); spModeBtn(false); } }, satpay: () => { L.spKind = 'pay'; drawSatPay(); }, sum: drawSum, actual: drawActual, set: drawSet })[L.tab]();
+    ({ conf: drawConf, part: drawPart, cal: drawCal, mine: drawMine, rec: drawRec, sat: () => { if (L.satStat) { L.spKind = 'duty'; spStats(); } else { L.spKind = null; drawSat(); spModeBtn(false); } }, satpay: () => { L.spKind = 'pay'; drawSatPay(); }, ot: () => drawOt(), sum: drawSum, actual: drawActual, set: drawSet })[L.tab]();
   }
 
   // ------------------------------------------------------------ v34.56 : 토요 수당근무 조사 (조직도 형태 · 매니저 = 본인 그룹 · 팀장·관리자 = 전체 · 최종 확정 = 관리자)
@@ -6805,6 +6805,85 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     A.$$('[data-spn]', el).forEach(x => (x.onclick = () => { const n = x.dataset.spn, t = prompt(n + ' 특이사항 (비우면 삭제)', val(n)[1] || ''); if (t == null) return; sv(n, val(n)[0], t.trim()); }));
     if (A.$('#spcf')) A.$('#spcf').onclick = async () => {
       try { L.spR = await A.api('satPlan', { op: r.conf ? 'unconfirm' : 'confirm', d: D0 }); A.toast(r.conf ? '확정을 취소했습니다' : '최종 확정했습니다 · 목·금 로그인 때 안내됩니다'); spDraw(); } catch (e) { A.toast(e.message, true); } };
+  }
+
+  // ------------------------------------------------------------ v35.32 : 평일 야근조사 (수당근무 조사와 같은 조직도 형태 · 19:30~22:00 · 20:30 넘으면 간식)
+  const OTM = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150], OT_SNACK = 60;
+  const otHm = m => { const t = 19 * 60 + 30 + m; return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+  const otSty = m => m == null ? '' : m === 0 ? 'background:#f1f5f9 !important;color:#64748b !important' : m > OT_SNACK ? 'background:#ffedd5 !important;color:#c2410c !important' : 'background:#e0f2fe !important;color:#0369a1 !important';
+  function otDay(off) { let d = L.otD || A.S.today; while (LC.dow(d) === 0 || LC.dow(d) === 6) d = LC.addDays(d, LC.dow(d) === 6 ? 2 : 1); if (!off) return d; const st = off > 0 ? 1 : -1; let k = Math.abs(off); while (k) { d = LC.addDays(d, st); if (LC.dow(d) !== 0 && LC.dow(d) !== 6) k--; } return d; }
+  async function drawOt() {
+    if (L.otStat) return otStats();
+    const el = body(); L.otD = otDay(0); el.innerHTML = '<div class="muted" style="padding:20px">불러오는 중…</div>';
+    let r; try { r = await A.api('otPlan', { op: 'get', d: L.otD }); } catch (e) { el.innerHTML = `<div class="note">${A.esc(e.message)}</div>`; return; }
+    L.otR = r; L.otE = {}; otDraw();
+  }
+  function otDraw() {
+    const el = body(), r = L.otR, E = L.otE, me = r.me, D0 = r.d;
+    const G = {}; r.staff.forEach(([n, g, t, st]) => (G[g] = G[g] || []).push({ n, t, st }));
+    const groups = SPG.filter(g => G[g]).concat(Object.keys(G).filter(g => !SPG.includes(g)));
+    const canG = g => !r.conf && (me.adm || (me.mg || []).includes(g));
+    const val = n => E[n] || r.plan[n] || [null, ''];
+    const offOf = (n, st) => r.off[n] || (/육아|병가|휴직/.test(st || '') ? st : null);
+    const tot = { ot: 0, sn: 0, att: 0, h: {} }, GS = {};
+    const blk = g => {
+      const rows = G[g], mg = (rows.find(x => x.t === '매니저') || {}).n || '', ed = canG(g); let k = 0, sn = 0, ok = 0;
+      const tr = rows.map((x, i) => { const [mm, nt] = val(x.n), off = offOf(x.n, x.st); let v;
+        if (off) { v = `<td class="v off">${A.esc(off)}</td>`; ok++; }
+        else { tot.att++; if (mm > 0) { k++; tot.ot++; tot.h[mm] = (tot.h[mm] || 0) + 1; if (mm > OT_SNACK) { sn++; tot.sn++; } }
+          v = ed ? `<td class="v" style="${otSty(mm)}"><select data-otm="${A.esc(x.n)}"><option value="">–</option>${OTM.map(m => `<option value="${m}" ${mm === m ? 'selected' : ''}>${m === 0 ? '야근 없음' : otHm(m) + '까지' + (m > OT_SNACK ? ' 🍙' : '')}</option>`).join('')}</select></td>`
+            : `<td class="v ${mm > 0 ? 'p' : 'x'}" style="${otSty(mm)}">${mm == null ? '–' : mm === 0 ? 'x' : otHm(mm) + (mm > OT_SNACK ? ' 🍙' : '')}</td>`; }
+        return `<tr><td class="no">${i + 1}</td><td class="${x.t === '매니저' ? 'mg' : x.t === '파트장' ? 'pl' : ''}">${A.esc(x.n)}${nt ? `<i class="spdot" title="${A.esc(nt)}">●</i>` : ''}${ed ? `<button class="spnb" data-otn="${A.esc(x.n)}" title="특이사항">✎</button>` : ''}</td>${v}</tr>`; }).join('');
+      GS[g] = [rows.length, rows.length - ok, k, sn, ok];
+      return `<div class="spblk" style="--gc:${SPC[g] || '#475569'}"><div class="sphh"><div class="spmg">${mg ? A.esc(mg) + ' 매니저' : '&nbsp;'}</div><div class="spnm">${A.esc(g)} <small>(총 ${rows.length}명)</small></div></div><table class="spt">${tr}</table><div class="spft"><span style="color:#0369a1">야근 <b>${k}</b>명</span> · <span style="color:#c2410c">간식 <b>${sn}</b>명</span></div></div>`;
+    };
+    const BH = {}; groups.forEach(g => (BH[g] = blk(g)));
+    const bl = groups.filter(g => !(g === '출력' && BH['지원'])).map(g => g === '지원' && BH['출력'] ? `<div class="spcol">${BH['지원']}${BH['출력']}</div>` : BH[g]).join('');
+    el.innerHTML = `<div class="spwrap"><div class="sprow">${bl}</div>
+      <div class="spsum"><div class="spk"><div><small>간식 제공</small><b style="color:#c2410c">${tot.sn}</b></div><div><small>야근</small><b style="color:#0369a1">${tot.ot}</b></div><div><small>출근 인원</small><b>${tot.att}</b></div></div>
+        ${Object.keys(tot.h).length ? `<div class="sphc">${Object.keys(tot.h).map(Number).sort((a, b) => a - b).map(m => `<span style="${otSty(m)}">${otHm(m)}까지 <b>${tot.h[m]}</b>명</span>`).join('')}</div>` : ''}
+        <table class="spt spst2"><tr><th>그룹</th><th>출근</th><th>야근</th><th>간식</th><th>휴무</th></tr>${groups.map(g => { const v = GS[g] || [0, 0, 0, 0, 0]; return `<tr><td class="l" style="border-left:4px solid ${SPC[g] || '#94a3b8'}">${A.esc(g)}</td><td>${v[1]}</td><td style="color:#0369a1">${v[2] || '–'}</td><td style="color:#c2410c">${v[3] || '–'}</td><td style="color:#c62828">${v[4] || '–'}</td></tr>`; }).join('')}<tr><td class="l tt">합계</td>${[1, 2, 3, 4].map(i => `<td class="tt">${groups.reduce((s0, g) => s0 + ((GS[g] || [])[i] || 0), 0)}</td>`).join('')}</tr></table>
+        ${me.fadm ? `<button class="primary" id="otcf" style="margin-top:8px;width:100%">${r.conf ? '확정 취소' : '✔ 최종 확정'}</button>` : ''}
+        ${(() => { const N = r.staff.filter(z => val(z[0])[1]); return N.length ? `<div class="spnl"><b>특이사항 ${N.length}건</b><table class="spt"><tr><th>그룹</th><th>이름</th><th>내용</th></tr>${N.map(z => `<tr><td style="border-left:4px solid ${SPC[z[1]] || '#94a3b8'}">${A.esc(z[1])}</td><td><b>${A.esc(z[0])}</b></td><td class="l">${A.esc(val(z[0])[1])}</td></tr>`).join('')}</table></div>` : ''; })()}</div></div>`;
+    { const ph = document.querySelector('.lvph'), t = ph ? ph.offsetHeight + (parseFloat(getComputedStyle(ph).top) || 0) : 0; A.$$('.sphh', el).forEach(h => (h.style.top = t + 'px')); const sm = A.$('.spsum', el); if (sm) sm.style.top = t + 'px'; }
+    { const ym = A.$('.lvym'); if (ym) ym.textContent = `${+D0.slice(5, 7)}월 ${+D0.slice(8)}일(${['일', '월', '화', '수', '목', '금', '토'][LC.dow(D0)]}) 야근`;
+      A.$('#lvp').onclick = () => { L.otD = otDay(-1); drawOt(); }; A.$('#lvn').onclick = () => { L.otD = otDay(1); drawOt(); };
+      const lt = A.$('#lvt'); if (lt) { lt.textContent = '오늘'; lt.onclick = () => { L.otD = null; drawOt(); }; }
+      ['spper', 'spdays', 'spxl'].forEach(i => { const x = A.$('#' + i); if (x) x.remove(); });
+      let cp = A.$('#spchip'); if (!cp && lt) { cp = document.createElement('span'); cp.id = 'spchip'; const rt = A.$('#spright'); if (rt) rt.prepend(cp); else lt.after(cp); }
+      if (cp) { cp.className = 'chip'; cp.style.cssText = r.conf ? 'background:#dcfce7;color:#15803d' : ''; cp.textContent = r.conf ? `✔ 최종 확정 (${r.confBy || ''}) · 개인 야근 칸 자동 반영` : me.adm || (me.mg || []).length ? '조사중 · 확정 전까지 수정 가능' : '보기 전용'; cp.title = '고르면 바로 자동 저장 · 20:30을 넘으면 간식(🍙) · 관리자가 최종 확정하면 각자 업무데이터의 야근 칸(비어 있을 때)에 자동으로 들어갑니다'; }
+      if (me.adm) otModeBtn(false); }
+    const gOf = n => (r.staff.find(z => z[0] === n) || [])[1];
+    const sv = async (n, mm, nt) => { E[n] = [mm, nt]; otDraw();
+      try { L.otR = await A.api('otPlan', { op: 'save', d: D0, grp: gOf(n), rows: [{ name: n, mm: mm == null ? '' : mm, note: nt || '' }] }); delete L.otE[n]; A.toast(n + ' 저장됨'); otDraw(); } catch (e) { delete L.otE[n]; A.toast(e.message, true); otDraw(); } };
+    A.$$('[data-otm]', el).forEach(x => (x.onchange = () => { const n = x.dataset.otm; sv(n, x.value === '' ? null : +x.value, val(n)[1]); }));
+    A.$$('[data-otn]', el).forEach(x => (x.onclick = () => { const n = x.dataset.otn, t = prompt(n + ' 특이사항 (비우면 삭제)', val(n)[1] || ''); if (t == null) return; sv(n, val(n)[0], t.trim()); }));
+    if (A.$('#otcf')) A.$('#otcf').onclick = async () => { try { L.otR = await A.api('otPlan', { op: r.conf ? 'unconfirm' : 'confirm', d: D0 }); A.toast(r.conf ? '확정을 취소했습니다' : '최종 확정했습니다 · 각자 야근 칸에 자동 반영'); otDraw(); } catch (e) { A.toast(e.message, true); } };
+  }
+  function otModeBtn(stat) {
+    let b = A.$('#spmode'); if (!b) { b = document.createElement('button'); b.id = 'spmode'; const rt = A.$('#spright'); if (rt) rt.appendChild(b); else return; }
+    b.textContent = stat ? '◀ 조사 화면' : '📊 통계'; b.onclick = () => { L.otStat = !stat; drawOt(); };
+    const cpx = A.$('#spchip'); if (cpx) cpx.style.display = stat ? 'none' : '';
+  }
+  async function otStats() {   // 월간 · 사람별 야근 횟수 · 시간 · 간식
+    const el = body(); L.otYm = L.otYm || (L.otD || A.S.today).slice(0, 7);
+    const [y, m] = L.otYm.split('-').map(Number), from = L.otYm + '-01', to = L.otYm + '-' + String(new Date(y, m, 0).getDate()).padStart(2, '0');
+    el.innerHTML = '<div class="muted" style="padding:20px">불러오는 중…</div>';
+    let r; try { r = await A.api('otPlan', { op: 'stats', from, to }); } catch (e) { el.innerHTML = `<div class="note">${A.esc(e.message)}</div>`; return; }
+    const P = {}; r.rows.forEach(([d, n, mm]) => { const o = P[n] = P[n] || { c: 0, mm: 0, sn: 0, ds: [] }; o.c++; o.mm += mm; if (mm > OT_SNACK) o.sn++; o.ds.push(+d.slice(5, 7) + '/' + +d.slice(8) + ' ' + otHm(mm)); });
+    const G = {}; r.staff.forEach(([n, g, t]) => (G[g] = G[g] || []).push({ n, t }));
+    const groups = SPG.filter(g => G[g]).concat(Object.keys(G).filter(g => !SPG.includes(g)));
+    const h1 = v => (Math.round(v / 6) / 10) + 'h';
+    const blk = g => { const rows = G[g], mg = (rows.find(x => x.t === '매니저') || {}).n || ''; let c = 0, mm = 0, sn = 0;
+      const tr = rows.map((x, i) => { const o = P[x.n]; if (o) { c += o.c; mm += o.mm; sn += o.sn; } return `<tr class="${o ? '' : 'z'}" title="${o ? A.esc(o.ds.join(', ')) : ''}"><td class="no">${i + 1}</td><td class="${x.t === '매니저' ? 'mg' : x.t === '파트장' ? 'pl' : ''}">${A.esc(x.n)}</td><td class="c">${o ? o.c + '회 · ' + h1(o.mm) + (o.sn ? ' · 🍙' + o.sn : '') : '–'}</td></tr>`; }).join('');
+      return `<div class="spblk st" style="--gc:${SPC[g] || '#475569'}"><div class="sphh"><div class="spmg">${mg ? A.esc(mg) + ' 매니저' : '&nbsp;'}</div><div class="spnm"><span>${A.esc(g)}</span> <small><b>${c}</b>회 · ${h1(mm)} · 간식 ${sn}</small></div></div><table class="spt">${tr}</table></div>`; };
+    const tc = r.rows.length, tm = r.rows.reduce((a, x) => a + x[2], 0), ts = r.rows.filter(x => x[2] > OT_SNACK).length;
+    el.innerHTML = `<div class="spsb"><div class="tot"><div><b>${tc}</b><small>회</small></div><div><b>${h1(tm)}</b><small>야근</small></div><div><b>${ts}</b><small>간식</small></div><div><b>${Object.keys(P).length}</b><small>명</small></div></div></div><div class="spwrap"><div class="sprow">${groups.map(blk).join('')}</div></div>`;
+    const ym = A.$('.lvym'); if (ym) ym.textContent = `${y}년 ${m}월 야근 통계`;
+    const mv = k => { const x = new Date(y, m - 1 + k, 1); L.otYm = x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0'); otStats(); };
+    A.$('#lvp').onclick = () => mv(-1); A.$('#lvn').onclick = () => mv(1);
+    const lt = A.$('#lvt'); if (lt) { lt.textContent = '이번 달'; lt.onclick = () => { L.otYm = null; otStats(); }; }
+    otModeBtn(true);
   }
   function drawActual() { window.ActualAttendance.render(body(), { A, data: D(), groups: ownedGroups(), reload: year => load(year, true) }); }
   const body = () => A.$('#lvbody');
@@ -9516,7 +9595,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v35.31';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v35.32';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -11158,7 +11237,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
         if (r.periods) S.periods = r.periods;
         if (r.rates) S.rates = r.rates;
         if (r.period) {
-          pc = { t: Date.now(), period: r.period, target: r.target, canEdit: r.canEdit, canSetTarget: r.canSetTarget, days: r.days || {}, asm: r.asm || {} };
+          pc = { t: Date.now(), period: r.period, target: r.target, canEdit: r.canEdit, canSetTarget: r.canSetTarget, days: r.days || {}, asm: r.asm || {}, otc: r.otc || {} };
           S.pc[pcKey(u.id, r.period.ym)] = pc;
         } else pc = null;
       }
@@ -11171,6 +11250,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
       doc.other = doc.other || {};
       const asm = pc && pc.asm ? pc.asm[date] : null; let asmFix = false;     // v28.17 : 관리자가 정한 조립 야근 (사원 = 고정 · 매니저 = 비어 있을 때만 채움)
       if (asm != null && C.num(doc.asmOt) !== asm && (!isManager() || !C.num(doc.asmOt))) { doc.asmOt = asm; asmFix = !!d; }
+      { const oc = pc && pc.otc ? pc.otc[date] : null; if (oc > 0 && !C.num(doc.ot)) { doc.ot = oc; asmFix = asmFix || !!d; } }   // v35.32 : 확정된 야근조사 → 개인 야근 칸이 비어 있을 때만 채움
       S.day = pc ? { doc, exists: !!d, period: pc.period, canEdit: pc.canEdit && (isManager() || date === S.today) && !(isPhone() && !isManager()), past: !isManager() && date !== S.today, canSetTarget: pc.canSetTarget, target: pc.target, savedAt: d ? d.at : '', savedBy: d ? d.by : '', ver: d ? (d.ver == null ? null : d.ver) : '', pc }
         : { doc, exists: false, period: null, canEdit: false, canSetTarget: false, target: 0, savedAt: '', savedBy: '' };
       S.day.attendance = att;
