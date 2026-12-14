@@ -9621,7 +9621,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v35.45';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v35.46';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -17069,8 +17069,8 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
   }
   // 교육 미확인 · 오늘 사고 접수 건수 (카드 아래 한 줄) — 실패해도 카드는 그대로
   async function roHomeCounts(home, valid, text) {
-    try { const r = await api('mfgStock', { op: 'get', from: roToday(), to: roToday() }); if (!valid()) return; const t = r.last ? msTot(r.last[1]) : null, t2 = r.last2 ? msTot(r.last2[1]) : null;
-      text('rhFoot-mstk', t == null ? '입력 없음' : `${+r.last[0].slice(5, 7)}/${+r.last[0].slice(8)} 총합 ${t}대${t2 == null ? '' : t === t2 ? ' · 0' : (t < t2 ? ' ▼' : ' ▲') + Math.abs(t - t2)}`); msPop(); } catch (e) { if (valid()) text('rhFoot-mstk', '제조수량 확인'); }   // v35.40
+    try { const r = await api('mfgStock', { op: 'get', from: roToday(), to: roToday() }); if (!valid()) return; const L = r.last, v = b => { const x = L && msV(L[1][b]); return x ? msDone(x) + '대' : '-'; };   // v35.46 : 추천 · 웍스 완료 따로
+      text('rhFoot-mstk', !L ? '입력 없음' : `${+L[0].slice(5, 7)}/${+L[0].slice(8)} · 추천 ${v('r')} · 웍스 ${v('w')}`); msPop(); } catch (e) { if (valid()) text('rhFoot-mstk', '제조수량 확인'); }   // v35.40
     try { const r = await api('eduNotice'); if (!valid()) return; const n = (r.items || []).length; text('rhFoot-education', n ? `하루 전·당일 미확인 ${n}건` : '미확인 일정 없음'); } catch (e) { if (valid()) text('rhFoot-education', '교육 일정 확인'); }
     try { let d = roToday(); while (new Date(d + 'T00:00:00').getDay() !== 6) d = new Date(new Date(d + 'T00:00:00').getTime() + 864e5 + 9 * 36e5).toISOString().slice(0, 10);   // v34.60 : 이번 주 토요일 수당근무 인원
       const r = await api('satPlan', { op: 'get', d }); if (!valid()) return; const dn = (r.duty || []).length, pn = Object.values(r.plan || {}).filter(v => v && v[0]).length;
