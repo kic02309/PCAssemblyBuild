@@ -2883,6 +2883,7 @@ header.roh .me b{overflow-wrap:anywhere}
 .rh2 .rh2-row.r2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .rh2 .rh2-row.r3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .rh2 .rh2-row.r4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.rh2-row.r5{grid-template-columns:repeat(5,minmax(0,1fr))}
 .rh2 .r4 .rh2-card{grid-template-columns:auto 1fr;padding:16px 16px 16px 18px}.rh2 .r4 .rh2-ar{display:none}.rh2 .r4 .rh2-ft{grid-column:1/3}
 .rh2 .rh2-row.r2:has(>.rh2-card:only-child){grid-template-columns:1fr}
 .rh2-card{--ac:var(--blue);--acs:var(--blue-soft);position:relative;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:6px 14px;text-align:left;min-width:0;padding:18px 20px 18px 22px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);box-shadow:0 1px 2px #1d243012;overflow:hidden;transition:border-color .15s,box-shadow .15s,transform .15s}
@@ -2913,7 +2914,7 @@ header.roh .me b{overflow-wrap:anywhere}
 .rh2-card[data-k=wt]{--ac:#a03a78;--acs:#f8e9f2}
 html[data-theme=dark] .rh2-card[data-k=wt]{--acs:#3a1f30;--ac:#e08cbd}
 html[data-theme=dark] .rh2-card{box-shadow:none}
-@media(max-width:1100px){.rh2 .rh2-row.r4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1100px){.rh2 .rh2-row.r4,.rh2 .rh2-row.r5{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:950px){.rh2 .rh2-row.r3{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.rh2 .rh2-row.r2{grid-template-columns:1fr}.rh2 .rh2-row.r4,.rh2 .rh2-row.r3{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.rh2-card.big{min-height:0}.rh2-kpi b{font-size:17px}.rh2 .r3 .rh2-card,.rh2 .r4 .rh2-card{grid-template-columns:auto 1fr;padding:13px 12px 13px 16px;gap:4px 10px}.rh2 .r3 .rh2-ic,.rh2 .r4 .rh2-ic{width:34px;height:34px}.rh2 .r4 .rh2-ic svg{width:19px;height:19px}.rh2 .r4 .rh2-ds{display:none}.rh2 .r4 .rh2-ft{font-size:12px}.rh2 .r4 .rh2-tx strong{font-size:15px}}
 @media(prefers-reduced-motion:reduce){.rh2-card,.rh2-ar{transition:none}.rh2-card:hover{transform:none}}
@@ -6811,7 +6812,8 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
   // ------------------------------------------------------------ v35.32 : 평일 야근조사 (수당근무 조사와 같은 조직도 형태 · 19:30~22:00 · 20:30 넘으면 간식)
   const OTM = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150], OT_SNACK = 60;
   const otHm = m => { const t = 19 * 60 + 30 + m; return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
-  const otSty = m => { if (m == null || m === 0) return ''; const h = Math.floor((19 * 60 + 30 + m) / 60), c = { 19: ['#f1f5f9', '#475569'], 20: ['#dbeafe', '#1d4ed8'], 21: ['#ede9fe', '#6d28d9'], 22: ['#fce7f3', '#be185d'] }[h] || ['#f1f5f9', '#475569']; return `background:${c[0]} !important;color:${c[1]} !important`; };   // v35.33 : 시간대별 색 · v35.34 : 간식 표시 없음
+  const otSty = m => { if (m == null) return ''; if (m === 0) return 'background:#ecfdf5 !important;color:#047857 !important;font-weight:600';   // v35.40 : 야근 미참여 = 초록
+    const h = Math.floor((19 * 60 + 30 + m) / 60), c = { 19: ['#f1f5f9', '#475569'], 20: ['#dbeafe', '#1d4ed8'], 21: ['#ede9fe', '#6d28d9'], 22: ['#fce7f3', '#be185d'] }[h] || ['#f1f5f9', '#475569']; return `background:${c[0]} !important;color:${c[1]} !important`; };   // v35.33 : 시간대별 색 · v35.34 : 간식 표시 없음
   function otDay(off) { let d = L.otD || A.S.today; while (LC.dow(d) === 0 || LC.dow(d) === 6) d = LC.addDays(d, LC.dow(d) === 6 ? 2 : 1); if (!off) return d; const st = off > 0 ? 1 : -1; let k = Math.abs(off); while (k) { d = LC.addDays(d, st); if (LC.dow(d) !== 0 && LC.dow(d) !== 6) k--; } return d; }
   async function drawOt() {
     if (L.otStat) return otStats();
@@ -6832,8 +6834,8 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
       const tr = rows.map((x, i) => { const [mm, nt] = val(x.n), off = offOf(x.n, x.st); let v;
         if (off) { v = `<td class="v off">${A.esc(off)}</td>`; ok++; }
         else { tot.att++; if (mm == null) tot.q++; if (mm > 0) { k++; tot.ot++; tot.h[mm] = (tot.h[mm] || 0) + 1; if (mm >= OT_SNACK) { sn++; tot.sn++; } }
-          v = ed ? `<td class="v" style="${otSty(mm)}"><select data-otm="${A.esc(x.n)}"><option value="">확인중</option>${OTM.map(m => `<option value="${m}" style="${otSty(m)}" ${mm === m ? 'selected' : ''}>${m === 0 ? '야근 없음' : otHm(m) + '까지'}</option>`).join('')}</select></td>`
-            : `<td class="v ${mm > 0 ? 'p' : 'x'}" style="${otSty(mm)}">${mm == null ? '<span class="otq">확인중</span>' : mm === 0 ? '야근 없음' : otHm(mm)}</td>`; }
+          v = ed ? `<td class="v" style="${otSty(mm)}"><select data-otm="${A.esc(x.n)}"><option value="">확인중</option>${OTM.map(m => `<option value="${m}" style="${otSty(m)}" ${mm === m ? 'selected' : ''}>${m === 0 ? '야근 미참여' : otHm(m) + '까지'}</option>`).join('')}</select></td>`
+            : `<td class="v ${mm > 0 ? 'p' : 'x'}" style="${otSty(mm)}">${mm == null ? '<span class="otq">확인중</span>' : mm === 0 ? '야근 미참여' : otHm(mm)}</td>`; }
         return `<tr><td class="no">${i + 1}</td><td class="${x.t === '매니저' ? 'mg' : x.t === '파트장' ? 'pl' : ''}">${A.esc(x.n)}${nt ? `<i class="spdot" title="${A.esc(nt)}">●</i>` : ''}${ed ? `<button class="spnb" data-otn="${A.esc(x.n)}" title="특이사항">✎</button>` : ''}</td>${v}</tr>`; }).join('');
       GS[g] = [rows.length, rows.length - ok, k, sn, ok];
       return `<div class="spblk" style="--gc:${SPC[g] || '#475569'}"><div class="sphh"><div class="spmg">${mg ? A.esc(mg) + ' 매니저' : '&nbsp;'}</div><div class="spnm">${A.esc(g)} <small>(총 ${rows.length}명)</small></div></div><table class="spt">${tr}</table><div class="spft"><span style="color:#0369a1">야근 <b>${k}</b>명</span> · <span style="color:#c2410c">간식 <b>${sn}</b>명</span></div></div>`;
@@ -9617,7 +9619,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v35.39';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v35.40';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -10826,7 +10828,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     box: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>',
     sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/></svg>',
   };
-  const SIDE_VIEWS = ['education', 'dash', 'manage', 'people', 'leave', 'hr', 'settings', 'admin', 'stats', 'mfg', 'acc', 'goal', 'ptarget', 'setperiod', 'setrates', 'setbackup', 'setimport', 'qcr', 'qc1', 'qcp'];
+  const SIDE_VIEWS = ['education', 'dash', 'manage', 'people', 'leave', 'hr', 'settings', 'admin', 'stats', 'mfg', 'mstk', 'acc', 'goal', 'ptarget', 'setperiod', 'setrates', 'setbackup', 'setimport', 'qcr', 'qc1', 'qcp'];
   // v30.81 : 운영 설정 = 인원 현황/관리 · 월 기간·마감 · 목표 · 항목별 분 · 백업·보관함 · 엑셀 가져오기 · 통계
   const SET_SECS = () => [['setperiod', '월 기간 · 마감', !!(S.me && S.me.period)], ['setrates', '항목별 분', !!(S.me && S.me.period)], ['setbackup', '백업 · 보관함', can('hr')], ['setimport', '엑셀 가져오기', !isRO() && canSetPage()]];
   const isSetView = v => v === 'settings' || ['setperiod', 'setrates', 'setbackup', 'setimport'].includes(v);
@@ -11006,7 +11008,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     if ($('.czn')) {                                                      // v28.17 : 분류 켜짐 + 위 막대 세부 메뉴
       const v = S.view, cat = v === 'sp' ? 'sp' : v === 'mgr' ? 'mgr' : v === 'wt' ? 'video' : ['prod', 'line', 'linestats', 'pmob'].includes(v) ? 'prod' : v === 'org' ? 'org' : ['education'].includes(v) ? 'education' : ['leave'].includes(v) ? 'leave' : v === 'hr' ? 'hr' : ['acc', 'accpre'].includes(v) ? 'acc' : ['admin', 'settings', 'people', 'stats', 'qcr', 'qcp', 'goal', 'setperiod', 'setrates', 'setbackup', 'setimport'].includes(v) ? 'adm' : 'work';
       $$('.czr [data-cat]').forEach(b => b.classList.toggle('on', b.dataset.cat === cat));
-      let it = cat === 'work' ? (isManager() ? [['dash', '일일 업무현황'], ['manage', '월 업무현황'], ['input', '업무데이터 입력'], ['mfg', '제조 내역']].concat(isRO() ? [] : [['ptarget', '개인 목표']])
+      let it = cat === 'work' ? (isManager() ? [['dash', '일일 업무현황'], ['manage', '월 업무현황'], ['input', '업무데이터 입력'], ['mfg', '제조 내역'], ['mstk', '제조수량']].concat(isRO() ? [] : [['ptarget', '개인 목표']])
           : wtSelf() ? [['dash', '일일 업무현황'], ['wt', '월간 업무표']] : [['dash', '일일 업무현황'], ['input', '업무데이터 입력'], ['month', '월 통계 · 엑셀']])
         : cat === 'adm' ? ADM_MENU().filter(x => x[2]).map(x => [x[0], x[1]])
         : cat === 'mgr' ? [] : cat === 'sp' ? [['sp', spTitle()]] : cat === 'video' ? [['wt', '월간 업무표']] : cat === 'prod' ? (canProd() ? [['prod', '라인생산']] : []).concat([['line', '상황판']]) : cat === 'org' ? [['org', '조직도']] : cat === 'education' ? [['education', '교육일정']] : cat === 'acc' ? (S.me.acc && S.me.acc.scope === 'self' ? [['acc', '내 사고']] : [['acc', '사고 목록'], ['accpre', '선출고 목록']])
@@ -11086,7 +11088,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
       opt = opt || {};
       if (view === 'people' && !opt.tab && !opt._pop) opt.tab = 'list';
       if (view === 'people' && opt.tab) S.pTab = opt.tab;                  // 위쪽 막대 [인원 현황] / [조직도] 켜짐이 바로 맞게
-      if (!['home', 'dash', 'manage', 'stats', 'people', 'leave', 'acc', 'education', 'wt', 'mgr', 'prod', 'line', 'linestats', 'org', 'pa', 'sr', 'sp', 'qcr'].includes(view) && !(view === 'df' && dfStatCan()) && !(S.target && ['input', 'month'].includes(view))) view = 'home';
+      if (!['home', 'dash', 'manage', 'stats', 'people', 'leave', 'acc', 'education', 'wt', 'mgr', 'prod', 'line', 'linestats', 'org', 'pa', 'sr', 'sp', 'qcr', 'mstk'].includes(view) && !(view === 'df' && dfStatCan()) && !(S.target && ['input', 'month'].includes(view))) view = 'home';
     }
     if (view === 'admin' && canHub()) {                                    // v28.8 : 고르기 화면 없이 바로 (마지막에 본 탭 → 인원 → 설정 → 통계)
       const ok = k => { const m = ADM_MENU().find(x => x[0] === k); return !!(m && m[2]); };
@@ -11135,7 +11137,8 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     if (view === 'manage') return renderManage();
     if (view === 'dash') return renderDash(opt && opt.date);
     if (view === 'home') return renderRoHome();
-    if (view === 'mfg') { $('#proxy').innerHTML = ''; return isManager() ? renderMfg(true) : go('dash'); }     // 메뉴로 들어올 때마다 새로 불러옴 (입력·삭제 바로 반영)
+    if (view === 'mfg') { $('#proxy').innerHTML = ''; return isManager() ? renderMfg(true) : go('dash'); }
+    if (view === 'mstk') { $('#proxy').innerHTML = ''; return isManager() ? renderMstk() : go('dash'); }   // v35.40 : 제조수량     // 메뉴로 들어올 때마다 새로 불러옴 (입력·삭제 바로 반영)
     if (['setperiod', 'setrates', 'setbackup', 'setimport'].includes(view)) return (SET_SECS().find(x => x[0] === view) || [])[2] ? renderSettings(view) : go('dash');
     if (view === 'stats') return can('stats') ? renderStats() : go('dash');
     if (view === 'admin') return canHub() ? renderAdminHub() : go('settings');
@@ -17037,6 +17040,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
         <span class="rh2-kpi"><span><small>출근</small><b id="rhAttendance">집계 전</b></span><span><small>조립</small><b id="rhAssembly">집계 전</b></span><span><small>평균 환산</small><b id="rhAverage">집계 전</b></span></span><span class="rh2-ar" aria-hidden="true">→</span></button>`,
       canMgr() ? `<button type="button" class="rh2-card big" data-go="mgr" data-k="mgr"><span class="rh2-ic" aria-hidden="true">${IC.clip}</span><span class="rh2-tx"><strong>매니저 관리</strong><span class="rh2-ds">이번 주 할 일 · 면담 · 피드백</span></span><span class="rh2-kpi"><span><small>바로 열기</small><b>상세 보기</b></span></span><span class="rh2-ar" aria-hidden="true">→</span></button>` : ''];
     const mid = [
+      cd('mstk', IC.box, '제조수량', '추천 · 웍스 완료 · 부품', '확인 중…'),   // v35.40
       cd('acc', IC.warn, '사고', '사고 유형 · 접수 · 처리', S.me.acc ? '확인 중…' : '사고 현황 확인', 'rh2w'),
       cd('stats', IC.chart, '통계', '수량 · 평균 환산 · 그룹 비교', '주 · 월 · 분기 · 연간'),
       canProd() ? cd('prod', IC.box, '라인생산', '라인 생산 · 실적 배분', '확정 · 배분 현황') : '',
@@ -17052,7 +17056,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
         <div class="rh-summary"><span class="rh-date" id="rhDate">오늘 ${esc(dLabel(roToday()))}</span></div></div>
         <div class="rh-update"><span id="rhUpdated" role="status">불러오는 중…</span><button type="button" id="rhRefresh" aria-label="오늘 조립팀 현황 새로고침">↻ 새로고침</button></div></div>
       <div class="rh2-row r2">${big.join('')}</div>
-      <div class="rh2-row r4">${mid.join('')}</div>
+      <div class="rh2-row r${Math.min(5, mid.filter(Boolean).length)}">${mid.join('')}</div>
       <div class="rh2-row r4">${wide.join('')}</div>
     </section>`;
     const home = $('#roHome');
@@ -17062,6 +17066,8 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
   }
   // 교육 미확인 · 오늘 사고 접수 건수 (카드 아래 한 줄) — 실패해도 카드는 그대로
   async function roHomeCounts(home, valid, text) {
+    try { const r = await api('mfgStock', { op: 'get', from: roToday(), to: roToday() }); if (!valid()) return; const t = r.last ? msTot(r.last[1]) : null, t2 = r.last2 ? msTot(r.last2[1]) : null;
+      text('rhFoot-mstk', t == null ? '입력 없음' : `${+r.last[0].slice(5, 7)}/${+r.last[0].slice(8)} 총합 ${t}대${t2 == null ? '' : t === t2 ? ' · 0' : (t < t2 ? ' ▼' : ' ▲') + Math.abs(t - t2)}`); msPop(); } catch (e) { if (valid()) text('rhFoot-mstk', '제조수량 확인'); }   // v35.40
     try { const r = await api('eduNotice'); if (!valid()) return; const n = (r.items || []).length; text('rhFoot-education', n ? `하루 전·당일 미확인 ${n}건` : '미확인 일정 없음'); } catch (e) { if (valid()) text('rhFoot-education', '교육 일정 확인'); }
     try { let d = roToday(); while (new Date(d + 'T00:00:00').getDay() !== 6) d = new Date(new Date(d + 'T00:00:00').getTime() + 864e5 + 9 * 36e5).toISOString().slice(0, 10);   // v34.60 : 이번 주 토요일 수당근무 인원
       const r = await api('satPlan', { op: 'get', d }); if (!valid()) return; const dn = (r.duty || []).length, pn = Object.values(r.plan || {}).filter(v => v && v[0]).length;
@@ -17119,6 +17125,160 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
   const mkind = sn => !sn ? '' : /^\d+-/.test(sn) ? '아이웍스' : /^\d+_/.test(sn) ? '추천조립' : '기타';
   const mdl = d => d.slice(5).replace('-', '/');
   const nrm = n => String(n || '').replace(/\s+/g, '');
+  // v35.40 : 제조수량 — 추천·웍스 재고조사 붙여넣기 → 완료(조립+용산출고) · 부품 · 전일대비 (주 단위 월~토)
+  const MS_CSS = `<style>
+.mst-wrap{display:flex;justify-content:center}
+.mst{border-collapse:collapse;table-layout:fixed;text-align:center;font-variant-numeric:tabular-nums;background:var(--card,#fff)}
+.mst th{font-weight:600;color:#64748b;font-size:11.5px;padding:6px 2px;background:#fafbfc}
+.mst tr.h1 th{font-size:12.5px;padding-top:9px}.mst tr.h2 th{border-bottom:1px solid #e2e8f0;border-left:1px solid #eef0f3}
+.mst .gh.r{color:#be185d;box-shadow:inset 0 -2px #f9a8d4}.mst .gh.w{color:#6d28d9;box-shadow:inset 0 -2px #c4b5fd}.mst .gh.s{color:#334155;box-shadow:inset 0 -2px #e2e8f0}
+.mst td{padding:9px 2px;border-bottom:1px solid #f3f4f6;border-left:1px solid #f1f3f6;font-size:13px}
+.mst .gl{border-left:1px solid #dfe3e8 !important}
+.mst td.dt{font-weight:700;color:#334155;border-left:0;white-space:nowrap}.mst td.dt small{font-weight:400;color:#94a3b8;font-size:11px}
+.mst td.tt,.mst td.s2{color:#94a3b8;font-size:12.5px}
+.mst td.cp{font-size:17px;font-weight:800}
+.mst td.cp.r,.mst td.dl.r{background:#fdf2f8}.mst td.cp.w,.mst td.dl.w{background:#f5f3ff}
+.mst td.cp.r{color:#be185d}.mst td.cp.w{color:#6d28d9}
+.mst td.dl{font-size:12px}
+.mst td.pt{font-weight:600;color:#334155}
+.mst td.sum{font-size:17px;font-weight:800;background:#fffbeb;color:#1f2937}.mst td.sumd{background:#fffbeb}
+.mst .dn{color:#2563eb;font-weight:700}.mst .up{color:#dc2626;font-weight:700}.mst .dz{color:#cbd5e1}
+.mst td.e{color:#d1d5db}
+.mst tr.today td{background:#fffbeb}.mst tr.today td.cp.r,.mst tr.today td.dl.r{background:#fce7f3}.mst tr.today td.cp.w,.mst tr.today td.dl.w{background:#ede9fe}.mst tr.today td.sum,.mst tr.today td.sumd{background:#fef3c7}
+.mst tr.wk td{background:#f8fafc;font-size:12px;color:#475569;border-top:1px solid #e2e8f0;border-bottom:0}
+.mst-hd{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;margin-bottom:10px}
+.mst-hd>:last-child{justify-self:end}
+.mst-nav{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700;color:#334155}
+.mst-nav button{border:0;background:transparent;font-size:18px;color:#64748b;padding:0 8px;cursor:pointer}
+.mst-nav button:disabled{opacity:.3;cursor:default}
+.mst-ps{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.mst-sl{border:1px dashed #cbd5e1;border-radius:8px;padding:9px;text-align:center;font-size:12px;color:#64748b}
+.mst-sl b{display:block;color:#1f2937;font-size:12.5px;margin-bottom:2px}
+.mst-sl.ok{border:1px solid #bbf7d0;background:#f0fdf4;color:#15803d}
+.mst-ta{width:100%;height:90px;border:1px solid #e2e8f0;border-radius:8px;padding:8px;font-size:12px;resize:vertical}
+.mst-pv{font-size:12.5px;color:#334155;margin-top:8px;line-height:1.7}
+html[data-theme=dark] .mst{background:#fff;color:#1f2937}
+</style>`;
+  const MSW = ['월', '화', '수', '목', '금', '토'];
+  const msMon = d => { const x = new Date(d + 'T00:00:00'); return C.addDays(d, -((x.getDay() + 6) % 7)); };
+  const msMD = d => `${+d.slice(5, 7)}/${+d.slice(8)}`;
+  const msV = b => b && b.part != null && b.done != null ? { asm: (+b.done || 0) + (+b.bad || 0), ys: b.ys == null ? null : +b.ys, part: +b.part } : null;   // 불량 = 완료에 포함
+  const msDone = v => v ? v.asm + (v.ys || 0) : null;
+  const msTot = data => { const r = msV((data || {}).r), w = msV((data || {}).w); return r || w ? (msDone(r) || 0) + (msDone(w) || 0) : null; };
+  const msDl = (v, p) => { if (v == null || p == null) return '<span class="dz">-</span>'; const d = v - p; return d === 0 ? '<span class="dz">0</span>' : `<span class="${d < 0 ? 'dn' : 'up'}">${d < 0 ? '▼' : '▲'}${Math.abs(d)}</span>`; };
+  function msTable(mon, rows, prev, wk) {
+    const by = {}; (rows || []).forEach(x => { by[x[0]] = x[1]; });
+    let pd = prev ? prev[1] : null, h = '';
+    const head = `<colgroup><col style="width:84px">${'<col style="width:56px"><col style="width:62px"><col style="width:46px"><col style="width:46px"><col style="width:46px"><col style="width:56px">'.repeat(2)}<col style="width:62px"><col style="width:48px"></colgroup>
+      <tr class="h1"><th rowspan="2">날짜</th><th colspan="6" class="gh r gl">추천제조</th><th colspan="6" class="gh w gl">아이웍스</th><th colspan="2" class="gh s gl">총합</th></tr>
+      <tr class="h2">${'<th class="gl">총</th><th>완료</th><th>전일</th><th>조립</th><th>용산</th><th>부품</th>'.repeat(2)}<th class="gl">합계</th><th>전일</th></tr>`;
+    const grp = (v, pv, k) => v ? `<td class="tt gl">${msDone(v) + v.part}</td><td class="cp ${k}">${msDone(v)}</td><td class="dl ${k}">${msDl(msDone(v), msDone(pv))}</td><td class="s2">${v.asm}</td><td class="s2">${v.ys == null ? '-' : v.ys}</td><td class="pt">${v.part}</td>`
+      : `<td class="e gl">-</td>${'<td class="e"></td>'.repeat(5)}`;
+    let first = null, last = null;
+    for (let i = 0; i < 6; i++) {
+      const d = C.addDays(mon, i), x = by[d];
+      if (!x) { h += `<tr><td class="dt">${msMD(d)} <small>${MSW[i]}</small></td>${grp(null, null, 'r')}${grp(null, null, 'w')}<td class="e gl">-</td><td class="e"></td></tr>`; continue; }
+      const r = msV(x.r), w = msV(x.w), pr = pd ? msV(pd.r) : null, pw = pd ? msV(pd.w) : null, t = msTot(x), pt = pd ? msTot(pd) : null;
+      if (!first) first = { r, w, t }; last = { r, w, t };
+      h += `<tr class="${d === S.today ? 'today' : ''}"><td class="dt">${msMD(d)} <small>${MSW[i]}</small></td>${grp(r, pr, 'r')}${grp(w, pw, 'w')}<td class="sum gl">${t == null ? '-' : t}</td><td class="dl sumd">${msDl(t, pt)}</td></tr>`;
+      pd = x;
+    }
+    if (wk && first && last && first !== last) {
+      const p = (a, b, f) => a && b ? msDl(f(b), f(a)) : '<span class="dz">-</span>';
+      h += `<tr class="wk"><td class="dt">주간 <small>월→토</small></td><td class="gl" colspan="6">완료 ${p(first.r, last.r, msDone)} &nbsp;·&nbsp; 부품 ${p(first.r, last.r, v => v.part)}</td><td class="gl" colspan="6">완료 ${p(first.w, last.w, msDone)} &nbsp;·&nbsp; 부품 ${p(first.w, last.w, v => v.part)}</td><td class="gl" colspan="2">${msDl(last.t, first.t)}</td></tr>`;
+    }
+    return `<div class="mst-wrap"><table class="mst">${head}${h}</table></div>`;
+  }
+  async function msLoad(mon) { return api('mfgStock', { op: 'get', from: mon, to: C.addDays(mon, 5) }); }
+  // 재고조사 / 재고현황 화면 붙여넣기 판별
+  function msParse(t) {
+    const out = {}, got = []; let x; t = String(t || '').replace(/\r/g, '');
+    const dm = t.match(/날짜\s*(\d{4}-\d{2}-\d{2})/), d = dm ? dm[1] : null;
+    const re = /(아이웍스|추천조립)\s*합계\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)/g;
+    while ((x = re.exec(t))) { const b = x[1] === '아이웍스' ? 'w' : 'r'; out[b] = { stock: +x[2], part: +x[3], done: +x[4], bad: +x[5] }; got.push(b + 's'); }
+    if (/조립팀 재고 현황|용산출고/.test(t)) {
+      const rr = /(?:^|\n)\s*\d+\t([A-Z]{1,2}-\d+)\t(\d{4,8})\t([^\t\n]+)\t\s*(\d+)\s+(\d+)\s+(\d+)/g, ys = { r: 0, w: 0 }, n = { r: 0, w: 0 };
+      while ((x = rr.exec(t))) { const b = /아이웍스/.test(x[3]) ? 'w' : /추천/.test(x[3]) ? 'r' : null; if (!b) continue; n[b]++; ys[b] += +x[6]; }
+      ['r', 'w'].forEach(b => { if (n[b]) { out[b] = Object.assign(out[b] || {}, { ys: ys[b], ysn: n[b] }); got.push(b + 'y'); } });
+    }
+    return { d, out, got };
+  }
+  function msPaste(onSaved) {
+    const P = { d: S.today, r: {}, w: {}, got: {} };
+    const slot = (k, t, sub) => `<div class="mst-sl${P.got[k] ? ' ok' : ''}"><b>${t}${P.got[k] ? ' ✓' : ''}</b>${P.got[k] ? sub() : '미입력'}</div>`;
+    const draw = bg => {
+      $('.mst-ps', bg).innerHTML = slot('rs', '추천 재고조사', () => `부품 ${P.r.part} · 완료 ${P.r.done} · 불량 ${P.r.bad}`) + slot('ws', '웍스 재고조사', () => `부품 ${P.w.part} · 완료 ${P.w.done} · 불량 ${P.w.bad}`)
+        + slot('ry', '추천 재고현황', () => `용산출고 ${P.r.ys}대 (${P.r.ysn}개 모델)`) + slot('wy', '웍스 재고현황', () => `용산출고 ${P.w.ys}대 (${P.w.ysn}개 모델)`);
+      const r = msV(P.r), w = msV(P.w);
+      $('.mst-pv', bg).innerHTML = [['추천', r], ['웍스', w]].filter(z => z[1]).map(([n, v]) => `<b>${n}</b> 완료 ${msDone(v)} (조립 ${v.asm} / 용산 ${v.ys == null ? '-' : v.ys}) · 부품 ${v.part}`).join('<br>') || '<span class="muted">관리툴 화면을 Ctrl+A → Ctrl+C 해서 아래 칸에 붙여넣으세요 (재고조사 · 재고현황 둘 다, 추천 · 웍스 따로 여러 번 가능)</span>';
+      $('[data-sv]', bg).disabled = !Object.keys(P.got).length;
+    };
+    modal(`${MS_CSS}<div class="dhd"><h3>📥 재고 붙여넣기</h3><button data-n>닫기</button></div>
+      <label style="font-size:13px">날짜 <input type="date" data-d value="${P.d}" max="${S.today}"></label>
+      <div class="mst-ps"></div>
+      <textarea class="mst-ta" data-t placeholder="여기에 붙여넣기 (붙여넣을 때마다 자동 판별)"></textarea>
+      <div class="mst-pv"></div>
+      <div class="muted" style="font-size:12px;margin-top:6px">완료 = 조립 완료(불량 포함) + 용산출고 · 같은 날짜에 다시 붙이면 붙인 항목만 덮어씀 · 재고현황은 날짜가 없어 위 날짜로 저장</div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px"><button class="primary" data-sv disabled>저장</button></div>`, (bg, close) => {
+      draw(bg);
+      $('[data-n]', bg).onclick = close;
+      $('[data-d]', bg).onchange = e => { P.d = e.target.value || S.today; };
+      $('[data-t]', bg).addEventListener('paste', e => {
+        const t = (e.clipboardData || window.clipboardData).getData('text'); e.preventDefault();
+        const R = msParse(t);
+        if (!R.got.length) return toast('재고조사 · 재고현황 화면이 아닙니다 (합계 줄 · 용산출고 칸을 못 찾음)', true);
+        if (R.d) { if (R.d > S.today) return toast('미래 날짜 재고조사입니다', true); P.d = R.d; $('[data-d]', bg).value = R.d; }
+        ['r', 'w'].forEach(b => { if (R.out[b]) Object.assign(P[b], R.out[b]); });
+        R.got.forEach(k => { P.got[k] = 1; });
+        e.target.value = ''; draw(bg); toast('인식: ' + R.got.map(k => ({ rs: '추천 재고조사', ws: '웍스 재고조사', ry: '추천 재고현황', wy: '웍스 재고현황' })[k]).join(' · '));
+      });
+      $('[data-sv]', bg).onclick = async () => {
+        const data = {}; ['r', 'w'].forEach(b => { if (Object.keys(P[b]).length) data[b] = P[b]; });
+        try { await api('mfgStock', { op: 'save', d: P.d, data }); toast(`${msMD(P.d)} 제조수량 저장`); close(); onSaved && onSaved(P.d); } catch (e) { toast(e.message, true); }
+      };
+    }, 'wide');
+  }
+  async function renderMstk(mon) {
+    const main = $('#main'); MS.mon = mon || MS.mon || msMon(S.today);
+    main.innerHTML = MS_CSS + pageHead('제조수량') + '<div class="pgb"><div class="card muted" style="padding:30px">불러오는 중…</div></div>';
+    let r; try { r = await msLoad(MS.mon); } catch (e) { main.innerHTML = MS_CSS + pageHead('제조수량') + `<div class="pgb"><div class="warn">${esc(e.message)}</div></div>`; return; }
+    if (S.view !== 'mstk') return;
+    const cur = msMon(S.today), nx = C.addDays(MS.mon, 7);
+    main.innerHTML = MS_CSS + pageHead('📦 제조수량') + `<div class="pgb"><div class="card" style="padding:14px 16px">
+      <div class="mst-hd"><span></span><div class="mst-nav"><button data-pw>‹</button>${msMD(MS.mon)} (월) ~ ${msMD(C.addDays(MS.mon, 5))} (토)<button data-nw ${nx > cur ? 'disabled' : ''}>›</button></div>
+        ${r.can ? '<button class="primary" data-ps>📥 재고 붙여넣기</button>' : '<span></span>'}</div>
+      ${msTable(MS.mon, r.rows, r.prev, true)}
+      ${r.rows.length ? `<div class="muted" style="font-size:12px;margin-top:8px;text-align:center">마지막 입력 ${esc(r.rows[r.rows.length - 1][2] || '')} · ${esc(String(r.rows[r.rows.length - 1][3] || '').slice(5, 16).replace('T', ' '))} (UTC)</div>` : ''}
+      ${r.can && r.rows.length ? `<div style="text-align:right;margin-top:6px"><select data-del style="font-size:12px"><option value="">입력 지우기…</option>${r.rows.map(x => `<option value="${x[0]}">${msMD(x[0])} 지우기</option>`).join('')}</select></div>` : ''}
+    </div></div>`;
+    $('[data-pw]', main).onclick = () => renderMstk(C.addDays(MS.mon, -7));
+    $('[data-nw]', main).onclick = () => renderMstk(nx);
+    if ($('[data-ps]', main)) $('[data-ps]', main).onclick = () => msPaste(d => renderMstk(msMon(d)));
+    if ($('[data-del]', main)) $('[data-del]', main).onchange = async e => { const d = e.target.value; if (!d) return; if (!(await confirmBox(`${msMD(d)} 제조수량 입력을 지울까요?`, '지우기', '취소'))) { e.target.value = ''; return; } try { await api('mfgStock', { op: 'del', d }); toast('지웠습니다'); renderMstk(); } catch (x) { toast(x.message, true); } };
+  }
+  const MS = { mon: null };
+  // 팀장 팝업 — 첫 접속 하루 1번 (이번 주에 입력이 있을 때)
+  async function msPop() {
+    if (!isRO() || S.mgNo || S.pv || msPop._done) return; msPop._done = true;
+    const key = 'msPop:' + S.me.id; try { if (localStorage.getItem(key) === S.today) return; } catch (e) { }
+    try { const c = await api('mgCan'); if (c && c.can === false) return; } catch (e) { }
+    let mon = msMon(S.today), r; try { r = await msLoad(mon); } catch (e) { return; }
+    if (!r.rows.length) return;
+    modal(`${MS_CSS}<div class="mst-hd"><h3 style="margin:0">📦 제조 수량</h3><div class="mst-nav"><button data-pw>‹</button><span data-lb></span><button data-nw>›</button></div><span></span></div>
+      <div data-tb></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px"><label style="font-size:12px;color:#64748b"><input type="checkbox" data-ck checked> 오늘 다시 보지 않기</label><button class="primary" data-n>닫기</button></div>`, (bg, close) => {
+      const show = async m => {
+        if (m !== mon) { try { r = await msLoad(m); } catch (e) { return toast(e.message, true); } mon = m; }
+        $('[data-lb]', bg).textContent = `${msMD(mon)} (월) ~ ${msMD(C.addDays(mon, 5))} (토)`;
+        $('[data-tb]', bg).innerHTML = msTable(mon, r.rows, r.prev, false);
+        $('[data-nw]', bg).disabled = C.addDays(mon, 7) > msMon(S.today);
+      };
+      show(mon);
+      $('[data-pw]', bg).onclick = () => show(C.addDays(mon, -7));
+      $('[data-nw]', bg).onclick = () => show(C.addDays(mon, 7));
+      $('[data-n]', bg).onclick = () => { if ($('[data-ck]', bg).checked) { try { localStorage.setItem(key, S.today); } catch (e) { } } close(); };
+    }, 'wide');
+  }
   async function renderMfg(reload) {
     const main = $('#main'), F = S.mf = Object.assign({ from: S.today, to: S.today, who: '', no: '', sn: '', k: { 아이웍스: 1, 추천조립: 1, 기타: 1 }, mode: 'list', cmp: null, data: null }, S.mf || {});
     if (!F.data || reload) {
