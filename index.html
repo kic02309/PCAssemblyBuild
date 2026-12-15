@@ -9739,7 +9739,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v35.73';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v35.74';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -23218,6 +23218,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     let L = []; try { L = JSON.parse(raw) || []; } catch (e) { }
     const hm = t => { const d = new Date(t * 1000); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
     const dk = t => { const d = new Date(t * 1000); return d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate(); };
+    const md = t => { const d = new Date(t * 1000); return (d.getMonth() + 1) + '/' + d.getDate(); };   // v35.74 : 주문별 — 주문번호 옆 날짜
     const dl = t => { const d = new Date(t * 1000), n = Date.now() / 1000; return dk(t) === dk(n) ? '오늘' : dk(t) === dk(n - 86400) ? '어제' : (d.getMonth() + 1) + '월 ' + d.getDate() + '일'; };
     const nm = o => String(o.n || '').replace(/\.jpe?g$/i, ''), od = o => (nm(o).match(/^(\d{6,10})/) || [])[1] || '';
     const thumbs = new Map(); let czM = q1CzMarks();
@@ -23232,7 +23233,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
       G.forEach((ix, k) => { const f = L[ix[0]], h = document.createElement('div'); h.className = 'q1gl-d';
         const nq = ix.filter(i => L[i].s !== undefined).length, nd = ix.filter(i => L[i].s === 1).length, ns = nq ? ` · <em class="${nd < nq ? 'w' : 'ok'}">NAS ${nd}/${nq}</em>` : '';   // v35.61 : NAS 올림/대상
         const cz = by === 'order' && k !== '기타' && q1CzOk() ? (czM[k] ? '<em class="czm">업로드 ✓</em>' : `<button type="button" class="czo" data-cz="${esc(k)}">업로드 ›</button>`) : '';   // v35.63 : ✓ = 조립QC에서 사진을 넣은 주문 (등록 성공 여부는 컴퓨존에서 확인)
-        h.innerHTML = by === 'order' ? `<b>${k === '기타' ? '주문번호 없음' : '주문 ' + esc(k)}${cz}</b><span>${ix.length}장 · ${dl(f.t)} ${hm(f.t)}${ns}</span>` : `<b>${dl(f.t)}</b><span>${ix.length}장${ns}</span>`;
+        h.innerHTML = by === 'order' ? `<b>${k === '기타' ? '주문번호 없음' : '주문 ' + esc(k) + ' · ' + md(f.t)}${cz}</b><span>${ix.length}장 · ${hm(f.t)}${ns}</span>` : `<b>${dl(f.t)}</b><span>${ix.length}장${ns}</span>`;
         g.appendChild(h);
         ix.forEach(i => { const o = L[i], c = document.createElement('div'); c.className = 'q1gl-c'; c.dataset.i = i; c.innerHTML = `<i class="ck"></i>${o.s === 1 ? '<i class="nas ok">✓</i>' : o.s === 0 ? '<i class="nas w">↑</i>' : ''}<small>${esc(nm(o))}</small>`; const u = thumbs.get(o.u); if (u) { const im = document.createElement('img'); im.src = u; c.insertBefore(im, c.firstChild); } o._c = c; g.appendChild(c); }); });
       paintSel(); loadThumbs(); };
