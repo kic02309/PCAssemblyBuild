@@ -9739,7 +9739,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v35.68';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v35.69';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -17195,7 +17195,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
       text('rhFoot-mstk', !L ? '입력 없음' : `${+L[0].slice(5, 7)}/${+L[0].slice(8)}\n추천 ${v('r')} · 웍스 ${v('w')}`); msPop(); } catch (e) { if (valid()) text('rhFoot-mstk', '제조수량 확인'); }   // v35.40
     try { const r = await api('eduNotice'); if (!valid()) return; const n = (r.items || []).length; text('rhFoot-education', n ? `하루 전·당일 미확인 ${n}건` : '미확인 일정 없음'); } catch (e) { if (valid()) text('rhFoot-education', '교육 일정 확인'); }
     try { let d = roToday(); while (new Date(d + 'T00:00:00').getDay() !== 6) d = new Date(new Date(d + 'T00:00:00').getTime() + 864e5 + 9 * 36e5).toISOString().slice(0, 10);   // v34.60 : 이번 주 토요일 수당근무 인원
-      const r = await api('satPlan', { op: 'get', d }); if (!valid()) return; const dn = (r.duty || []).length, pn = Object.values(r.plan || {}).filter(v => v && v[0]).length;
+      const r = await api('satPlan', { op: 'get', d }); if (!valid()) return; const P = new Set(Object.keys(r.plan || {}).filter(n => r.plan[n] && r.plan[n][0]).concat(r.conv || [], r.dpay || [], r.old || [])), dn = (r.duty || []).filter(n => !P.has(n)).length, pn = P.size;   // v35.69 : 조사 화면과 같은 기준 (토요→수당 = 수당)
       text('rhFoot-satpay', `${+d.slice(5, 7)}/${+d.slice(8)} 토요 ${dn}명 · 수당 ${pn}명${r.conf ? ' · 확정' : ' · 조사중'}`); } catch (e) { if (valid()) text('rhFoot-satpay', '수당근무 조사 확인'); }
     if (S.me.acc) { try { const r = await api('accNotice'); if (!valid()) return; const n = Math.max(0, Number(r.count) || 0); text('rhFoot-acc', n ? `오늘 접수 ${n}건` : '오늘 접수 없음'); } catch (e) { if (valid()) text('rhFoot-acc', '사고 현황 확인'); } }
   }
