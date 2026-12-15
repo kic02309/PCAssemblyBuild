@@ -140,6 +140,9 @@ class CzActivity : AppCompatActivity() {
             override fun shouldOverrideUrlLoading(view: WebView, req: WebResourceRequest): Boolean {
                 val u = req.url
                 if (allowed(u)) return false
+                // 컴퓨존이 http 주소로 보내면 https 로 바꿔 엶 (이 앱은 http 를 막아 둠)
+                val h = (u.host ?: "").lowercase()
+                if (u.scheme == "http" && (h == "compuzone.co.kr" || h.endsWith(".compuzone.co.kr"))) { view.loadUrl(u.buildUpon().scheme("https").build().toString()); return true }
                 // 컴퓨존 밖 주소는 이 화면에서 열지 않음 (전화·문자 등은 폰 기본 앱으로)
                 if (u.scheme == "tel" || u.scheme == "sms" || u.scheme == "mailto") { try { startActivity(Intent(Intent.ACTION_VIEW, u)) } catch (_: Throwable) {} }
                 else toast("조립QC에서는 컴퓨존 화면만 열 수 있어요")
@@ -223,22 +226,26 @@ class CzActivity : AppCompatActivity() {
         return out
     }
 
-    /** 주문 사진 미리 고르기 창 — 모두 선택된 채로 (한 장씩만 받는 화면이면 첫 장만) */
+    /** 주문 사진 고르기 창 — 그 주문 사진만 보여주고 사원이 직접 고름 (한 장씩만 받는 화면이면 1장만) */
     private fun showSheet(order: String, list: List<Pair<Uri, String>>, multi: Boolean, params: WebChromeClient.FileChooserParams) {
-        val sel = BooleanArray(list.size) { multi || it == 0 }
+        val sel = BooleanArray(list.size)   // v1.0.11 : 미리 고르지 않음 · 사원이 눌러서 직접 고름
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18f), dp(16f), dp(18f), dp(4f)) }
         box.addView(TextView(this).apply { text = "주문 $order"; textSize = 21f; setTypeface(typeface, Typeface.BOLD); setTextColor(Color.parseColor("#1F2A44")); gravity = Gravity.CENTER })
         val sub = TextView(this).apply { textSize = 13f; setTextColor(Color.parseColor("#667085")); gravity = Gravity.CENTER; setPadding(0, dp(2f), 0, dp(10f)) }
         box.addView(sub)
+        box.addView(TextView(this).apply {
+            text = "넣은 뒤 컴퓨존 화면에서 [등록]을 직접 눌러야 고객에게 보내집니다"
+            textSize = 12f; setTextColor(Color.parseColor("#D33A3A")); gravity = Gravity.CENTER; setPadding(0, 0, 0, dp(10f))
+        })
         val grid = GridLayout(this).apply { columnCount = 3 }
         val cell = (resources.displayMetrics.widthPixels - dp(100f)) / 3
         val checks = ArrayList<TextView>(); val imgs = ArrayList<ImageView>()
         var dlg: AlertDialog? = null
         fun refresh() {
             val n = sel.count { it }
-            sub.text = "조립QC 사진 ${list.size}장 · ${n}장 선택" + if (multi) "" else " · 이 화면은 한 번에 1장씩 받아요"
+            sub.text = (if (n == 0) "조립QC 사진 ${list.size}장 · 올릴 사진을 눌러 고르세요" else "조립QC 사진 ${list.size}장 · ${n}장 선택") + if (multi) "" else " · 이 화면은 한 번에 1장씩 받아요"
             list.indices.forEach { i -> checks[i].visibility = if (sel[i]) View.VISIBLE else View.INVISIBLE; imgs[i].alpha = if (sel[i]) 1f else 0.35f }
-            dlg?.getButton(AlertDialog.BUTTON_POSITIVE)?.let { it.text = if (n > 0) "${n}장 넣기" else "사진을 골라 주세요"; it.isEnabled = n > 0 }
+            dlg?.getButton(AlertDialog.BUTTON_POSITIVE)?.let { it.text = if (n > 0) "${n}장 넣기" else "넣기"; it.isEnabled = n > 0 }
         }
         list.forEachIndexed { i, p ->
             val fr = FrameLayout(this)
@@ -263,10 +270,6 @@ class CzActivity : AppCompatActivity() {
             }
         }
         box.addView(ScrollView(this).apply { addView(grid) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        box.addView(TextView(this).apply {
-            text = "넣은 뒤 컴퓨존 화면에서 [등록]을 직접 눌러야 고객에게 보내집니다"
-            textSize = 12f; setTextColor(Color.parseColor("#D33A3A")); gravity = Gravity.CENTER; setPadding(0, dp(10f), 0, 0)
-        })
         var done = false
         val d = AlertDialog.Builder(this)
             .setView(box)
