@@ -61,14 +61,14 @@ object Nas {
     fun setOn(c: Context, on: Boolean) { sp(c).edit().putBoolean("on", on).apply(); if (on) { periodic(c); now(c) } }
     fun account(c: Context): String = sp(c).getString("id", "") ?: ""
     private fun password(c: Context): String = try { dec(sp(c).getString("pw", "") ?: "") } catch (_: Throwable) { "" }
-    fun clearAccount(c: Context) { sp(c).edit().remove("id").remove("pw").remove("base").putBoolean("on", false).apply() }
+    fun clearAccount(c: Context) { sp(c).edit().remove("id").remove("pw").remove("base").remove("authBad").putBoolean("on", false).apply() }
 
     fun state(c: Context): String {
         val s = sp(c); var wait = 0; var done = 0
         synchronized(lock) { val q = load(c); for (i in 0 until q.length()) { val st = q.getJSONObject(i).optInt("s"); if (st == 0) wait++ else if (st == 1) done++ } }
         return JSONObject().put("on", s.getBoolean("on", false)).put("id", s.getString("id", "")).put("has", !s.getString("pw", "").isNullOrEmpty())
             .put("base", s.getString("base", "")).put("wait", wait).put("sent", done).put("last", s.getLong("last", 0)).put("err", s.getString("err", ""))
-            .put("errT", s.getLong("errT", 0)).put("host", "$HOST:$PORT").toString()
+            .put("errT", s.getLong("errT", 0)).put("authBad", s.getBoolean("authBad", false)).put("host", "$HOST:$PORT").toString()
     }
 
     // ───────── 보낼 목록 ─────────
@@ -83,6 +83,7 @@ object Nas {
         synchronized(lock) {
             val q = load(c)
             for (i in 0 until q.length()) if (q.getJSONObject(i).optString("u") == uri) return
+            again.set(true)
             q.put(JSONObject().put("u", uri).put("o", clean(order)).put("n", clean(name).ifBlank { account(c) }).put("t", System.currentTimeMillis()).put("s", 0))
             save(c, q)
         }
@@ -250,7 +251,7 @@ object Nas {
             val a = connect(); login(a, id.trim(), pw)
             try {
                 val base = findBase(a)
-                sp(c).edit().putString("id", id.trim()).putString("pw", enc(pw)).putString("base", base).putBoolean("on", true).remove("err").apply()
+                sp(c).edit().putString("id", id.trim()).putString("pw", enc(pw)).putString("base", base).putBoolean("on", true).remove("err").remove("authBad").apply()
                 periodic(c); now(c)
                 r.put("ok", true).put("base", base).put("msg", "연결됨 · '$TOP' 폴더 쓰기 준비 완료")
             } finally { logout(a) }
@@ -262,18 +263,24 @@ object Nas {
 
     /** 보낼 목록 전송 (WorkManager 에서 호출) */
     private val running = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val again = java.util.concurrent.atomic.AtomicBoolean(false)
+    /** v1.0.12 : 전송 중에 새 사진이 들어오거나 다른 예약이 겹치면, 지금 전송이 끝난 직후 목록을 다시 보고 이어서 보냄 */
     fun run(c: Context) {
-        if (!running.compareAndSet(false, true)) return
-        try { runOnce(c) } finally { running.set(false) }
+        if (!running.compareAndSet(false, true)) { again.set(true); return }
+        try { var n = 0; do { again.set(false); runOnce(c); n++ } while (again.get() && n < 5) } finally { running.set(false) }
+        if (again.getAndSet(false)) now(c)
     }
     private fun runOnce(c: Context) {
         if (!isOn(c)) return
         val id = account(c); val pw = password(c)
         if (id.isEmpty() || pw.isEmpty()) return
+        if (sp(c).getBoolean("authBad", false)) return   // 비밀번호가 틀린 상태 → 다시 입력할 때까지 시도 안 함 (NAS 자동 차단 방지)
         val pending = synchronized(lock) { val q = load(c); (0 until q.length()).map { q.getJSONObject(it) }.filter { it.optInt("s") == 0 } }
         if (pending.isEmpty()) { prune(c); return }
         if (!reachable()) { note(c, "NAS에 닿지 않음 · 회사 와이파이에서 자동 전송"); return }
-        val a = try { connect().also { login(it, id, pw) } } catch (e: Throwable) { note(c, e.message ?: "연결 실패"); return }
+        val a = try { connect().also { login(it, id, pw) } } catch (e: Throwable) {
+            if (e is NasErr && e.code in listOf(400, 401, 402, 403, 404, 406)) { sp(c).edit().putBoolean("authBad", true).apply(); note(c, (e.message ?: "로그인 실패") + " · NAS 계정을 다시 입력해 주세요") }
+            else note(c, e.message ?: "연결 실패"); return }
         try {
             var base = sp(c).getString("base", "") ?: ""
             if (base.isEmpty()) { base = findBase(a); sp(c).edit().putString("base", base).apply() }
