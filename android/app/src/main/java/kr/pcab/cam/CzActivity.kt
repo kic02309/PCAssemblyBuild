@@ -226,12 +226,15 @@ class CzActivity : AppCompatActivity() {
         return out
     }
 
-    /** 주문 사진 고르기 창 — 그 주문 사진만 보여주고 사원이 직접 고름 (한 장씩만 받는 화면이면 1장만) */
-    private fun showSheet(order: String, list: List<Pair<Uri, String>>, multi: Boolean, params: WebChromeClient.FileChooserParams) {
-        val sel = BooleanArray(list.size)   // v1.0.11 : 미리 고르지 않음 · 사원이 눌러서 직접 고름
+    /** 주문 사진 고르기 창 — 그 주문 사진만 보여주고 사원이 직접 고름 (한 장씩만 받는 화면이면 1장만)
+     *  v1.0.13 : 갤러리식 — 길게 누르기 = 선택 시작 · 선택 중에는 짧게 눌러도 선택/해제 · 아무것도 안 골랐을 때 짧게 누르기 = 크게 보기(안에서 선택 · 지우기) */
+    private fun showSheet(order: String, list0: List<Pair<Uri, String>>, multi: Boolean, params: WebChromeClient.FileChooserParams) {
+        val items = list0.toMutableList()
+        val sel = LinkedHashSet<Uri>()   // 미리 고르지 않음 · 사원이 눌러서 직접 고름
+        val thumbs = HashMap<Uri, android.graphics.Bitmap>()
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18f), dp(16f), dp(18f), dp(4f)) }
         box.addView(TextView(this).apply { text = "주문 $order"; textSize = 21f; setTypeface(typeface, Typeface.BOLD); setTextColor(Color.parseColor("#1F2A44")); gravity = Gravity.CENTER })
-        val sub = TextView(this).apply { textSize = 13f; setTextColor(Color.parseColor("#667085")); gravity = Gravity.CENTER; setPadding(0, dp(2f), 0, dp(10f)) }
+        val sub = TextView(this).apply { textSize = 13f; setTextColor(Color.parseColor("#667085")); gravity = Gravity.CENTER; setPadding(0, dp(2f), 0, dp(4f)) }
         box.addView(sub)
         box.addView(TextView(this).apply {
             text = "넣은 뒤 컴퓨존 화면에서 [등록]을 직접 눌러야 고객에게 보내집니다"
@@ -239,35 +242,54 @@ class CzActivity : AppCompatActivity() {
         })
         val grid = GridLayout(this).apply { columnCount = 3 }
         val cell = (resources.displayMetrics.widthPixels - dp(100f)) / 3
-        val checks = ArrayList<TextView>(); val imgs = ArrayList<ImageView>()
         var dlg: AlertDialog? = null
         fun refresh() {
-            val n = sel.count { it }
-            sub.text = (if (n == 0) "조립QC 사진 ${list.size}장 · 올릴 사진을 눌러 고르세요" else "조립QC 사진 ${list.size}장 · ${n}장 선택") + if (multi) "" else " · 이 화면은 한 번에 1장씩 받아요"
-            list.indices.forEach { i -> checks[i].visibility = if (sel[i]) View.VISIBLE else View.INVISIBLE; imgs[i].alpha = if (sel[i]) 1f else 0.35f }
+            val n = sel.size
+            sub.text = (if (items.isEmpty()) "남은 사진이 없어요 · 갤러리에서 고르거나 닫아 주세요" else if (n == 0) "조립QC 사진 ${items.size}장 · 길게 눌러 고르세요 (짧게 누르면 크게 보기)" else "조립QC 사진 ${items.size}장 · ${n}장 선택 · 눌러서 더 고르기") + if (multi) "" else " · 이 화면은 한 번에 1장씩 받아요"
+            for (k in 0 until grid.childCount) {
+                val fr = grid.getChildAt(k) as FrameLayout; val u = fr.tag as Uri; val on = sel.contains(u)
+                fr.getChildAt(0).alpha = if (on) 1f else 0.35f
+                fr.getChildAt(2).visibility = if (on) View.VISIBLE else View.INVISIBLE
+            }
             dlg?.getButton(AlertDialog.BUTTON_POSITIVE)?.let { it.text = if (n > 0) "${n}장 넣기" else "넣기"; it.isEnabled = n > 0 }
         }
-        list.forEachIndexed { i, p ->
-            val fr = FrameLayout(this)
-            val im = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP; setBackgroundColor(Color.parseColor("#D9DEE7")) }
-            fr.addView(im, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-            val nm = TextView(this).apply { text = p.second.removePrefix(order).ifBlank { p.second }; textSize = 11f; setTextColor(Color.WHITE); setShadowLayer(3f, 0f, 1f, Color.BLACK); setPadding(dp(4f), 0, dp(4f), dp(2f)) }
-            fr.addView(nm, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
-            val ck = TextView(this).apply {
-                text = "✓"; textSize = 13f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
-                background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.parseColor("#2B56A8")); setStroke(dp(1.5f), Color.WHITE) }
+        lateinit var rebuild: () -> Unit
+        fun toggle(p: Pair<Uri, String>) {
+            if (multi) { if (!sel.remove(p.first)) sel.add(p.first) } else { if (sel.contains(p.first)) sel.clear() else { sel.clear(); sel.add(p.first) } }
+            refresh()
+        }
+        fun askDelete(p: Pair<Uri, String>, after: () -> Unit) {
+            AlertDialog.Builder(this).setTitle("이 사진을 지울까요?").setMessage(p.second + "\n폰에서도 지워지고 되돌릴 수 없어요.")
+                .setNegativeButton("취소", null)
+                .setPositiveButton("지우기") { _, _ ->
+                    val ok = try { contentResolver.delete(p.first, null, null) > 0 } catch (_: Throwable) { false }
+                    if (ok) { items.remove(p); sel.remove(p.first); thumbs.remove(p.first); rebuild(); after() } else toast("지우지 못했어요")
+                }.show()
+        }
+        rebuild = {
+            grid.removeAllViews()
+            items.forEach { p ->
+                val fr = FrameLayout(this).apply { tag = p.first }
+                val im = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP; setBackgroundColor(Color.parseColor("#D9DEE7")) }
+                fr.addView(im, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+                val nm = TextView(this).apply { text = p.second.removePrefix(order).ifBlank { p.second }; textSize = 11f; setTextColor(Color.WHITE); setShadowLayer(3f, 0f, 1f, Color.BLACK); setPadding(dp(4f), 0, dp(4f), dp(2f)) }
+                fr.addView(nm, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
+                val ck = TextView(this).apply {
+                    text = "✓"; textSize = 13f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+                    background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.parseColor("#2B56A8")); setStroke(dp(1.5f), Color.WHITE) }
+                }
+                fr.addView(ck, FrameLayout.LayoutParams(dp(24f), dp(24f), Gravity.TOP or Gravity.END).apply { setMargins(0, dp(4f), dp(4f), 0) })
+                fr.setOnClickListener { if (sel.isNotEmpty()) toggle(p) else showBig(p, { sel.contains(p.first) }, { toggle(p) }, { done2 -> askDelete(p, done2) }) }   // 한 장이라도 고르면 선택 모드 (짧게 눌러도 선택/해제) · 모두 해제하면 다시 크게 보기
+                fr.setOnLongClickListener { toggle(p); try { fr.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS) } catch (_: Throwable) {}; true }
+                grid.addView(fr, GridLayout.LayoutParams().apply { width = cell; height = cell; setMargins(dp(2f), dp(2f), dp(2f), dp(2f)) })
+                val cached = thumbs[p.first]
+                if (cached != null) im.setImageBitmap(cached)
+                else io.execute {
+                    val bmp = try { contentResolver.loadThumbnail(p.first, Size(320, 320), null) } catch (_: Throwable) { null }
+                    if (bmp != null) runOnUiThread { thumbs[p.first] = bmp; im.setImageBitmap(bmp) }
+                }
             }
-            fr.addView(ck, FrameLayout.LayoutParams(dp(24f), dp(24f), Gravity.TOP or Gravity.END).apply { setMargins(0, dp(4f), dp(4f), 0) })
-            fr.setOnClickListener {
-                if (multi) sel[i] = !sel[i] else { sel.fill(false); sel[i] = true }
-                refresh()
-            }
-            grid.addView(fr, GridLayout.LayoutParams().apply { width = cell; height = cell; setMargins(dp(2f), dp(2f), dp(2f), dp(2f)) })
-            checks.add(ck); imgs.add(im)
-            io.execute {
-                val bmp = try { contentResolver.loadThumbnail(p.first, Size(320, 320), null) } catch (_: Throwable) { null }
-                if (bmp != null) runOnUiThread { im.setImageBitmap(bmp) }
-            }
+            refresh()
         }
         box.addView(ScrollView(this).apply { addView(grid) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         var done = false
@@ -275,7 +297,7 @@ class CzActivity : AppCompatActivity() {
             .setView(box)
             .setPositiveButton("넣기") { _, _ ->
                 done = true
-                val out = list.indices.filter { sel[it] }.map { list[it].first }.toTypedArray()
+                val out = items.map { it.first }.filter { sel.contains(it) }.toTypedArray()
                 if (out.isEmpty()) deliver(null) else { mark(applicationContext, order); deliver(out) }
             }
             .setNeutralButton("갤러리에서 직접 고르기") { _, _ -> done = true; openGallery(params, multi) }
@@ -284,6 +306,41 @@ class CzActivity : AppCompatActivity() {
             .create()
         dlg = d
         d.show()
-        refresh()
+        rebuild()
+    }
+
+    /** 크게 보기 — 화면 가득 한 장 · 아래 [선택] [지우기] [닫기] */
+    private fun showBig(p: Pair<Uri, String>, isSel: () -> Boolean, onToggle: () -> Unit, onDelete: (() -> Unit) -> Unit) {
+        val dl = android.app.Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
+        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.BLACK) }
+        root.addView(TextView(this).apply { text = p.second; setTextColor(Color.WHITE); textSize = 14f; gravity = Gravity.CENTER; setPadding(dp(14f), dp(14f), dp(14f), dp(14f)) })
+        val im = ImageView(this).apply { scaleType = ImageView.ScaleType.FIT_CENTER }
+        root.addView(im, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(dp(10f), dp(10f), dp(10f), dp(16f)) }
+        fun btn(t: String, bg: String, on: () -> Unit) = TextView(this).apply {
+            text = t; setTextColor(Color.WHITE); textSize = 16f; gravity = Gravity.CENTER; setPadding(0, dp(14f), 0, dp(14f))
+            background = GradientDrawable().apply { cornerRadius = dp(12f).toFloat(); setColor(Color.parseColor(bg)) }
+            setOnClickListener { on() }
+        }
+        lateinit var selB: TextView
+        fun paint() { val on = isSel(); selB.text = if (on) "✓ 선택됨" else "선택"; (selB.background as GradientDrawable).setColor(Color.parseColor(if (on) "#2B56A8" else "#3A3A40")) }
+        selB = btn("선택", "#3A3A40") { onToggle(); paint() }
+        val lp = { LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { setMargins(dp(4f), 0, dp(4f), 0) } }
+        row.addView(selB, lp())
+        row.addView(btn("지우기", "#B3261E") { onDelete { dl.dismiss() } }, lp())
+        row.addView(btn("닫기", "#3A3A40") { dl.dismiss() }, lp())
+        root.addView(row)
+        paint()
+        dl.setContentView(root)
+        dl.show()
+        io.execute {
+            val bmp = try {
+                android.graphics.ImageDecoder.decodeBitmap(android.graphics.ImageDecoder.createSource(contentResolver, p.first)) { dec, info, _ ->
+                    val big = maxOf(info.size.width, info.size.height); var sz = 1; while (big / (sz * 2) >= 1800) sz *= 2
+                    dec.setTargetSampleSize(sz)
+                }
+            } catch (_: Throwable) { null }
+            if (bmp != null) runOnUiThread { im.setImageBitmap(bmp) }
+        }
     }
 }
