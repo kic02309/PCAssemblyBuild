@@ -3655,6 +3655,7 @@ body.dark .ddline-state,[data-theme="dark"] .ddline-state{background:#243f68;col
 #main .prpg .pr-items table.prt :is(input,select){width:100%!important;min-width:0!important;max-width:100%;box-sizing:border-box}
 #main .prpg .pr-items table.prt :is(.i-model,.i-case,.i-cooler,.i-psu){text-align:left}
 #main .prpg .pr-items table.prt .i-del{padding:5px 7px}
+#main .prpg .pr-carry{font-size:11.5px;font-weight:700;color:#b45309;margin-top:3px;white-space:nowrap}#main .prpg .pr-carry.o{color:#64748b}#main .prpg .pr-carry.l{color:#2563eb}
 #main .prpg .pr-items table.prt :is(.i-cs,.i-cl){padding-left:2px;padding-right:2px;white-space:nowrap}
 #main .prpg .pr-people table.prt{width:100%;min-width:800px;table-layout:fixed}
 #main .prpg .pr-people table.prt th:first-child{width:64px}
@@ -4809,6 +4810,7 @@ html[data-theme=dark] .lo-meta-status[data-saved=true]{color:#8ad5c6}
 .hp .tx{position:absolute;left:20px;top:0;bottom:0;display:flex;align-items:center;gap:6px;font-size:22px;color:#fff;paint-order:stroke fill;-webkit-text-stroke:5px #07131f}
 .hp .tx b{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}.hp .tx small{font-size:20px;color:#d6e6f7;font-weight:600}
 body.lo-hub-lost::before{content:'⚠ 스위치(아두이노) 연결 끊김 · 자동으로 다시 연결 중 — 지금 누른 버튼은 반영되지 않습니다';position:fixed;left:0;right:0;top:0;z-index:2147483000;background:#dc2626;color:#fff;font-weight:800;font-size:18px;text-align:center;padding:10px;box-shadow:0 2px 10px #0006;animation:loHubBlink 1s steps(2) infinite}@keyframes loHubBlink{50%{background:#991b1b}}
+#loErrBand{position:fixed;left:0;right:0;bottom:0;z-index:2147483000;background:#dc2626;color:#fff;font-weight:800;font-size:30px;text-align:center;padding:14px 20px;box-shadow:0 -2px 12px #0006}
 .nw-sw{width:230px;flex:none;position:relative}
 .nw-sw .nw-half{display:none;position:absolute;inset:0;box-sizing:border-box;background:linear-gradient(160deg,#ffb547,#f08a00);border:4px solid #ffe2a8;color:#1a1200;border-radius:28px;flex-direction:column;align-items:center;justify-content:center;gap:10px;box-shadow:0 0 0 6px rgba(255,170,40,.35),0 0 40px rgba(255,170,40,.5)}.nw-sw.half .nw-half{display:flex}.nw-sw .nw-half b{font-size:96px;font-weight:900;line-height:1}.nw-sw .nw-half small{font-size:24px;font-weight:800;white-space:nowrap}.nw-sw svg{display:block;width:230px;height:230px}.nw-sw .sp{display:none}.nw-sw[data-pressed="true"] .sp{display:inline}.nw-sw[data-pressed="true"] .si{display:none}
 .nw-note{font-size:20px;color:#bbd3ee;text-align:center}
@@ -9717,7 +9719,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v35.59';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v35.60';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -19970,6 +19972,16 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
   const hubPressOf = sid => +hubPressGet()[sid] === 2 ? 2 : 1;
   const hubHalfGet = () => { try { const o = JSON.parse(localStorage.getItem('loHubHalf') || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } };
   function hubHalfSet(sid, key) { const o = hubHalfGet(); if (key) o[sid] = key; else delete o[sid]; try { localStorage.setItem('loHubHalf', JSON.stringify(o)); } catch (e) { } loHalfShow(sid, !!key); }
+  // v35.60 : 완료가 거부되면 그 자리 작업 모니터에 빨간 글씨로 이유 표시 (같은 PC 창끼리 저장값으로 전달)
+  function hubErrSet(sid, msg) { try { if (msg) localStorage.setItem('loHubErr', JSON.stringify({ sid, msg, t: Date.now() })); else { const o = JSON.parse(localStorage.getItem('loHubErr') || 'null'); if (o && o.sid === sid) localStorage.removeItem('loHubErr'); } } catch (e) { } loErrPaint(); }
+  function loErrPaint() {
+    let o = null; try { o = JSON.parse(localStorage.getItem('loHubErr') || 'null'); } catch (e) { }
+    const root = document.getElementById('loWork'), old = document.getElementById('loErrBand'); if (old) old.remove();
+    if (!root || !o || o.sid !== loCurrentSeat()?.id || Date.now() - o.t > 120000) return;
+    const d = document.createElement('div'); d.id = 'loErrBand'; d.textContent = '⚠ 완료되지 않았습니다 · ' + o.msg; document.body.appendChild(d);
+    setTimeout(() => { if (d.isConnected) d.remove(); }, Math.max(1000, 120000 - (Date.now() - o.t)));
+  }
+  window.addEventListener('storage', e => { if (e.key === 'loHubErr') loErrPaint(); });
   function hubMap(r) { let m = null; try { m = JSON.parse(localStorage.getItem('loHubMap') || 'null'); } catch (e) { } return m && typeof m === 'object' ? m : hubDefaultMap(r); }
   function hubStName(r, id) { const st = r?.stations?.find(x => x.id === id); return st ? `${loLineName(st.line)} ${+st.stage + 1}공정 · ${st.assignedName || '담당 없음'}` : ''; }
   function hubPaint() {
@@ -19995,11 +20007,12 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     }
     try {
       await loCall('complete', Object.assign({}, st.current, { station: st.id, requestId: 'btn_' + loId(), cfgVer: r.cfgVer, hub: '1' }));
-      hubAdd(n, true, '', st);
+      hubAdd(n, true, '', st); hubErrSet(sid, '');
     } catch (e) {
-      if (!again && /충돌/.test(e.message || '')) { await loRefresh(LO.epoch, true); return hubDo(n, true); }
+      const tries = +again || 0;   // v35.60 : 충돌(화면이 오래됨)은 새로 불러와 3번까지 다시 시도
+      if (tries < 3 && /충돌/.test(e.message || '')) { await loRefresh(LO.epoch, true); return hubDo(n, tries + 1); }
       if (hubPressOf(sid) === 2) hubHalfSet(sid, unitKey);   // 완료 실패 = 1/2 상태로 되돌림 (다시 누르면 완료 시도)
-      hubAdd(n, false, e.message || '완료 실패');
+      hubAdd(n, false, e.message || '완료 실패'); hubErrSet(sid, e.message || '완료 실패');
     } finally { await loRefresh(LO.epoch, true); }
   }
   async function hubPump() { if (HUB.busy) return; HUB.busy = true; try { while (HUB.q.length) await hubDo(HUB.q.shift()); } finally { HUB.busy = false; } }
@@ -21453,7 +21466,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
       <div class="card prc pr-items"><div class="mgch"><b>① 생산 목록</b><span class="muted">공동생산 + 개별 조립 · 사양표는 한 번에 여러 건 붙여넣기 가능</span><span style="flex:1"></span>${ed ? '<button id="prpaste" class="primary sm">📋 사양표 붙여넣기</button><button id="pradd" class="sm">＋ 직접 추가</button>' : ''}</div>
         <div style="overflow:auto"><table class="list prt"><colgroup><col style="width:6%"><col style="width:9%"><col style="width:5%"><col style="width:18%"><col style="width:14%"><col style="width:5%"><col style="width:14%"><col style="width:5%"><col style="width:10%"><col style="width:4%"><col style="width:5%"><col style="width:6%"><col style="width:3%"></colgroup><thead><tr><th class="l">구분</th><th>제조번호</th><th title="재고 적재구역 (제품코드 목록 → 본체 목록 붙여넣기)">구역</th><th>모델명</th><th>케이스</th><th>난이도</th><th>CPU쿨러</th><th>난이도</th><th>파워</th><th>수량</th><th>환산</th><th>등록</th><th></th></tr></thead><tbody>
         ${R.items.map(x => { const mob = !!x.mob; return `<tr data-it="${x.id}" class="${x.conv == null ? 'prbad' : ''}"><td class="pr-source-cell">${mob ? `<div class="pr-mobile-source" title="폰 입력 · ${esc(x.src)}${x.src === '개별' ? ' · ' + esc(x.whoName || uname(x.who)) : ''}"><div class="pr-mobile-source-kind"><span class="rtag pmt">폰</span><span class="pr-source-label">${esc(x.src)}</span></div>${x.src === '개별' ? `<span class="pr-mobile-person">${esc(x.whoName || uname(x.who))}</span>` : ''}</div>` : `<select class="i-src" ${dis}>${opt(['공동', '개별'], x.src)}</select>${x.src === '개별' ? who(x.who, 'i-who') : ''}`}</td>
-          <td><input class="i-no" value="${esc(x.no || '')}" ${dis || (mob ? 'disabled' : '')} style="width:110px"></td><td>${(z => z ? `<span class="pr-zone">${esc(z)}</span>` : '<span class="muted">—</span>')(prZoneOf(x))}</td><td><input class="i-model" value="${esc(x.model || '')}" placeholder="확인 필요" ${dis} style="width:170px"></td>
+          <td><input class="i-no" value="${esc(x.no || '')}" ${dis || (mob ? 'disabled' : '')} style="width:110px">${x.carry && x.carry.from ? `<div class="pr-carry" title="상황판 미완료 작업 자동 이월">↩ ${esc(String(x.carry.from).slice(5).replace('-', '/'))} 이월</div>` : ''}${x.carriedOut ? `<div class="pr-carry o" title="남은 수량은 다음 날 목록으로 자동 이월">→ ${+x.carriedOut}대 이월됨</div>` : ''}${(P.loActive || {})[x.id] ? `<div class="pr-carry l" title="라인 상황판에서 진행 중">▶ 상황판 진행 ${+P.loActive[x.id]}대</div>` : ''}</td><td>${(z => z ? `<span class="pr-zone">${esc(z)}</span>` : '<span class="muted">—</span>')(prZoneOf(x))}</td><td><input class="i-model" value="${esc(x.model || '')}" placeholder="확인 필요" ${dis} style="width:170px"></td>
           <td><input class="i-case" value="${esc(x.case || '')}" placeholder="확인 필요" ${dis} style="width:130px"></td><td><select class="i-cs ${x.cs ? '' : 'need'}" ${dis}><option value="">-</option>${opt(PR_CS, x.cs)}</select></td>
           <td><input class="i-cooler" value="${esc(x.cooler || '')}" placeholder="확인 필요" ${dis} style="width:130px"></td><td><select class="i-cl ${x.cl ? '' : 'need'}" ${dis}><option value="">-</option>${opt(PR_CL, x.cl)}</select></td>
           <td><input class="i-psu" value="${esc(x.psu || '')}" placeholder="확인 필요" ${dis} style="width:110px"></td><td><input class="i-q" type="number" min="1" value="${esc(x.q || '')}" ${dis} style="width:56px"></td>
@@ -21474,9 +21487,11 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     prWorkerMount(P,R,box);
     if (!ed) return;
     const itemOf = tr => { const id = tr.dataset.it; if (id[0] === 'm' && !dr.items.find(x => x.id === id)) { const mid = id.slice(1); dr.mobEdit[mid] = dr.mobEdit[mid] || {}; return dr.mobEdit[mid]; } return dr.items.find(x => x.id === id); };
-    const bindF = (sel, key, num) => $$(sel, box).forEach(el => (el.onchange = () => { const it = itemOf(el.closest('tr')); if (!it) return; it[key] = num ? +el.value : el.value; prDirty(); }));
+    // v35.60 : 라인 상황판에서 진행 중인 줄은 지우거나 제조번호·모델·수량을 바꾸기 전에 경고 (기본 = 취소)
+    const prLiveOk = async (it, what) => { const n = +((P.loActive || {})[it && it.id] || 0); if (!n) return true; return await confirmBox(`<b>라인 상황판에서 진행 중인 작업입니다</b> (남은 ${n}대)<br>${what}하면 실적이 맞지 않을 수 있습니다.<br><span class="muted">끝나지 않은 작업은 다음 날 목록으로 <b>자동 이월</b>됩니다 · 지우고 다시 등록하지 마세요</span>`, `그래도 ${what}`); };
+    const bindF = (sel, key, num) => $$(sel, box).forEach(el => (el.onchange = async () => { const it = itemOf(el.closest('tr')); if (!it) return; if (['no', 'model', 'q'].includes(key) && !(await prLiveOk(it, '수정'))) { el.value = it[key] == null ? '' : it[key]; return; } it[key] = num ? +el.value : el.value; prDirty(); }));
     bindF('.i-src', 'src'); bindF('.i-who', 'who'); bindF('.i-no', 'no'); bindF('.i-model', 'model'); bindF('.i-case', 'case'); bindF('.i-cs', 'cs'); bindF('.i-cooler', 'cooler'); bindF('.i-cl', 'cl'); bindF('.i-psu', 'psu'); bindF('.i-q', 'q', 1);
-    $$('.i-del', box).forEach(b => (b.onclick = async () => { const id = b.closest('tr').dataset.it; if (id[0] === 'm' && !dr.items.find(x => x.id === id)) { if (!(await confirmBox('이 폰 입력을 생산 목록에서 뺄까요?<br><span class="muted">작업자 입력 기록은 남습니다</span>', '빼기'))) return; dr.mobEx.push(id.slice(1)); } else dr.items = dr.items.filter(x => x.id !== id); prDirty(); }));
+    $$('.i-del', box).forEach(b => (b.onclick = async () => { const id = b.closest('tr').dataset.it; if (id[0] === 'm' && !dr.items.find(x => x.id === id)) { if (!(await confirmBox('이 폰 입력을 생산 목록에서 뺄까요?<br><span class="muted">작업자 입력 기록은 남습니다</span>', '빼기'))) return; dr.mobEx.push(id.slice(1)); } else { if (!(await prLiveOk(dr.items.find(x => x.id === id), '삭제'))) return; dr.items = dr.items.filter(x => x.id !== id); } prDirty(); }));
     const othOf = tr => dr.oth.find(x => x.id === tr.dataset.ot);
     const bindO = (sel, key, num) => $$(sel, box).forEach(el => (el.onchange = () => { const o = othOf(el.closest('tr')); if (!o) return; o[key] = num ? +el.value : el.value; prDirty(); }));
     bindO('.o-who', 'who'); bindO('.o-cat', 'cat'); bindO('.o-min', 'mins', 1); bindO('.o-rs', 'reason');
