@@ -2720,6 +2720,9 @@ html.q1v2 .q1ask:has(.q1mxw) .q1ask-b button{border:0;border-radius:14px;backgro
 .q1s-nm{margin:10px 16px 4px;font-size:12.5px;color:#71717a;text-align:center;line-height:1.5}.q1s-nm.ok{color:#4ade80}.q1s-nm.bad{color:#f87171}
 .q1gl-c .nas{position:absolute;right:6px;bottom:6px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:900;z-index:1;color:#fff}.q1gl-c .nas.ok{background:#22c55e}.q1gl-c .nas.w{background:rgba(0,0,0,.55);border:1.5px solid #f59e0b;color:#f59e0b;box-sizing:border-box}
 .q1gl2.sel .q1gl-c .nas{display:none}.q1gl-d em{font-style:normal}.q1gl-d em.ok{color:#4ade80}.q1gl-d em.w{color:#f59e0b}
+/* v35.63 : 컴퓨존 조립완료 사진 업로드 (조립QC 앱 1.0.10+) */
+.q1gl-cz{display:block;width:calc(100% - 28px);margin:0 14px 8px;border:0;border-radius:12px;background:#2b56a8;color:#fff;font:700 14px/1 inherit;font-family:inherit;padding:12px 0}.q1gl-d .czm{color:#7dc0ff;margin-left:6px}.q1gl-d button.czo{border:0;background:rgba(125,192,255,.14);color:#7dc0ff;border-radius:9px;font:700 11.5px/1 inherit;font-family:inherit;padding:5px 9px;margin-left:8px}
+.q1v2r.q1czr{bottom:calc(196px + var(--sab,0px))}.q1v2r.q1czr b.ok{color:#4ade80}
 .q1gl2 .q1gl-h b{white-space:nowrap}.q1gl-nas{white-space:nowrap;flex:none;margin-left:8px;font-size:11.5px;font-weight:700;color:#f59e0b;background:rgba(245,158,11,.14);border-radius:10px;padding:3px 9px;vertical-align:middle}
 .q1s-pk{position:absolute;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end}.q1s-pk .q1s-sh{border-radius:26px 26px 0 0}
 .q1s-op{display:flex;width:100%;align-items:center;gap:14px;padding:15px 20px;border:0;border-top:1px solid #26262b;background:none;color:#fff;font:500 15px/1.3 inherit;font-family:inherit;text-align:left}
@@ -9728,7 +9731,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v35.62';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v35.63';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -22451,7 +22454,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
   // 흐름 : 시작 → ① 전표 (가까이 읽기 → 틀 맞춰 찍기) → ② CMOS (가까이 읽기 → 틀 맞춰 찍기, 1~2장) → 비교·확정 → ③ 본체 자유 촬영 → 마감
   const Q1K = ['cpu', 'mem', 'ssd', 'hdd'];
   if (/[?&]qtest=1/.test(location.search)) window.__q1t = { qcpSet: r => qcpSet(r), qcParse: t => qcParse(t), q1Expect: P => q1Expect(P), q1Expect2: P => q1Expect2(P), c1Match: (t, e, x) => c1Match(t, e, x), q1DocLike: (Q, t) => q1DocLike(Q, t), q1MbVga: (Q, t) => (q1MbVga(Q, t), Q), mbv: t => Q1_MBV.filter(v => v[1].test(t)).map(v => v[0]), vgaShort: n => qxVgaShort(n), vendor: t => (c1Vendor(String(t || '').replace(/[\[【][^\]】\n]{0,24}[\]】]/g, ' ')) || {}).id || '' };   // v33.66 : 시험 묶음 (tests/qc1) — 주소에 ?qtest=1 일 때만
-  function q1Reset() { S.q1 = { step: 'start', ph: 'read', order: '', ordC: null, items: {}, cand: {}, E: null, E2: {}, cm: {}, bad: {}, w: {}, cov: {}, fitC: null, shots: 0, cshots: 0, msg: '', last: S.q1 && S.q1.last }; }
+  function q1Reset() { S.q1 = { step: 'start', ph: 'read', order: '', ordC: null, items: {}, cand: {}, E: null, E2: {}, cm: {}, bad: {}, w: {}, cov: {}, fitC: null, shots: 0, cshots: 0, msg: '', last: S.q1 && S.q1.last, czLast: S.q1 && S.q1.czLast }; }
   const q1B = () => window.PCABCam || null;
   function q1Call(fn, ...a) { try { const b = q1B(); if (b && typeof b[fn] === 'function') return b[fn](...a); } catch (e) { console.warn('PCABCam.' + fn, e); } }
   const q1Frame = s => q1Call('frame', s);
@@ -22630,7 +22633,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     Q.bodyI = (Q.bodyI || 1) + 1; Q.cm = {}; Q.bad = {}; Q.w = {}; Q.cov = {}; Q.cshots = 0; Q.shotK = {}; Q.pgC = 0; Q.pgSig = ''; Q.shots = 0; Q.result = null; Q.saved = null; Q.ready = false; Q.cheered = 0; Q.forced = false; Q.autoShot = false; Q.partial = null; Q.altHit = {}; Q.busyShot = false; Q.fitC = 0; Q.msg = '';
     if (Q.vis) Object.keys(Q.vis).forEach(k => { if (k[0] === '@') delete Q.vis[k]; });
     Q.step = 'cmos'; Q.ph = 'guide'; Q.tCm = Date.now(); q1Snd('pop'); renderQc1(); }
-  function q1Close() { const Q = S.q1; if (Q.gen && Q.step === 'free') { const od = Q.order, n = Q.shots || 0; q1Unsave(); q1Reset(); renderQc1(); setTimeout(() => q1Cheer('✓ ' + od + ' · ' + n + '장 저장 · 마감'), 150); return; }   /* v35.52 : 일반 촬영 = 마감하면 끝 */ if ((Q.bodyN || 1) > 1 && (Q.bodyI || 1) < Q.bodyN) return q1NextBody(Q); const last = { order: Q.order, result: Q.result, shots: Q.shots }; q1Unsave(); q1Reset(); S.q1.last = last; renderQc1(); }
+  function q1Close() { const Q = S.q1; if (Q.order && !Q.practice && !((Q.bodyN || 1) > 1 && (Q.bodyI || 1) < Q.bodyN)) S.q1.czLast = Q.order;   /* v35.63 : 마감한 주문 → 카메라 화면에 [컴퓨존 사진 올리기] */ if (Q.gen && Q.step === 'free') { const od = Q.order, n = Q.shots || 0; q1Unsave(); q1Reset(); renderQc1(); setTimeout(() => q1Cheer('✓ ' + od + ' · ' + n + '장 저장 · 마감'), 150); return; }   /* v35.52 : 일반 촬영 = 마감하면 끝 */ if ((Q.bodyN || 1) > 1 && (Q.bodyI || 1) < Q.bodyN) return q1NextBody(Q); const last = { order: Q.order, result: Q.result, shots: Q.shots }; q1Unsave(); q1Reset(); S.q1.last = last; renderQc1(); }
 
   // v32.19 : 왼쪽 수량 칸 '2개'를 코드와 같은 높이에서 찾아 수량으로 (기본 사양 메모리 2개 등 — 코드는 한 번만 찍힘)
   function q1QtyFix(lines, M) {
@@ -23182,13 +23185,15 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     try { const r = q1Call('photoList', 1); if (r === undefined || r === null) return; const L = JSON.parse(r) || []; if (!L.length) return;
       const u = q1Call('photoThumb', L[0].u, 120); if (!u) return; b.style.backgroundImage = 'url(' + u + ')'; if (!Q1V2) b.style.display = ''; } catch (e) { }
   }
+  const q1CzOk = () => { const b = q1B(); return !!(b && typeof b.czOpen === 'function'); };   // v35.63 : 컴퓨존 사진 업로드 (앱 1.0.10+)
+  const q1CzMarks = () => { try { return JSON.parse(q1Call('czMarks') || '{}') || {}; } catch (e) { return {}; } };
   async function q1Gallery() {   // v35.56 : 사진첩 — 날짜별 / 주문별 묶어 보기 · 두 손가락(또는 − +)으로 칸 크기 · 길게 눌러 여러 장 선택 → 지우기 (v33.39 : 크게 보기 · 넘기기 · 확대는 그대로)
     const raw = q1Call('photoList', 400);
     const host = document.createElement('div'); host.className = 'q1gl q1gl2';
     const gk = k => q1PK(k), gget = (k, d) => { try { return localStorage.getItem(gk(k)) || d; } catch (e) { return d; } }, gset = (k, v) => { try { localStorage.setItem(gk(k), v); } catch (e) { } };
     let by = gget('q1gby', 'date'), col = Math.max(2, Math.min(6, parseInt(gget('q1gcol', '3'), 10) || 3)), sel = null;
     host.innerHTML = `<div class="q1gl-h"><b>조립검수 사진</b><div class="q1gl-hr"><button type="button" class="q1gl-sz" data-z="1" aria-label="작게">−</button><button type="button" class="q1gl-sz" data-z="-1" aria-label="크게">＋</button><button type="button" class="q1gl-sb" data-sel>선택</button><button type="button" class="q1gl-x" data-x aria-label="닫기">✕</button></div></div>
-      <div class="q1gl-seg"><button type="button" data-by="date">날짜별</button><button type="button" data-by="order">주문별</button></div><div class="q1gl-g" id="q1glg"></div>
+      <div class="q1gl-seg"><button type="button" data-by="date">날짜별</button><button type="button" data-by="order">주문별</button></div>${q1CzOk() ? '<button type="button" class="q1gl-cz" data-cz="">컴퓨존 사진 올리기</button>' : ''}<div class="q1gl-g" id="q1glg"></div>
       <div class="q1gl-bar" hidden><span id="q1glsn">0장 선택</span><button type="button" data-all>전체</button><button type="button" class="d" data-del>지우기</button></div><div class="q1gl-cf" hidden></div>`;
     document.body.appendChild(host);
     { const nw = (() => { try { return JSON.parse(raw || '[]').filter(o => o.s === 0).length; } catch (e) { return 0; } })(); if (nw) { const b = document.createElement('span'); b.className = 'q1gl-nas'; b.textContent = '대기 ' + nw; b.title = 'NAS 전송 대기 ' + nw + '장'; host.querySelector('.q1gl-hr').prepend(b); } }   // v35.61
@@ -23200,7 +23205,9 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     const dk = t => { const d = new Date(t * 1000); return d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate(); };
     const dl = t => { const d = new Date(t * 1000), n = Date.now() / 1000; return dk(t) === dk(n) ? '오늘' : dk(t) === dk(n - 86400) ? '어제' : (d.getMonth() + 1) + '월 ' + d.getDate() + '일'; };
     const nm = o => String(o.n || '').replace(/\.jpe?g$/i, ''), od = o => (nm(o).match(/^(\d{6,10})/) || [])[1] || '';
-    const thumbs = new Map();
+    const thumbs = new Map(); let czM = q1CzMarks();
+    const czVis = () => { if (document.visibilityState === 'visible' && host.isConnected) { czM = q1CzMarks(); draw(); } else if (!host.isConnected) document.removeEventListener('visibilitychange', czVis); };   // 컴퓨존 화면에서 돌아오면 ✓ 다시 그림
+    if (q1CzOk()) document.addEventListener('visibilitychange', czVis);
     const draw = () => {
       host.querySelectorAll('[data-by]').forEach(x => x.classList.toggle('on', x.dataset.by === by));
       g.style.setProperty('--col', col); g.innerHTML = '';
@@ -23209,7 +23216,8 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
       L.forEach((o, i) => { const k = by === 'order' ? (od(o) || '기타') : String(dk(o.t)); if (!G.has(k)) G.set(k, []); G.get(k).push(i); });
       G.forEach((ix, k) => { const f = L[ix[0]], h = document.createElement('div'); h.className = 'q1gl-d';
         const nq = ix.filter(i => L[i].s !== undefined).length, nd = ix.filter(i => L[i].s === 1).length, ns = nq ? ` · <em class="${nd < nq ? 'w' : 'ok'}">NAS ${nd}/${nq}</em>` : '';   // v35.61 : NAS 올림/대상
-        h.innerHTML = by === 'order' ? `<b>${k === '기타' ? '주문번호 없음' : '주문 ' + esc(k)}</b><span>${ix.length}장 · ${dl(f.t)} ${hm(f.t)}${ns}</span>` : `<b>${dl(f.t)}</b><span>${ix.length}장${ns}</span>`;
+        const cz = by === 'order' && k !== '기타' && q1CzOk() ? (czM[k] ? '<em class="czm">컴퓨존 ✓</em>' : `<button type="button" class="czo" data-cz="${esc(k)}">컴퓨존 ›</button>`) : '';   // v35.63 : ✓ = 조립QC에서 사진을 넣은 주문 (등록 성공 여부는 컴퓨존에서 확인)
+        h.innerHTML = by === 'order' ? `<b>${k === '기타' ? '주문번호 없음' : '주문 ' + esc(k)}${cz}</b><span>${ix.length}장 · ${dl(f.t)} ${hm(f.t)}${ns}</span>` : `<b>${dl(f.t)}</b><span>${ix.length}장${ns}</span>`;
         g.appendChild(h);
         ix.forEach(i => { const o = L[i], c = document.createElement('div'); c.className = 'q1gl-c'; c.dataset.i = i; c.innerHTML = `<i class="ck"></i>${o.s === 1 ? '<i class="nas ok">✓</i>' : o.s === 0 ? '<i class="nas w">↑</i>' : ''}<small>${esc(nm(o))}</small>`; const u = thumbs.get(o.u); if (u) { const im = document.createElement('img'); im.src = u; c.insertBefore(im, c.firstChild); } o._c = c; g.appendChild(c); }); });
       paintSel(); loadThumbs(); };
@@ -23232,6 +23240,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     g.addEventListener('touchend', () => { p0 = 0; }, { passive: true });
     host.onclick = async e => { const t = e.target.closest('button'); if (!t) return;
       if (t.hasAttribute('data-x')) return host.remove();
+      if (t.hasAttribute('data-cz')) { if (!sel) q1Call('czOpen', t.dataset.cz || ''); return; }   // v35.63
       if (t.dataset.z) return setCol(col + +t.dataset.z);
       if (t.dataset.by) { by = t.dataset.by; gset('q1gby', by); return draw(); }
       if (t.hasAttribute('data-sel')) { sel = sel ? null : new Set(); return paintSel(); }
@@ -23624,7 +23633,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
       $('#main').innerHTML = `<div class="q1c"><div id="q1ar"></div><div class="q1c-mid" id="q1mid"></div><div class="q1shT"></div><div class="q1shB"></div>
         <div class="q1lay" id="q1lay"><div class="q1tt" id="q1tt">${q1TitleHtml()}</div><div class="q1sp"></div><div class="q1tip" id="q1tip"></div><div class="q1gauge" id="q1gauge"><i></i></div><div id="q1hud">${q1Hud()}</div></div>
         ${Q1V2 ? q1SamHtml(Q) : `<button type="button" class="q1zm" data-q1="zoom">${lab(['1x', '1.5x', '2x'][Q.zi || 0])}</button>`}${Q1V2 ? '' : '<button type="button" class="q1gv" data-q1="gal" id="q1gv" style="display:none"></button>'}
-        <div class="q1bar">${BL}<button type="button" class="q1sh" data-q1="shut" id="q1sh"><i></i></button>${BR}</div>${Q1V2 ? `<button type="button" class="q1v2g" data-q1="v2set" aria-label="설정">⚙</button>${!Q.practice ? `<div class="q1gm${Q.order || Q.step !== 'doc' || Q.fix ? ' lock' : ''}"><button type="button" data-q1="gm" data-v="0" class="${GN ? '' : 'on'}">사양 검수</button><button type="button" data-q1="gm" data-v="1" class="${GN ? 'on' : ''}">일반 촬영</button></div>` : ''}${Q.v2res && Q.step === 'doc' && !Q.order ? `<div class="q1v2r"><button type="button" data-q1="resume">진행 중 <b>${esc(Q.v2res)}</b> · 이어서 하기 ›</button><button type="button" class="x" data-q1="resx" aria-label="지우기">✕</button></div>` : ''}` : ''}${Q.step === 'cmos' && Q.ph === 'guide' ? q1GuideHtml(Q) : ''}</div>`;
+        <div class="q1bar">${BL}<button type="button" class="q1sh" data-q1="shut" id="q1sh"><i></i></button>${BR}</div>${Q1V2 ? `<button type="button" class="q1v2g" data-q1="v2set" aria-label="설정">⚙</button>${!Q.practice ? `<div class="q1gm${Q.order || Q.step !== 'doc' || Q.fix ? ' lock' : ''}"><button type="button" data-q1="gm" data-v="0" class="${GN ? '' : 'on'}">사양 검수</button><button type="button" data-q1="gm" data-v="1" class="${GN ? 'on' : ''}">일반 촬영</button></div>` : ''}${!Q.v2res && Q.czLast && Q.step === 'doc' && !Q.order && !Q.fix && q1CzOk() ? `<div class="q1v2r q1czr"><button type="button" data-q1="cz">컴퓨존 사진 올리기 · <b${q1CzMarks()[Q.czLast] ? ' class="ok"' : ''}>${esc(Q.czLast)}${q1CzMarks()[Q.czLast] ? ' ✓' : ''}</b> ›</button><button type="button" class="x" data-q1="czx" aria-label="지우기">✕</button></div>` : ''}${Q.v2res && Q.step === 'doc' && !Q.order ? `<div class="q1v2r"><button type="button" data-q1="resume">진행 중 <b>${esc(Q.v2res)}</b> · 이어서 하기 ›</button><button type="button" class="x" data-q1="resx" aria-label="지우기">✕</button></div>` : ''}` : ''}${Q.step === 'cmos' && Q.ph === 'guide' ? q1GuideHtml(Q) : ''}</div>`;
       q1ShutPaint(); q1Paint(); setTimeout(q1GvRefresh, 250);
       const mode = Q.step === 'free' ? 'free' : Q.step === 'cmos' ? 'cmos' : 'doc';
       if (Q.camMode !== mode) { Q.camMode = mode; q1Cam(true, mode); Q.zi = 0; } else q1Call('pause', false);
@@ -23679,6 +23688,8 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
       const a = b.dataset.q1; Q.msg = '';
       if (a === 'gal') { q1Gallery(); return; }
       if (a === 'settings') { q1Settings(); return; }
+      if (a === 'cz') { q1Call('czOpen', Q.czLast || ''); return; }   // v35.63 : 방금 마감한 주문 → 컴퓨존 사진 업로드 (앱 안)
+      if (a === 'czx') { Q.czLast = ''; const r = $('.q1czr'); if (r) r.remove(); return; }
       if (a === 'resx') { q1Unsave(); Q.v2res = ''; const r = $('.q1v2r'); if (r) r.remove(); return; }   // v33.50 : 이어서 하기 지우기
       if (a === 'v2set') { q1V2Set(); return; }
       if (a === 'zr') { q1ZoomTo(Q, +b.dataset.v); return; }
