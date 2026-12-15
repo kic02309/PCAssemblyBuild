@@ -92,6 +92,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  *  frame(state)      맞춤 틀 색: 0 대기(흰색) 1 읽는 중(노랑) 2 일치(초록) 3 불일치(빨강)
  *  version()         앱 버전
  *  nasAdd/nasState/nasSetOn/nasLogin/nasLogout/nasNow/nasBattery  (v1.0.7) 사내 NAS 자동 업로드 — Nas.kt
+ *  czOpen(order)/czMarks()  (v1.0.10) 컴퓨존 조립완료 사진 업로드 화면을 앱 안에서 · 주문 사진 미리 고르기 — CzActivity.kt
  * 결과는 window.__cam(json) 으로 전달:
  *  {k:"live"|"shot"|"err"|"state", w, h, ms, lines:[[text,l,t,r,b]...], codes:[[value,l,t,r,b]...], uri, tag, msg}
  */
@@ -586,6 +587,9 @@ class MainActivity : AppCompatActivity() {
         /** 배터리 최적화 제외 여부 · 요청 (삼성 절전이 백그라운드 전송을 막지 않게) */
         @JavascriptInterface fun nasBatteryOk(): Boolean = try { (getSystemService(Context.POWER_SERVICE) as android.os.PowerManager).isIgnoringBatteryOptimizations(packageName) } catch (_: Throwable) { false }
         @JavascriptInterface fun nasBattery() { runOnUiThread { try { startActivity(Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName"))) } catch (_: Throwable) { try { startActivity(Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) } catch (_: Throwable) {} } } }
+        // v1.0.10 : 컴퓨존 '조립완료 사진 업로드'를 앱 안에서 열기 (CzActivity) · order = 목록에서 표시할 주문 (없으면 "")
+        @JavascriptInterface fun czOpen(order: String) { runOnUiThread { try { startActivity(Intent(this@MainActivity, CzActivity::class.java).putExtra(CzActivity.EXTRA_ORDER, order)) } catch (_: Throwable) {} } }
+        @JavascriptInterface fun czMarks(): String = try { CzActivity.marks(applicationContext).toString() } catch (_: Throwable) { "{}" }
         @JavascriptInterface fun versionCode(): Int = try { @Suppress("DEPRECATION") packageManager.getPackageInfo(packageName, 0).versionCode } catch (_: Exception) { 0 }
         /** 확대 0~1 (0 = 기본) */
         @JavascriptInterface fun zoom(r: Double) { runOnUiThread { try { camera?.cameraControl?.setLinearZoom(r.toFloat().coerceIn(0f, 1f)) } catch (_: Exception) {} } }
