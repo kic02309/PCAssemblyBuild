@@ -46,4 +46,5 @@ dependencies {
     implementation("androidx.camera:camera-view:$cam")
     implementation("com.google.mlkit:text-recognition-korean:16.0.1")
     implementation("com.google.mlkit:barcode-scanning:17.3.0")
+    implementation("androidx.work:work-runtime:2.9.1")   // v1.0.7 : NAS 자동 업로드 (앱이 꺼져 있어도)
 }

@@ -91,6 +91,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  *  beep(kind)        짧은 확인음 (ok | bad)
  *  frame(state)      맞춤 틀 색: 0 대기(흰색) 1 읽는 중(노랑) 2 일치(초록) 3 불일치(빨강)
  *  version()         앱 버전
+ *  nasAdd/nasState/nasSetOn/nasLogin/nasLogout/nasNow/nasBattery  (v1.0.7) 사내 NAS 자동 업로드 — Nas.kt
  * 결과는 window.__cam(json) 으로 전달:
  *  {k:"live"|"shot"|"err"|"state", w, h, ms, lines:[[text,l,t,r,b]...], codes:[[value,l,t,r,b]...], uri, tag, msg}
  */
@@ -195,6 +196,7 @@ class MainActivity : AppCompatActivity() {
         web.webViewClient = WebViewClient()
         web.webChromeClient = WebChromeClient()
         web.addJavascriptInterface(Bridge(), "PCABCam")
+        try { Nas.boot(applicationContext) } catch (_: Throwable) {}   // v1.0.7 : NAS 자동 업로드 예약 (켜져 있을 때만)
         // 켤 때마다 최신 화면 (웹 수정이 바로 반영되게)
         if (savedInstanceState == null) web.loadUrl(START_URL + "&t=" + System.currentTimeMillis()) else web.restoreState(savedInstanceState)
 
@@ -409,9 +411,11 @@ class MainActivity : AppCompatActivity() {
         val q = contentResolver.query(MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
             arrayOf(MediaStore.Images.Media._ID, MediaStore.Images.Media.DISPLAY_NAME, MediaStore.Images.Media.DATE_ADDED),
             MediaStore.Images.Media.RELATIVE_PATH + " LIKE ?", arrayOf("Pictures/조립검수%"), MediaStore.Images.Media.DATE_ADDED + " DESC")
+        val nas = try { Nas.marks(this) } catch (_: Throwable) { emptyMap() }   // v1.0.7 : NAS 전송 표시 (s: 0 대기 · 1 올림)
         q?.use { c -> var n = 0; while (c.moveToNext() && n < limit) {
             val id = c.getLong(0); val u = android.content.ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id)
-            arr.put(JSONObject().put("u", u.toString()).put("n", c.getString(1) ?: "").put("t", c.getLong(2))); n++ } }
+            val o = JSONObject().put("u", u.toString()).put("n", c.getString(1) ?: "").put("t", c.getLong(2)); nas[u.toString()]?.let { o.put("s", it) }
+            arr.put(o); n++ } }
         return arr.toString()
     }
     private fun photoData(uri: String, px: Int, q: Int): String {
@@ -570,6 +574,18 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface fun photoFull(uri: String, px: Int): String = try { photoData(uri, px, 85) } catch (e: Throwable) { "" }
         @JavascriptInterface fun photoDelete(uri: String): Boolean = try { contentResolver.delete(Uri.parse(uri), null, null) > 0 } catch (e: Throwable) { false }
         @JavascriptInterface fun version(): String = appVersion()
+        // ── v1.0.7 : NAS 자동 업로드 ──
+        /** 사진을 보낼 목록에 추가 (도장 찍기 뒤에 실행되도록 같은 작업 줄에 넣음) */
+        @JavascriptInterface fun nasAdd(uri: String, order: String, name: String) { try { camExec.execute { try { Nas.add(applicationContext, uri, order, name) } catch (_: Throwable) {} } } catch (_: Throwable) {} }
+        @JavascriptInterface fun nasState(): String = try { Nas.state(applicationContext) } catch (_: Throwable) { "{}" }
+        @JavascriptInterface fun nasSetOn(on: Boolean) { try { Nas.setOn(applicationContext, on) } catch (_: Throwable) {} }
+        /** 계정 확인 후 저장 → 결과는 __cam({k:"nas", ok, msg}) */
+        @JavascriptInterface fun nasLogin(id: String, pw: String) { Thread { emit(try { Nas.test(applicationContext, id, pw) } catch (e: Throwable) { JSONObject().put("k", "nas").put("ok", false).put("msg", e.message ?: "") }) }.start() }
+        @JavascriptInterface fun nasLogout() { try { Nas.clearAccount(applicationContext) } catch (_: Throwable) {} }
+        @JavascriptInterface fun nasNow() { try { Nas.now(applicationContext, true) } catch (_: Throwable) {} }
+        /** 배터리 최적화 제외 여부 · 요청 (삼성 절전이 백그라운드 전송을 막지 않게) */
+        @JavascriptInterface fun nasBatteryOk(): Boolean = try { (getSystemService(Context.POWER_SERVICE) as android.os.PowerManager).isIgnoringBatteryOptimizations(packageName) } catch (_: Throwable) { false }
+        @JavascriptInterface fun nasBattery() { runOnUiThread { try { startActivity(Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName"))) } catch (_: Throwable) { try { startActivity(Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) } catch (_: Throwable) {} } } }
         @JavascriptInterface fun versionCode(): Int = try { @Suppress("DEPRECATION") packageManager.getPackageInfo(packageName, 0).versionCode } catch (_: Exception) { 0 }
         /** 확대 0~1 (0 = 기본) */
         @JavascriptInterface fun zoom(r: Double) { runOnUiThread { try { camera?.cameraControl?.setLinearZoom(r.toFloat().coerceIn(0f, 1f)) } catch (_: Exception) {} } }
