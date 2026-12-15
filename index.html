@@ -2646,7 +2646,7 @@ html.q1v2 .q1c:has(.q1sbar) .q1bar{bottom:calc(40px + var(--sab,0px))}
 html.q1v2 .q1c:has(.q1sbar) .q1sh{width:66px;height:66px}html.q1v2 .q1c:has(.q1sbar) .q1sh i{width:54px;height:54px}
 html.q1v2 .q1c:has(.q1sbar) .q1v2th{width:42px;height:42px}
 html.q1v2 .q1v2st.gen .fin{height:38px!important;font-size:14px!important;border-radius:19px!important}
-html.q1v2 .q1zp{bottom:calc(116px + var(--sab,0px));background:rgba(0,0,0,.35)}
+html.q1v2 .q1zp{bottom:calc(134px + var(--sab,0px));background:rgba(0,0,0,.35)}html.q1v2 .q1c:has(.q1sbar) .q1sh.ready{animation:q1rdy2 .8s ease-in-out infinite}@keyframes q1rdy2{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}   /* v35.62 : 배율 알약이 셔터(준비 깜빡임 포함)와 안 겹치게 */
 html.q1v2 .q1gm button{font-size:12.5px;padding:6px 4px 10px;text-shadow:0 1px 3px rgba(0,0,0,.8)}
 .q1pf{position:absolute;z-index:5;pointer-events:none}.q1pf i{position:absolute;width:18px;height:18px;border:2.5px solid rgba(255,255,255,.85);filter:drop-shadow(0 0 2px rgba(0,0,0,.6))}
 .q1pf i:nth-child(1){left:6px;top:6px;border-right:0;border-bottom:0}.q1pf i:nth-child(2){right:6px;top:6px;border-left:0;border-bottom:0}.q1pf i:nth-child(3){left:6px;bottom:6px;border-right:0;border-top:0}.q1pf i:nth-child(4){right:6px;bottom:6px;border-left:0;border-top:0}
@@ -9728,7 +9728,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v35.61';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v35.62';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -21733,7 +21733,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
       ${ios ? '<div class="q1ap-w">아이폰은 설치 불가 · 안드로이드 폰에서 열어 주세요</div>' : ''}
       <a class="q1ap-dl${ios ? ' off' : ''}" href="${Q1_APK}" ${ios ? 'aria-disabled="true"' : ''} download>⬇ 앱 받기 <small>APK · 75MB</small></a>
       ${!and && !ios ? '<div class="q1ap-w">안드로이드 폰에서 받는 것을 권장합니다</div>' : ''}
-      <div class="acts"><button data-x>닫기</button></div></div>`, (bg, close) => { $('[data-x]', bg).onclick = close; const a = $('.q1ap-dl.off', bg); if (a) a.onclick = e => e.preventDefault(); });
+      <div class="acts"><button data-x>닫기</button></div></div>`, (bg, close) => { $('[data-x]', bg).onclick = close; const a = $('.q1ap-dl.off', bg); if (a) a.onclick = e => e.preventDefault(); else { const d = $('.q1ap-dl', bg); if (d && Q1_APK === Q1_APK_QC) d.onclick = q1Dl; } });
   }
   // v30.93 : 업무데이터 입력표 — 2차 검수된 주문번호는 초록 글씨 · 마우스 올리면 2차 검수자 · 시간
   async function qcMarkGrid() {
@@ -22566,12 +22566,20 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
   const Q1_APK_QC = 'https://github.com/kic02309/PCAssemblyBuild/releases/download/apk-qc/JoripQC.apk';   // v35.59 : 모바일 웹 '앱 받기' = 조립QC
   const Q1_APK = APPCAM && !IS_QC ? Q1_APK_OLD : Q1_APK_QC;   // 예전 앱 안 업데이트만 예전 링크
   let Q1UPD = '', q1UpdChecked = false;
+  // v35.62 : 조립QC 받기 = 버전 붙은 파일(JoripQC_1.0.N.apk) — 릴리스에서 찾고, 없으면 고정 이름
+  let q1QcUrl = '';
+  async function q1QcDlUrl() {
+    if (q1QcUrl) return q1QcUrl;
+    try { const r = await fetch('https://api.github.com/repos/kic02309/PCAssemblyBuild/releases/tags/apk-qc', { headers: { Accept: 'application/vnd.github+json' } });
+      if (r.ok) { const a = ((await r.json()).assets || []).find(x => /^JoripQC_1\.0\.\d+\.apk$/.test(x.name)); if (a) return (q1QcUrl = a.browser_download_url); } } catch (e) { }
+    return Q1_APK_QC; }
+  async function q1Dl(e) { if (e) e.preventDefault(); location.href = await q1QcDlUrl(); }
   async function q1UpdCheck() {
     if (q1UpdChecked || !APPCAM) return; q1UpdChecked = true;
     try {
       const mine = +(q1Call('versionCode') || 0) || +(String(q1Call('version') || '').split('.').pop()) || 0;
       const r = await fetch('https://api.github.com/repos/kic02309/PCAssemblyBuild/releases/tags/' + (APPCAM && !IS_QC ? 'apk-latest' : 'apk-qc') + '', { headers: { Accept: 'application/vnd.github+json' } });
-      if (!r.ok) return; const j = await r.json(), m = String(j.name || '').match(/1\.0\.(\d+)/);
+      if (!r.ok) return; const j = await r.json(), m = String(j.name || '').match(/1\.0\.(\d+)/); const va = (j.assets || []).find(x => /^JoripQC_1\.0\.\d+\.apk$/.test(x.name)); if (va && IS_QC) q1QcUrl = va.browser_download_url;
       if (m && mine && +m[1] > mine) { Q1UPD = '1.0.' + m[1]; if (S.view === 'qc1' && S.q1 && S.q1.step === 'start') renderQc1(); }
     } catch (e) { }
   }
@@ -23589,7 +23597,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
   async function renderQc1() {
     if (!APPCAM && S.me && ['관리자', '팀장'].includes(S.me.role)) return q1Admin();
     if (!APPCAM) {
-      $('#main').innerHTML = `<div class="q1"><h2>1차 검수</h2><p>1차 검수는 <b>조립QC 앱</b>(안드로이드)에서 사용합니다.</p><p><a class="btn primary" href="${Q1_APK_QC}">앱 받기 (APK)</a></p></div>`; return;
+      $('#main').innerHTML = `<div class="q1"><h2>1차 검수</h2><p>1차 검수는 <b>조립QC 앱</b>(안드로이드)에서 사용합니다.</p><p><a class="btn primary" id="q1dlb" href="${Q1_APK_QC}">앱 받기 (APK)</a></p></div>`; { const d = $('#q1dlb'); if (d) d.onclick = q1Dl; } return;
     }
     if (!S.q1 || !S.q1.step || S.q1.step === 'confirm' || S.q1.step === 'done') q1Reset();
     const Q = S.q1; Q.bandSig = ''; Q.cdT = 0; Q.tDoc2 = 0; Q.docReady = false; Q.ready = false; q1Save();
@@ -23693,7 +23701,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
         return;
       }
       if (a === 'intro') return q1Intro(true);
-      if (a === 'update') { q1Call('openUrl', Q1_APK); return; }
+      if (a === 'update') { if (IS_QC) q1QcDlUrl().then(u => q1Call('openUrl', u)); else q1Call('openUrl', Q1_APK); return; }
       if (a === 'menu') { const m = document.createElement('div'); m.className = 'q1-menu'; m.innerHTML = `<div><div class="nm">${esc(S.me.name)}</div><div class="sub">조립 검수 · ${esc(APP_VER)}${q1Call('version') ? ' · 앱 ' + esc(q1Call('version')) : ''}</div><div class="q1-acts one" style="margin-bottom:8px"><button type="button" data-m="gal">조립검수 사진 보기</button></div><div class="q1-acts one" style="margin-bottom:8px"><button type="button" data-m="intro">사용법 다시 보기</button></div><div class="q1-acts"><button type="button" data-m="x">닫기</button><button type="button" class="danger" data-m="out">로그아웃</button></div></div>`; document.body.appendChild(m); m.onclick = e2 => { const k = e2.target.dataset && e2.target.dataset.m; if (e2.target === m || k === 'x') m.remove(); if (k === 'gal') { m.remove(); q1Gallery(); } if (k === 'intro') { m.remove(); q1Intro(true); } if (k === 'out') { m.remove(); q1Cam(false); Q.camMode = null; logout(); } }; return; }
       if (a === 'prac') { q1Manual(); return; }
       if (a === 'pracOld') { q1Snd('pop'); q1Unsave(); Q.practice = true; Q.step = 'doc'; Q.ph = 'read'; Q.t0 = Date.now(); Q.pracDone = 0; Q.pracOk = 0; api('qc', { op: 'prac1stat' }).then(r => { Q.pracN = r && r.n; q1Paint(); }).catch(() => {}); return renderQc1(); }
