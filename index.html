@@ -2712,6 +2712,15 @@ html.q1v2 .q1ask:has(.q1mxw) .q1ask-b button{border:0;border-radius:14px;backgro
 .q1s-qa button{border:0;background:#222226;border-radius:16px;padding:12px 4px;color:#d4d4d8;font:500 12.5px/1.2 inherit;font-family:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.q1s-qa svg{width:22px;height:22px;display:block;margin:0 auto 6px}.q1s-qa .off{opacity:.38}
 .q1s-out{display:block;width:calc(100% - 24px);margin:10px 12px 0;border:0;border-radius:16px;background:#222226;color:#f87171;font:700 14px/1 inherit;font-family:inherit;padding:14px}
 .q1s-v{text-align:center;font-size:10.5px;color:#52525b;margin-top:10px}
+/* v35.61 : NAS 전송 */
+.q1s-g .it>span small{display:block;font-size:11.5px;color:#71717a;margin-top:3px;font-weight:400;white-space:normal}.q1s-g .it>span small.w{color:#f59e0b}
+.q1s-nv{font-size:13px;color:#a1a1aa;white-space:nowrap}.q1s-nv b{font-weight:700}.q1s-nv b.ok{color:#4ade80}.q1s-nv b.w{color:#f59e0b}
+.q1s-in{margin:8px 12px 0;background:#222226;border-radius:14px;padding:9px 14px}.q1s-in label{display:block;font-size:11px;color:#71717a}.q1s-in input,.q1s-in .ro{width:100%;border:0;background:none;color:#fff;font:500 16px/1.4 inherit;font-family:inherit;padding:2px 0;outline:0}.q1s-in .ro{color:#a1a1aa}
+.q1vs2 .q1s-go{display:block;width:calc(100% - 24px);margin:14px 12px 0;border:0;border-radius:14px;background:#3e91ff;color:#fff;font:700 15px/1 inherit;font-family:inherit;padding:15px}.q1vs2 .q1s-go:disabled{opacity:.6}
+.q1s-nm{margin:10px 16px 4px;font-size:12.5px;color:#71717a;text-align:center;line-height:1.5}.q1s-nm.ok{color:#4ade80}.q1s-nm.bad{color:#f87171}
+.q1gl-c .nas{position:absolute;right:6px;bottom:6px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:900;z-index:1;color:#fff}.q1gl-c .nas.ok{background:#22c55e}.q1gl-c .nas.w{background:rgba(0,0,0,.55);border:1.5px solid #f59e0b;color:#f59e0b;box-sizing:border-box}
+.q1gl2.sel .q1gl-c .nas{display:none}.q1gl-d em{font-style:normal}.q1gl-d em.ok{color:#4ade80}.q1gl-d em.w{color:#f59e0b}
+.q1gl2 .q1gl-h b{white-space:nowrap}.q1gl-nas{white-space:nowrap;flex:none;margin-left:8px;font-size:11.5px;font-weight:700;color:#f59e0b;background:rgba(245,158,11,.14);border-radius:10px;padding:3px 9px;vertical-align:middle}
 .q1s-pk{position:absolute;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end}.q1s-pk .q1s-sh{border-radius:26px 26px 0 0}
 .q1s-op{display:flex;width:100%;align-items:center;gap:14px;padding:15px 20px;border:0;border-top:1px solid #26262b;background:none;color:#fff;font:500 15px/1.3 inherit;font-family:inherit;text-align:left}
 .q1s-op i{width:20px;height:20px;border-radius:50%;border:2px solid #52525b;flex:none;box-sizing:border-box}.q1s-op.on i{border:6px solid #3e91ff}.q1s-op small{display:block;color:#71717a;font-size:12px;margin-top:3px}
@@ -9719,7 +9728,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v35.60';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v35.61';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -22902,15 +22911,37 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     const svg = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ic[k]}</svg>`;
     let pick = '';
     const close = () => { el.remove(); };
+    let nasMsg = '', nasBusy = false;   // v35.61 : NAS 전송
+    const nasSt = () => { const r = q1Call('nasState'); if (!r) return null; try { return JSON.parse(r); } catch (e) { return null; } };
+    const hmm = t => { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+    const nasHtml = () => { const N = nasSt(); if (!N) return '';
+      const acc = N.id && N.has, bat = q1Call('nasBatteryOk');
+      const st = !acc ? '<span class="q1s-nv">계정을 넣으면 시작</span>' : `<span class="q1s-nv"><b class="ok">올림 ${N.sent || 0}장</b> · <b class="${N.wait ? 'w' : ''}">대기 ${N.wait || 0}장</b></span>`;
+      const sub = !acc ? '' : N.err && (!N.last || N.errT > N.last) ? `<small class="w">${esc(N.err)}</small>` : N.last ? `<small>마지막 전송 ${hmm(N.last)}</small>` : '<small>회사 와이파이에서 자동 전송</small>';
+      return `<div class="q1s-gl">NAS 전송</div><div class="q1s-g">
+        <button type="button" class="it" data-nason><span>자동 업로드<small>회사 와이파이에서만 동작 · 앱을 꺼도 전송</small></span><i class="q1s-sw${N.on && acc ? ' on' : ''}"></i></button>
+        <button type="button" class="it" data-nasacc><span>NAS 계정</span><em>${acc ? esc(N.id) + ' · 연결됨' : '입력 필요'}</em></button>
+        ${acc ? `<div class="it"><span>전송 상태${sub}</span>${st}</div><button type="button" class="it" data-nasnow><span>지금 보내기</span><em>${N.wait ? N.wait + '장' : ''}</em></button>` : ''}
+        ${acc && bat === false ? '<button type="button" class="it" data-nasbat><span>백그라운드 전송 허용<small>절전 예외로 두면 앱을 꺼도 제때 올라가요</small></span><em>설정</em></button>' : ''}</div>`; };
+    const nasSheet = () => { const N = nasSt() || {};
+      return `<div class="q1s-pk"><div class="q1s-sh"><div class="q1s-gb"></div><div class="q1s-hd"><div><b>NAS 계정</b><small>DS file 에서 쓰는 아이디 · 비밀번호</small></div><button type="button" class="q1s-x" data-px aria-label="닫기">✕</button></div>
+        <div class="q1s-in"><label>NAS 주소 (고정)</label><div class="ro">${esc(N.host || '')}</div></div>
+        <div class="q1s-in"><label>아이디</label><input id="q1nid" autocomplete="username" autocapitalize="off" spellcheck="false" value="${esc(N.id || '')}"></div>
+        <div class="q1s-in"><label>비밀번호</label><input id="q1npw" type="password" autocomplete="current-password" placeholder="${N.has ? '바꿀 때만 입력' : ''}"></div>
+        <button type="button" class="q1s-go" data-naslogin${nasBusy ? ' disabled' : ''}>${nasBusy ? '연결 확인 중…' : '연결 확인 후 저장'}</button>
+        <div class="q1s-nm${nasMsg ? (nasMsg[0] === '✓' ? ' ok' : ' bad') : ''}">${esc(nasMsg || '비밀번호는 이 폰 안에만 암호화해서 저장돼요 · 회사 와이파이에서 확인')}</div>
+        ${N.has ? '<button type="button" class="q1s-out" data-naslogout style="margin-bottom:6px">이 폰에서 NAS 계정 지우기</button>' : ''}</div></div>`; };
+    window.__q1nas = o => { nasBusy = false; nasMsg = o.ok ? '✓ ' + (o.msg || '연결됨') : (o.msg || '연결하지 못했어요'); if (o.ok) q1Snd('done'); else q1Snd('bad', true); if (el.isConnected) { if (o.ok) pick = ''; draw(); } };
     const draw = () => { const fin = q1FinOn(), SV = q1Saved(), Q = S.q1;
       const row = k => `<button type="button" class="it" data-p="${k}"><span>${OPT[k][0]}</span><em>${esc(lab(k))}</em></button>`;
       const main = `<div class="q1s-sh" data-sh><div class="q1s-gb" data-gb></div><div class="q1s-hd"><div><b>검수 설정</b><small>${esc(S.me.name || '')} · 이 폰에만 저장</small></div><button type="button" class="q1s-x" data-x aria-label="닫기">✕</button></div>
         <div class="q1s-gl">검수 진행</div><div class="q1s-g">${row('q1bad')}${row('q1auto')}${row('q1card')}${row('q1gd')}</div>
         <div class="q1s-gl">화면</div><div class="q1s-g"><div class="it"><span>CMOS 사양표 바탕</span><div class="q1s-sl"><input type="range" min="0" max="100" step="5" value="${q1OpVal()}" data-op><b id="q1vsop">${q1OpVal()}%</b></div></div><button type="button" class="it" data-fin><span>마감 때 최종 사양 확인</span><i class="q1s-sw${fin ? ' on' : ''}"></i></button></div>
+        ${nasHtml()}
         <div class="q1s-qa"><button type="button" data-i="gal">${svg('gal')}사진 폴더</button><button type="button" data-i="err"${Q && Q.step === 'cmos' ? '' : ' class="off"'}>${svg('err')}오류 보내기</button><button type="button" data-i="res"${SV ? '' : ' class="off"'}>${svg('res')}${SV ? '이어서 ' + esc(SV.order) : '이어서 하기'}</button></div>
         <div class="q1s-hint"></div><button type="button" class="q1s-out" data-i="out">로그아웃</button>
         <div class="q1s-v">조립QC · ${esc(APP_VER)}${q1Call('version') ? ' · 앱 ' + esc(q1Call('version')) : ''} · 흔들림 기준 엄격</div></div>`;
-      const pk = pick ? `<div class="q1s-pk"><div class="q1s-sh"><div class="q1s-gb"></div><div class="q1s-hd"><div><b>${OPT[pick][0]}</b></div><button type="button" class="q1s-x" data-px aria-label="닫기">✕</button></div>${OPT[pick][2].map(([v, t, d]) => `<button type="button" class="q1s-op${cur(pick) === v ? ' on' : ''}" data-k="${pick}" data-v="${v}"><i></i><span>${t}<small>${d}</small></span></button>`).join('')}</div></div>` : '';
+      const pk = pick === 'nas' ? nasSheet() : pick ? `<div class="q1s-pk"><div class="q1s-sh"><div class="q1s-gb"></div><div class="q1s-hd"><div><b>${OPT[pick][0]}</b></div><button type="button" class="q1s-x" data-px aria-label="닫기">✕</button></div>${OPT[pick][2].map(([v, t, d]) => `<button type="button" class="q1s-op${cur(pick) === v ? ' on' : ''}" data-k="${pick}" data-v="${v}"><i></i><span>${t}<small>${d}</small></span></button>`).join('')}</div></div>` : '';
       el.innerHTML = main + pk; };
     draw(); document.body.appendChild(el);
     el._close = () => { if (pick) { pick = ''; draw(); } else close(); };   // 뒤로가기 : 선택 시트 → 설정 → 닫기
@@ -22925,6 +22956,14 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
       if (t.dataset.p) { pick = t.dataset.p; q1Snd('pop', true); return draw(); }
       if (t.dataset.k) { try { localStorage.setItem(q1PK(t.dataset.k), t.dataset.v); } catch (x) { } q1Snd('pop'); pick = ''; return draw(); }
       if (t.hasAttribute('data-fin')) { try { localStorage.setItem(q1PK('q1fin'), q1FinOn() ? '0' : '1'); } catch (x) { } return draw(); }
+      if (t.hasAttribute('data-nason')) { const N = nasSt(); if (!N) return; if (!(N.id && N.has)) { pick = 'nas'; nasMsg = ''; return draw(); } q1Call('nasSetOn', !N.on); q1Snd('pop'); return draw(); }
+      if (t.hasAttribute('data-nasacc')) { pick = 'nas'; nasMsg = ''; q1Snd('pop', true); return draw(); }
+      if (t.hasAttribute('data-nasnow')) { q1Call('nasNow'); q1Snd('pop'); const h = el.querySelector('.q1s-hint'); if (h) { h.textContent = '보내는 중이에요 · NAS에 닿으면 순서대로 올라가요'; h.classList.add('on'); clearTimeout(h._t); h._t = setTimeout(() => { h.classList.remove('on'); if (el.isConnected && !pick) draw(); }, 2600); } return; }
+      if (t.hasAttribute('data-nasbat')) { q1Call('nasBattery'); return; }
+      if (t.hasAttribute('data-naslogin')) { if (nasBusy) return; const id = (el.querySelector('#q1nid') || {}).value || '', pw = (el.querySelector('#q1npw') || {}).value || '';
+        if (!id.trim() || !pw) { nasMsg = '아이디와 비밀번호를 넣어 주세요'; return draw(); }
+        nasBusy = true; nasMsg = ''; draw(); q1Call('nasLogin', id.trim(), pw); return; }
+      if (t.hasAttribute('data-naslogout')) { q1Call('nasLogout'); nasMsg = ''; pick = ''; q1Snd('pop'); return draw(); }
       const i = t.dataset.i; if (!i) return;
       if (t.classList.contains('off')) { const h = el.querySelector('.q1s-hint'); if (h) { h.textContent = i === 'err' ? '오류 보내기는 CMOS 대조 중에만 쓸 수 있어요' : '이어서 할 검수가 없어요 · 진행하다 멈춘 검수가 있을 때 눌러요'; h.classList.add('on'); clearTimeout(h._t); h._t = setTimeout(() => h.classList.remove('on'), 2600); } q1Snd('bad', true); return; }   // v35.56 : 흐린 버튼은 이유 안내
       el.remove();
@@ -23144,6 +23183,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
       <div class="q1gl-seg"><button type="button" data-by="date">날짜별</button><button type="button" data-by="order">주문별</button></div><div class="q1gl-g" id="q1glg"></div>
       <div class="q1gl-bar" hidden><span id="q1glsn">0장 선택</span><button type="button" data-all>전체</button><button type="button" class="d" data-del>지우기</button></div><div class="q1gl-cf" hidden></div>`;
     document.body.appendChild(host);
+    { const nw = (() => { try { return JSON.parse(raw || '[]').filter(o => o.s === 0).length; } catch (e) { return 0; } })(); if (nw) { const b = document.createElement('span'); b.className = 'q1gl-nas'; b.textContent = '대기 ' + nw; b.title = 'NAS 전송 대기 ' + nw + '장'; host.querySelector('.q1gl-hr').prepend(b); } }   // v35.61
     const g = host.querySelector('#q1glg'), bar = host.querySelector('.q1gl-bar'), sn = host.querySelector('#q1glsn'), cf = host.querySelector('.q1gl-cf');
     host._close = () => { if (sel) { sel = null; paintSel(); } else host.remove(); };
     if (raw === undefined || raw === null) { g.innerHTML = '<div class="q1gl-e">사진 보기는 앱을 새 버전으로 업데이트하면 사용할 수 있어요.<br>검수 시작 화면의 [업데이트]를 눌러 주세요.</div>'; host.querySelector('[data-x]').onclick = () => host.remove(); return; }
@@ -23160,9 +23200,10 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
       const G = new Map();
       L.forEach((o, i) => { const k = by === 'order' ? (od(o) || '기타') : String(dk(o.t)); if (!G.has(k)) G.set(k, []); G.get(k).push(i); });
       G.forEach((ix, k) => { const f = L[ix[0]], h = document.createElement('div'); h.className = 'q1gl-d';
-        h.innerHTML = by === 'order' ? `<b>${k === '기타' ? '주문번호 없음' : '주문 ' + esc(k)}</b><span>${ix.length}장 · ${dl(f.t)} ${hm(f.t)}</span>` : `<b>${dl(f.t)}</b><span>${ix.length}장</span>`;
+        const nq = ix.filter(i => L[i].s !== undefined).length, nd = ix.filter(i => L[i].s === 1).length, ns = nq ? ` · <em class="${nd < nq ? 'w' : 'ok'}">NAS ${nd}/${nq}</em>` : '';   // v35.61 : NAS 올림/대상
+        h.innerHTML = by === 'order' ? `<b>${k === '기타' ? '주문번호 없음' : '주문 ' + esc(k)}</b><span>${ix.length}장 · ${dl(f.t)} ${hm(f.t)}${ns}</span>` : `<b>${dl(f.t)}</b><span>${ix.length}장${ns}</span>`;
         g.appendChild(h);
-        ix.forEach(i => { const o = L[i], c = document.createElement('div'); c.className = 'q1gl-c'; c.dataset.i = i; c.innerHTML = `<i class="ck"></i><small>${esc(nm(o))}</small>`; const u = thumbs.get(o.u); if (u) { const im = document.createElement('img'); im.src = u; c.insertBefore(im, c.firstChild); } o._c = c; g.appendChild(c); }); });
+        ix.forEach(i => { const o = L[i], c = document.createElement('div'); c.className = 'q1gl-c'; c.dataset.i = i; c.innerHTML = `<i class="ck"></i>${o.s === 1 ? '<i class="nas ok">✓</i>' : o.s === 0 ? '<i class="nas w">↑</i>' : ''}<small>${esc(nm(o))}</small>`; const u = thumbs.get(o.u); if (u) { const im = document.createElement('img'); im.src = u; c.insertBefore(im, c.firstChild); } o._c = c; g.appendChild(c); }); });
       paintSel(); loadThumbs(); };
     let loading = false;
     const loadThumbs = async () => { if (loading) return; loading = true; for (let i = 0; i < L.length; i++) { if (!host.isConnected) break; const o = L[i]; if (thumbs.has(o.u)) continue; const u = q1Call('photoThumb', o.u, 300); thumbs.set(o.u, u || ''); if (u && o._c && o._c.isConnected && !o._c.querySelector('img')) { const im = document.createElement('img'); im.src = u; o._c.insertBefore(im, o._c.firstChild); } if (i % 6 === 5) await new Promise(r => setTimeout(r, 0)); } loading = false; };
@@ -23219,6 +23260,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
   }
 
   window.__cam = o => {
+    if (o && o.k === 'nas') { if (window.__q1nas) window.__q1nas(o); return; }   // v35.61 : NAS 계정 확인 결과
     if (o && o.k === 'rot') { document.documentElement.dataset.rot = String(o.r === 1 || o.r === 3 ? o.r : 0); if (S.q1) { S.q1.bandSig = ''; requestAnimationFrame(() => q1Band()); } return; }
     if (S.view !== 'qc1' || !S.q1 || !o) return;
     const Q = S.q1;
@@ -23241,6 +23283,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     Q.busyShot = false;
     if (/^연습_/.test(o.tag || '')) { Q.pracShot = 0; q1Call('pause', false); q1Paint(); return; }
     if (o.saved) setTimeout(q1GvRefresh, 600);
+    if (o.saved && o.uri && Q1V2 && Q.order && !Q.practice) { const u = o.uri, od = Q.order, nm = (S.me && S.me.name) || ''; setTimeout(() => q1Call('nasAdd', u, od, nm), 1500); }   // v35.61 : NAS 보낼 목록 (앱 1.0.7+ · 주문번호 도장 뒤에 · 흔들려 지운 사진은 앱이 건너뜀)
     if (o.saved && typeof o.sharp === 'number' && (Q.step === 'free' || (Q.step === 'doc' && /^전표/.test(o.tag || ''))) && o.sharp < q1BlurMin()) {   // v33.36 : 흔들린 사진은 지우고 다시 찍게 함 (구버전 앱은 sharp 없음 → 건너뜀)
       q1Log('blur', Q.step + ' ' + o.sharp.toFixed(1) + ' ' + (o.tag || '')); if (o.uri) q1Call('photoDelete', o.uri); q1Snd('bad'); q1Call('pause', false);
       q1Cheer('흔들렸어요 · 다시 찍어 주세요', true, true); q1Paint(); return; }
