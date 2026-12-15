@@ -109,6 +109,7 @@ class MainActivity : AppCompatActivity() {
     private var provider: ProcessCameraProvider? = null
     private var camera: Camera? = null
     private var capture: ImageCapture? = null
+    @Volatile private var fitMode = false   // v1.0.6 : 미리보기 FIT (보이는 화면 = 사진)
     private var analysisUse: ImageAnalysis? = null
     @Volatile private var rot = Surface.ROTATION_0
     // 화면은 세로 고정 · 휴대폰을 옆으로 눕혀 찍어도(CMOS 가로 모니터) 글자가 바로 서도록 인식 방향을 맞춤
@@ -156,6 +157,7 @@ class MainActivity : AppCompatActivity() {
         previewView = PreviewView(this).apply {
             implementationMode = PreviewView.ImplementationMode.COMPATIBLE
             scaleType = PreviewView.ScaleType.FILL_CENTER
+            setBackgroundColor(Color.BLACK)   // v1.0.6 : FIT 일 때 남는 칸 = 검정
             visibility = View.GONE
         }
         web = WebView(this)
@@ -369,7 +371,7 @@ class MainActivity : AppCompatActivity() {
         val extra = (360 - rot * 90) % 360
         val fr = overlay.fr
         val dw = if (extra % 180 == 0) b.width.toFloat() else b.height.toFloat(); val dh = if (extra % 180 == 0) b.height.toFloat() else b.width.toFloat()
-        val s = maxOf(vw / dw, vh / dh); val dx = (vw - dw * s) / 2; val dy = (vh - dh * s) / 2   // 미리보기 FILL_CENTER
+        val s = if (fitMode) minOf(vw / dw, vh / dh) else maxOf(vw / dw, vh / dh); val dx = (vw - dw * s) / 2; val dy = (vh - dh * s) / 2   // 미리보기 FILL_CENTER · v1.0.6 FIT_CENTER
         var l = 0f; var t = 0f; var w = dw; var h = dh
         val out: Bitmap
         if (fr != null) {
@@ -576,6 +578,10 @@ class MainActivity : AppCompatActivity() {
             val z = camera?.cameraInfo?.zoomState?.value
             if (z == null) "{}" else JSONObject().put("min", z.minZoomRatio.toDouble()).put("max", z.maxZoomRatio.toDouble()).put("r", z.zoomRatio.toDouble()).toString()
         } catch (_: Exception) { "{}" }
+        /** v1.0.6 : 미리보기 = 찍히는 사진 전체 (FIT) 켜기/끄기 — 조립QC 웹이 켬 · 예전 화면은 그대로(FILL) */
+        @JavascriptInterface fun setFit(on: Boolean) { runOnUiThread { fitMode = on; previewView.scaleType = if (on) PreviewView.ScaleType.FIT_CENTER else PreviewView.ScaleType.FILL_CENTER } }
+        /** 찍히는 사진 비율 (긴 변 / 짧은 변) — 모르면 0 */
+        @JavascriptInterface fun photoAspect(): Double = try { val r = capture?.resolutionInfo?.resolution; if (r == null || r.width <= 0 || r.height <= 0) 0.0 else maxOf(r.width, r.height).toDouble() / minOf(r.width, r.height) } catch (_: Exception) { 0.0 }
         /** 배율 직접 지정 (0.6 · 1 · 2 · 3 …) — 범위 밖이면 가장 가까운 값 */
         @JavascriptInterface fun zoomTo(r: Double) { runOnUiThread { try {
             val c = camera ?: return@runOnUiThread; val z = c.cameraInfo.zoomState.value
