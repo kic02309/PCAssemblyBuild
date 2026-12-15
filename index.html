@@ -6885,11 +6885,12 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     const blk = g => {
       const rows = G[g], mg = (rows.find(x => x.t === '매니저') || {}).n || '', ed = canG(g); let k = 0, dk = 0, ok = 0;
       const tr = rows.map((x, i) => { const [hh, nt] = val(x.n), off = offOf(x.n, x.st); let v;
-        if (duty.has(x.n)) { v = '<td class="v t">토요근무</td>'; tot.duty++; dk++; }
+        if (duty.has(x.n)) { const al = (r.alt || {})[x.n];   // v35.60 : 토요근무 → 수당 전환 (대체일이 오늘 이후일 때만)
+          v = ed && al && al > (r.today || '') ? `<td class="v t"><select data-spc="${A.esc(x.n)}"><option value="">토요근무</option><option value="conv">💰 수당 전환 (18시까지) · 대체 ${+al.slice(5, 7)}/${+al.slice(8)} 삭제</option></select></td>` : '<td class="v t">토요근무</td>'; tot.duty++; dk++; }
         else if (off) { v = `<td class="v off">${A.esc(off)}</td>`; ok++; }
         else if (!hh && (r.old || []).includes(x.n)) { v = '<td class="v p" title="이전 방식 기록 (근무 시간 없음)">수당 (시간 미기록)</td>'; k++; tot.pay++; tot.h['미기록'] = (tot.h['미기록'] || 0) + 1; }   // v34.72 : 지난 기록
         else { if (hh) { k++; tot.pay++; tot.h[hh] = (tot.h[hh] || 0) + 1; }
-          v = ed ? `<td class="v ${hh ? 'p' : ''}" style="${sphS(hh)}"><select data-sph="${A.esc(x.n)}"><option value="">–</option>${[12, 13, 14, 15, 16, 17, 18].map(h => `<option value="${h}" ${+hh === h ? 'selected' : ''}>${h}시까지</option>`).join('')}</select></td>` : `<td class="v ${hh ? 'p' : 'x'}" style="${sphS(hh)}">${hh ? hh + '시까지' : '–'}</td>`; }
+          v = ed ? `<td class="v ${hh ? 'p' : ''}" style="${sphS(hh)}"><select data-sph="${A.esc(x.n)}"><option value="">–</option>${[12, 13, 14, 15, 16, 17, 18].map(h => `<option value="${h}" ${+hh === h ? 'selected' : ''}>${h}시까지</option>`).join('')}${(r.conv || []).includes(x.n) ? '<option value="unconv">↩ 토요근무로 되돌리기</option>' : ''}</select></td>` : `<td class="v ${hh ? 'p' : 'x'}" style="${sphS(hh)}">${hh ? hh + '시까지' : '–'}</td>`; }
         return `<tr><td class="no">${i + 1}</td><td class="${x.t === '매니저' ? 'mg' : x.t === '파트장' ? 'pl' : ''}">${A.esc(x.n)}${nt ? `<i class="spdot" title="${A.esc(nt)}">●</i>` : ''}${ed ? `<button class="spnb" data-spn="${A.esc(x.n)}" title="특이사항">✎</button>` : ''}</td>${v}</tr>`; }).join('');
       GS[g] = [rows.length, dk, k, ok];
       return `<div class="spblk" style="--gc:${SPC[g] || '#475569'}"><div class="sphh"><div class="spmg">${mg ? A.esc(mg) + ' 매니저' : '&nbsp;'}</div><div class="spnm">${A.esc(g)} <small>(총 ${rows.length}명)</small></div></div><table class="spt">${tr}</table><div class="spft"><span style="color:#1d4ed8">토요 <b>${dk}</b>명</span> · <span style="color:#c2410c">수당 <b>${k}</b>명</span></div></div>`;
@@ -6919,7 +6920,9 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     const gOf = n => (r.staff.find(z => z[0] === n) || [])[1];
     const sv = async (n, hh, nt) => { E[n] = [hh, nt]; spDraw();   // v34.57 : 바꾸면 바로 자동 저장
       try { L.spR = await A.api('satPlan', { op: 'save', d: D0, grp: gOf(n), rows: [{ name: n, hh: hh || '', note: nt || '' }] }); delete L.spE[n]; A.toast(n + ' 저장됨'); spDraw(); } catch (e) { delete L.spE[n]; A.toast(e.message, true); spDraw(); } };
-    A.$$('[data-sph]', el).forEach(x => (x.onchange = () => { const n = x.dataset.sph; sv(n, x.value ? +x.value : null, val(n)[1]); }));
+    const cv = async (n, op) => { try { L.spR = await A.api('satPlan', { op, d: D0, name: n }); L.spE = {}; A.toast(n + (op === 'conv' ? ' 수당 전환 · 대체휴무 삭제' : ' 토요근무로 되돌림 · 대체휴무 복구')); spDraw(); } catch (e) { A.toast(e.message, true); spDraw(); } };   // v35.60
+    A.$$('[data-spc]', el).forEach(x => (x.onchange = () => { if (x.value === 'conv') cv(x.dataset.spc, 'conv'); }));
+    A.$$('[data-sph]', el).forEach(x => (x.onchange = () => { const n = x.dataset.sph; if (x.value === 'unconv') return cv(n, 'unconv'); sv(n, x.value ? +x.value : null, val(n)[1]); }));
     A.$$('[data-spn]', el).forEach(x => (x.onclick = () => { const n = x.dataset.spn, t = prompt(n + ' 특이사항 (비우면 삭제)', val(n)[1] || ''); if (t == null) return; sv(n, val(n)[0], t.trim()); }));
     if (A.$('#spcf')) A.$('#spcf').onclick = async () => {
       try { L.spR = await A.api('satPlan', { op: r.conf ? 'unconfirm' : 'confirm', d: D0 }); A.toast(r.conf ? '확정을 취소했습니다' : '최종 확정했습니다 · 목·금 로그인 때 안내됩니다'); spDraw(); } catch (e) { A.toast(e.message, true); } };
@@ -9735,7 +9738,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v35.66';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v35.67';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -10472,7 +10475,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
         <div title="계산식 탭 ⑤ 시간당 처리 속도 기준 · 범위 = 앞으로 나올 출력이 같은 요일 중 가장 적었던 날 ~ 가장 많았던 날"><small>예상 끝나는 시각${early ? ' · 참고' : ''}</small><b class="${over ? 'fcc-m' : ''}">${mid == null ? '-' : fcFmt(mid)}</b><small class="${hiOver && !over ? 'fcc-rg bad' : ''}">${mid == null ? '' : (pf && exHi > exLo ? '출력 적은 날 ' + fcFmt(lo) + ' ~ 많은 날 ' + fcFmt(hi) : '') + ' · ' + (over ? '마감 ' + C.close + ' → ' + Math.round(mid - close) + '분 넘김' : '마감 ' + C.close + ' 안')}</small>${midAll != null ? `<small>안정화 주문까지 다 하면 <b>${fcFmt(midAll)}</b>${midAll > close ? ' → ' + Math.round(midAll - close) + '분 넘김' : ''}</small>` : ''}</div></div>
       <table class="fcc-tb"><colgroup><col style="width:10%"><col style="width:17%"><col style="width:27%"><col style="width:17%"><col style="width:17%"><col style="width:12%"></colgroup><tr><th>분류</th><th>남은 대수 <small>(환산)</small></th><th>준비중 + 조립중 + 안정화중</th><th>처리해야 할 수량 <small>(${fcFmt(now)} 기준)</small></th><th>처리완료 수량 <small>(${fcFmt(now)} 기준)</small></th><th>차이</th></tr>${FC_CAT.concat('합계').map(k => row(k, M[k])).join('')}</table>
       <div class="fcc-spd"><div class="fcc-lv"><b class="${li >= 0 ? 'l' + li : ''}">${li >= 0 ? LV[li] : '-'}</b><small>팀 전체 업무속도</small>${WB ? (() => { const rel = WB.asm.length + WB.line + WB.mfg + WB.stb, nB = new Set((K.R.people || []).map(p => normName(p.name))), aB = new Set(act.map(p => normName(p.name))), no = WB.asm.filter(n => !nB.has(normName(n))), z = WB.asm.filter(n => nB.has(normName(n)) && !aB.has(normName(n)));
-          return `<div class="fcc-ppl"><span class="m">조립 관련 <b>${rel}</b>명</span><span>지원 <b>${WB.sup}</b>명</span></div><div class="fcc-att"><small>조립 <b>${WB.asm.length}</b> · 라인 <b>${WB.line}</b> · 제조 <b>${WB.mfg}</b> · 안정화 <b>${WB.stb}</b></small><small>팀 <b>${WB.total}</b> = 출근 <b>${WB.total - WB.off}</b> + 휴무 <b>${WB.off}</b> · 매니저 ${WB.mgr}${WB.etc ? ' · 그 외 ' + WB.etc : ''}</small>${no.length || z.length ? `<small class="fcc-chk" title="웹 출근 기준 조립 인원 중 상황판과 다른 사람">상황판 확인 ${z.length ? `· 실적 0 <b>${z.length}</b> (${esc(z.join(', '))})` : ''}${no.length ? ` · 인원표 없음 <b>${no.length}</b> (${esc(no.join(', '))})` : ''}</small>` : ''}</div></div>`; })() : `<div class="fcc-ppl"><span class="m">조립 <b>${asm}</b>명</span><span>지원 <b>${act.length - asm}</b>명</span></div><div class="fcc-att" data-fcatt>${fcAttTxt(act.length, asm)}</div></div>`}
+          return `<div class="fcc-ppl"><span class="m">조립 관련 <b>${rel}</b>명</span><span>지원 <b>${WB.sup}</b>명</span></div><div class="fcc-att"><small>조립 <b>${WB.asm.length}</b> · 라인 <b>${WB.line}</b> · 제조 <b>${WB.mfg}</b> · 안정화 <b>${WB.stb}</b></small><small>팀 <b>${WB.total}</b> = 출근 <b>${WB.total - WB.off}</b> + 휴무 <b>${WB.off}</b> · 매니저 ${WB.mgr}${WB.etc ? ' · 그 외 ' + WB.etc : ''}</small></div></div>`; })() : `<div class="fcc-ppl"><span class="m">조립 <b>${asm}</b>명</span><span>지원 <b>${act.length - asm}</b>명</span></div><div class="fcc-att" data-fcatt>${fcAttTxt(act.length, asm)}</div></div>`}
         <div><div class="fcc-sc">${LV.map((l, i) => `<span class="${i === li ? 'on l' + i : ''}">${l}</span>`).join('')}</div>
         <div class="fcc-nums"><span>지금 속도 <b>시간당 ${n0(rate)}대</b></span><span>${C.close}에 끝내려면 <b>시간당 ${isFinite(needR) ? n0(needR) : '-'}대</b> 필요${ratio != null ? ' · 지금은 필요한 속도의 ' + Math.round(ratio * 100) + '%' : ''}</span><span>${addP ? '모자란 만큼 약 <b>' + addP + '명</b> 더 필요' : mid != null && !over ? '이 속도면 <b>' + C.close + ' 안</b>에 끝남' : ''}</span></div></div></div>
       ${fcTmrHtml()}
