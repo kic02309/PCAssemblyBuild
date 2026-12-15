@@ -9705,7 +9705,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v35.58';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v35.59';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -25268,6 +25268,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     modal(`<style>${dutyDutyStyle}</style><h3>당직 스케줄</h3><div class="duty-tools"><label>당직 월 <input type="month" min="2000-01" max="2099-12" value="${esc(selectedYm)}" data-duty-month></label><button data-duty-close>닫기</button></div><div data-duty-body aria-live="polite">당직표를 불러오는 중…</div>`,(bg,close)=>{
       const body=$('[data-duty-body]',bg), month=$('[data-duty-month]',bg);
       const staffName=id=>data.people.find(p=>p.id===id)?.name || '이전 담당자';
+      const dutyCol=id=>{const g=data.people.find(p=>p.id===id)?.grp, c=g&&typeof GCOL!=='undefined'?GCOL[g]:'';return c?` style="color:${c};font-weight:800"`:'';};   // v35.59 : 매니저 그룹 색
       const blocked=d=>data.off[d]||[];
       const show=()=>{
         const calendar=dutyCalendar(data), {dates,lead}=calendar;
@@ -25277,7 +25278,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
         const cv=order.map(cntOf), cmax=Math.max(0,...cv), cmin=cv.length?Math.min(...cv):0;
         const cls=id=>{if(!order.includes(id)||cmax===cmin)return '';const c=cntOf(id);return c===cmax?' duty-hi':c===cmin?' duty-lo':'';};
         const counts=displayIds.map(id=>{
-          const label=`<span>${esc(staffName(id))}</span><b>${cntOf(id)}회</b>`;
+          const label=`<span${dutyCol(id)}>${esc(staffName(id))}</span><b>${cntOf(id)}회</b>`;
           if(editing&&order.includes(id)) return `<button type="button" draggable="true" class="duty-person${cls(id)}" data-duty-drag="${esc(id)}" title="날짜로 끌어 배정"><small aria-hidden="true">⠿</small>${label}</button>`;
           return `<span class="duty-person${cls(id)}">${label}</span>`;
         }).join('');
@@ -25285,7 +25286,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
         const cards=dates.map(d=>{
           const holiday=calendar.holiday(d);
           const leaves=(data.leaveLabels?.[d]||[]).map(x=>`<span class="duty-leave">${esc(staffName(x.id))} · ${esc(x.kind)}</span>`).join('');
-          const assignment=rows[d]?`<span class="duty-name">${esc(staffName(rows[d]))}</span>`+(extra[d]?`<span class="duty-name">${esc(staffName(extra[d]))}</span>`:''):!holiday?'<span class="duty-empty">미배정</span>':'';
+          const assignment=rows[d]?`<span class="duty-name"${dutyCol(rows[d])}>${esc(staffName(rows[d]))}</span>`+(extra[d]?`<span class="duty-name"${dutyCol(extra[d])}>${esc(staffName(extra[d]))}</span>`:''):!holiday?'<span class="duty-empty">미배정</span>':'';
           const conflict=(rows[d]&&blocked(d).includes(rows[d]))||(extra[d]&&blocked(d).includes(extra[d]))?'<span class="duty-leave">당직자 휴무 · 재배정 필요</span>':'';
           const closed=holiday?`<span class="duty-holiday">${esc(data.holidayLabels?.[d]||'공휴일·휴무일')}</span>`:'';
           return `<button type="button" data-duty-date="${d}" class="duty-day${holiday?' duty-offday':''}" aria-pressed="${d===date}"><span class="duty-date-label">${d.slice(5).replace('-','/')}${d===S.today?'<span class="duty-today">오늘</span>':''}</span>${assignment}${closed}${conflict}${leaves}</button>`;
