@@ -2722,7 +2722,9 @@ html.q1v2 .q1ask:has(.q1mxw) .q1ask-b button{border:0;border-radius:14px;backgro
 .q1gl2.sel .q1gl-c .nas{display:none}.q1gl-d em{font-style:normal}.q1gl-d em.ok{color:#4ade80}.q1gl-d em.w{color:#f59e0b}
 /* v35.63 : 컴퓨존 조립완료 사진 업로드 (조립QC 앱 1.0.10+) */
 .q1gl-cz{display:block;width:calc(100% - 28px);margin:0 14px 8px;border:0;border-radius:12px;background:#2b56a8;color:#fff;font:700 14px/1 inherit;font-family:inherit;padding:12px 0}.q1gl-d .czm{color:#4ade80;margin-left:6px}.q1gl-d button.czo{border:0;background:rgba(125,192,255,.14);color:#7dc0ff;border-radius:9px;font:700 11.5px/1 inherit;font-family:inherit;padding:5px 9px;margin-left:8px}
-.q1v2r.q1czr{bottom:calc(196px + var(--sab,0px))}.q1v2r.q1czr b.ok{color:#4ade80}
+.q1v2r.q1czr{bottom:calc(196px + var(--sab,0px))}
+.q1gl2 .q1gl-g{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html.q1v2:not([data-rot="1"]):not([data-rot="3"]) .q1c:has(.q1v2r) .q1tip{margin-bottom:58px}.q1v2r.q1czr b.ok{color:#4ade80}
 .q1gl2 .q1gl-h b{white-space:nowrap}.q1gl2 .q1gl-hr .q1gl-nas{border:0;height:30px;min-width:0;padding:0 10px;font:700 12px/1 inherit;font-family:inherit;color:#f59e0b;background:rgba(245,158,11,.16)}.q1gl-nas:disabled{opacity:.7}.q1gl-nas{white-space:nowrap;flex:none;margin-left:8px;font-size:11.5px;font-weight:700;color:#f59e0b;background:rgba(245,158,11,.14);border-radius:10px;padding:3px 9px;vertical-align:middle}
 .q1s-pk{position:absolute;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end}.q1s-pk .q1s-sh{border-radius:26px 26px 0 0}
 .q1s-op{display:flex;width:100%;align-items:center;gap:14px;padding:15px 20px;border:0;border-top:1px solid #26262b;background:none;color:#fff;font:500 15px/1.3 inherit;font-family:inherit;text-align:left}
@@ -9746,7 +9748,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v35.80';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v35.81';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -23253,10 +23255,12 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
       g.querySelectorAll('.q1gl-c').forEach(c => c.classList.toggle('on', !!(sel && sel.has(+c.dataset.i)))); if (sel) sn.textContent = sel.size + '장 선택'; };
     const setCol = n => { n = Math.max(2, Math.min(6, n)); if (n === col) return; col = n; gset('q1gcol', String(n)); g.style.setProperty('--col', col); };
     // 길게 누르기 = 선택 시작 · 누르기 = 크게 보기(선택 중이면 선택/해제)
-    let lp = 0, lpI = -1, moved = false;
-    g.addEventListener('pointerdown', e => { const c = e.target.closest('.q1gl-c'); if (!c) return; moved = false; lpI = +c.dataset.i; clearTimeout(lp); lp = setTimeout(() => { if (moved) return; if (!sel) sel = new Set(); sel.add(lpI); q1Call('vibrate', 30); paintSel(); lpI = -2; }, 480); });
-    g.addEventListener('pointermove', () => { moved = true; clearTimeout(lp); });
+    let lp = 0, lpI = -1, moved = false, px = 0, py = 0;   // v35.81 : 손가락 10px 흔들림 허용 · 안드로이드 길게 누르기(약 0.4초)보다 먼저(0.35초) · 글자 선택·메뉴 막기
+    const lpGo = () => { clearTimeout(lp); if (moved || lpI < 0) return; if (!sel) sel = new Set(); sel.add(lpI); q1Call('vibrate', 30); paintSel(); lpI = -2; };
+    g.addEventListener('pointerdown', e => { const c = e.target.closest('.q1gl-c'); if (!c) return; moved = false; px = e.clientX; py = e.clientY; lpI = +c.dataset.i; clearTimeout(lp); lp = setTimeout(lpGo, 350); });
+    g.addEventListener('pointermove', e => { if (moved || Math.hypot(e.clientX - px, e.clientY - py) <= 10) return; moved = true; clearTimeout(lp); });
     g.addEventListener('pointerup', () => clearTimeout(lp)); g.addEventListener('pointercancel', () => clearTimeout(lp));
+    g.addEventListener('contextmenu', e => { e.preventDefault(); if (e.target.closest('.q1gl-c') && lpI >= 0) lpGo(); });
     g.addEventListener('click', e => { const c = e.target.closest('.q1gl-c'); if (!c) return; if (lpI === -2) { lpI = -1; return; } const i = +c.dataset.i;
       if (sel) { sel.has(i) ? sel.delete(i) : sel.add(i); return paintSel(); }
       const order = [...g.querySelectorAll('.q1gl-c')].map(x => +x.dataset.i), LL = order.map(k => L[k]); q1GalView(LL, order.indexOf(i), hm); });
@@ -23636,6 +23640,8 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
   function q1ZoomTo(Q, v) {   // 새 앱 = 배율 직접 (0.6 · 1 · 2 · 3) · 예전 앱 = 확대 비율로 비슷하게
     Q.zr = v; if (typeof (q1B() || {}).zoomTo === 'function') q1Call('zoomTo', v); else { Q.zf = { 1: 0, 2: 0.25, 3: 0.5 }[v] || 0; q1Call('zoom', Q.zf); }
     $$('.q1zp button').forEach(x => x.classList.toggle('on', +x.dataset.v === v)); q1Snd('pop', true); }
+  function q1ZoomRe(Q) {   // v35.81 : 화면 바뀔 때 — 새 앱은 지금 배율(기본 1배)로 · 예전 앱은 확대 비율 (예전엔 확대 0% = S25 최소 0.6배 초광각으로 바뀌던 문제)
+    if (typeof (q1B() || {}).zoomTo === 'function') q1Call('zoomTo', Q.zr || 1); else q1Call('zoom', [0, 0.25, 0.5][Q.zi || 0]); }
   function q1SamHtml(Q) {
     const z = q1ZoomInfo(), L = (z && z.min < 0.95 ? [0.6] : []).concat([1, 2, 3]), cur = Q.zr || 1; setTimeout(q1PfPos, 0); setTimeout(q1PfPos, 900);
     const fl = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>`;
@@ -23675,13 +23681,17 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
       q1ShutPaint(); q1Paint(); setTimeout(q1GvRefresh, 250);
       const mode = Q.step === 'free' ? 'free' : Q.step === 'cmos' ? 'cmos' : 'doc';
       if (Q.camMode !== mode) { Q.camMode = mode; q1Cam(true, mode); Q.zi = 0; } else q1Call('pause', false);
-      setTimeout(() => { q1Call('exposure', mode === 'cmos' ? -0.7 : 0); q1Call('zoom', [0, 0.25, 0.5][Q.zi || 0]); }, 400);   // CMOS 는 조금 어둡게 → 모니터 글자 번짐 줄임
+      setTimeout(() => { q1Call('exposure', mode === 'cmos' ? -0.7 : 0); q1ZoomRe(Q); }, 400);   // CMOS 는 조금 어둡게 → 모니터 글자 번짐 줄임
       requestAnimationFrame(() => { Q.bandSig = ''; q1Band(); if (Q.step === 'cmos') q1Frame(0); });
       const mid = $('#q1mid');
       mid.onclick = e => { const H = window.innerHeight || 1, W = window.innerWidth || 1; q1Call('focus', e.clientX / W, e.clientY / H); };
       let pz = null;   // 두 손가락으로 벌리면 확대
-      mid.addEventListener('touchstart', e => { if (e.touches.length === 2) { const [a, b] = e.touches; pz = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), z: Q.zf || 0 }; } }, { passive: true });
-      mid.addEventListener('touchmove', e => { if (pz && e.touches.length === 2) { const [a, b] = e.touches, d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); Q.zf = Math.max(0, Math.min(0.8, pz.z + (d - pz.d) / 600)); q1Call('zoom', Q.zf); } }, { passive: true });
+      mid.addEventListener('touchstart', e => { if (e.touches.length === 2) { const [a, b] = e.touches; pz = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), z: Q.zf || 0, r: Q.zr || 1, zt: typeof (q1B() || {}).zoomTo === 'function', zi: q1ZoomInfo() }; } }, { passive: true });
+      mid.addEventListener('touchmove', e => { if (pz && e.touches.length === 2) { const [a, b] = e.touches, d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+        if (pz.zt) {   // v35.81 : 새 앱 = 배율 기준 (지금 배율 × 벌린 만큼) · 최소~최대 10배
+          const lo = pz.zi && pz.zi.min ? pz.zi.min : 1, hi = Math.min(10, pz.zi && pz.zi.max ? pz.zi.max : 10), v = Math.round(Math.max(lo, Math.min(hi, pz.r * d / (pz.d || 1))) * 10) / 10;
+          if (v !== Q.zr) { Q.zr = v; q1Call('zoomTo', v); $$('.q1zp button').forEach(x => x.classList.toggle('on', Math.abs(+x.dataset.v - v) < 0.05)); } return; }
+        Q.zf = Math.max(0, Math.min(0.8, pz.z + (d - pz.d) / 600)); q1Call('zoom', Q.zf); } }, { passive: true });
       mid.addEventListener('touchend', () => { pz = null; }, { passive: true });
     } else {
       if (Q.camMode) { Q.camMode = null; q1Cam(false); }
