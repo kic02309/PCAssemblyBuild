@@ -9746,7 +9746,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v35.78';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v35.79';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -13925,8 +13925,8 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
       ${oth.length ? `<div class="pco"><div class="muted">${q.day ? dLabel(date) : '이번 달'} 기타시간 ${oth.length}건 · 합계 ${oth.reduce((a, x) => a + x.m, 0)}분${isManager() && !ro ? ' · 누르면 바로 고치기' : ''}</div>${oth.slice(-6).reverse().map(x => `<button data-od="${x.date}" class="${x.r ? '' : 'miss'}"><span>${x.date.slice(5).replace('-', '/')}</span><span>${esc(OTH_L[x.k])}</span><span class="r">${esc(x.r || '사유 없음')}</span><b>${x.m}분</b></button>`).join('')}</div>` : ''}
       <div class="pca">
         <button data-pa="day">📝 ${date === S.today ? '오늘' : dLabel(date)} 입력${ro ? ' 보기' : ''}</button>
-        <button data-pa="month">📊 월 통계 · 엑셀</button>
-        ${isManager() ? '<button data-pa="board">🗓 일자별 현황</button>' : ''}
+        ${canMgr() && !self ? '<button data-pa="rec">🗒 업무 기록 (면담)</button>' : ''}
+        <button data-pa="month">📊 월 통계</button>
         <button data-pa="leave">🌴 연차 · 토요</button>
         ${S.me.hr && !ro && !self ? '<button data-pa="att">⏰ 근태 입력</button>' : ''}
         ${q.note ? '<button data-pa="note">💬 특이사항</button>' : ''}
@@ -13942,7 +13942,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
         $$('[data-pa]', bg).forEach(b => (b.onclick = () => {
           const a = b.dataset.pa; close();
           if (a === 'day') go2('day', date); else if (a === 'month') go2('month');
-          else if (a === 'board') { S.target = null; S.manageGroup = u.group || ''; S.mView = 'board'; S.mMode = 'month'; go('manage'); }
+          else if (a === 'rec') { (async () => { await mgLoad(); mgFbOpen(u.id, date); })(); }   // v35.79 : 업무 기록 (특이사항·피드백·면담·건강) 바로 열기
           else if (a === 'leave') { S.target = null; go('leave', { tab: self && !isManager() ? 'mine' : 'cal' }); }
           else if (a === 'att') { if (window.HR && window.HR.quickAtt) window.HR.quickAtt(u.name); }
           else if (a === 'note') q.note(); else if (a === 'stat') q.stat(); else if (a === 'edit') q.edit();
