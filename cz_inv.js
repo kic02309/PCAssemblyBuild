@@ -1,4 +1,4 @@
-/* PCAB-INV v1 (v36.16 분류마다 색) — 조립QC : 컴퓨존 모바일 재고조사 화면 위에 덧대는 화면
+/* PCAB-INV v1 (v36.17 목록 구역 구분 줄) — 조립QC : 컴퓨존 모바일 재고조사 화면 위에 덧대는 화면
  *  - 앱(InvActivity)이 m.compuzone.co.kr/s_manager/ 페이지에 넣어 실행. 이 파일만 배포하면 APK 없이 바뀜
  *  - 저장은 컴퓨존 화면의 수량 칸을 채우고 컴퓨존 [저장] 버튼을 대신 누름 (저장 요청을 따로 만들지 않음)
  *  - 컴퓨존의 [이전상품]/[다음 상품]도 저장 주소로 전송되므로 절대 누르지 않음
@@ -96,6 +96,9 @@
     + '.seg .tt-iworks.on{background:linear-gradient(135deg,#2563eb,#60a5fa);border-color:#93c5fd;color:#fff}.seg .tt-recom.on{background:linear-gradient(135deg,#7c3aed,#a78bfa);border-color:#c4b5fd;color:#fff;box-shadow:0 4px 14px rgba(124,58,237,.4)}.seg .tt-parts.on{background:linear-gradient(135deg,#0d9488,#2dd4bf);border-color:#5eead4;color:#fff;box-shadow:0 4px 14px rgba(13,148,136,.4)}'
     + '.ch.c-iworks button{background:#16213b;border-color:#2c4a8a}.ch.c-recom button{background:#221a36;border-color:#4a3578}.ch.c-parts button{background:#122b28;border-color:#1f5f58}'
     + '.ch.c-iworks .on{background:#2563eb;border-color:#93c5fd}.ch.c-recom .on{background:#7c3aed;border-color:#c4b5fd}.ch.c-parts .on{background:#0d9488;border-color:#5eead4}.ch .on small{color:#fff}'
+    + '.gh{display:flex;align-items:center;gap:8px;height:32px;margin-top:10px;padding-left:12px;border-radius:10px;font-size:14px;font-weight:700;text-align:left}.gh small{font-size:12px;font-weight:400;opacity:.75}.ls .gh:first-child{margin-top:2px}'
+    + '.ls.c-iworks .gh{background:#16213b;color:#93c5fd;border-left:4px solid #3b82f6}.ls.c-recom .gh{background:#221a36;color:#c4b5fd;border-left:4px solid #8b5cf6}.ls.c-parts .gh{background:#122b28;color:#5eead4;border-left:4px solid #14b8a6}'
+    + '.ls .r.alt{background:rgba(255,255,255,.025)}'
     + '.pi{flex:none;margin:2px 14px 6px;font-size:13px;color:#fcd34d}.f.c-ea_defect:not(.on){background:#2b1719;border-color:#6b2a30}.f.c-ea_UnCollected:not(.on){background:#2b2414;border-color:#6b5520}.f.c-ea_RealStock:not(.on),.f.c-ea_complete:not(.on){background:#17213b;border-color:#2c4a8a}.f.c-ea_parts:not(.on){background:#221a36;border-color:#4a3578}';
   var host = null, box = null;
   function mount(html) {
@@ -145,9 +148,11 @@
     var PRE = preGet();
     function draw(center) {
       var V = all.filter(function (x) { return !L || x.L === L; }), left = function (l) { return all.filter(function (x) { return (!l || x.L === l) && x.stock !== 0 && !x.done; }).length; };
-      var zero = false, rows = V.map(function (x) {
-        var sp = !zero && x.stock === 0 ? (zero = true, '<div class="sp">재고 0</div>') : '';
-        return sp + '<button class="r' + (x.code === cur ? ' now' : '') + (x.stock === 0 && !x.done ? ' z0' : '') + '" data-c="' + x.code + '" data-n="' + x.no + '"><b>' + esc(x.area) + '</b><span>' + x.code + (PRE[x.code] ? '<i class="pq">미회수 ' + PRE[x.code].q + '</i>' : '') + '</span><b>' + x.stock + '</b>' + (x.done ? diffHtml(x.diff) : '<span class="go">입력</span>') + '</button>';
+      var zero = false, pl = '', gi = 0, rows = V.map(function (x) {
+        var sp = !zero && x.stock === 0 ? (zero = true, pl = '', '<div class="sp">재고 0</div>') : '';
+        // v36.17 : 전체 목록에서 구역 글자가 바뀌면 구분 줄 (R 구역 · 3건) + 구역마다 바탕 번갈아
+        if (!L && x.L !== pl) { pl = x.L; gi++; var gn = V.filter(function (y) { return y.L === x.L && (y.stock === 0) === (x.stock === 0); }).length; sp += '<div class="gh">' + esc(x.L) + ' 구역<small>' + gn + '건</small></div>'; }
+        return sp + '<button class="r' + (!L && gi % 2 === 0 ? ' alt' : '') + '' + (x.code === cur ? ' now' : '') + (x.stock === 0 && !x.done ? ' z0' : '') + '" data-c="' + x.code + '" data-n="' + x.no + '"><b>' + esc(x.area) + '</b><span>' + x.code + (PRE[x.code] ? '<i class="pq">미회수 ' + PRE[x.code].q + '</i>' : '') + '</span><b>' + x.stock + '</b>' + (x.done ? diffHtml(x.diff) : '<span class="go">입력</span>') + '</button>';
       }).join('');
       var hit = all.filter(function (x) { return PRE[x.code]; }).length, pn = Object.keys(PRE).length;
       mount('<div class="top">재고조사<small class="tip">구역 옆 숫자 = 남은 건수</small></div><div class="seg">' + Object.keys(TABS).map(function (t) { return '<button data-t="' + t + '" class="tt-' + t + (t === tab ? ' on' : '') + '">' + TABS[t] + '</button>'; }).join('') + '</div>'
@@ -156,7 +161,7 @@
           ? (pn ? '<div class="pi">업무데이터 미회수 ' + pn + '건 · 이 목록 ' + hit + '건</div>' : '')
           : '<button class="pa" data-pa>' + (pn ? '미회수 붙여넣은 ' + pn + '건 · 이 목록 ' + hit + '건 <small>보기 · 바꾸기</small>' : '미회수 붙여넣기 <small>반납 집계표</small>') + '</button>')
         + (saved ? '<div class="ok">' + esc(saved) + (st.endMsg ? '' : ' 저장됨') + '</div>' : '')
-        + '<div class="r h"><span>구역</span><span>상품코드</span><span>전산</span><span>차이</span></div><div class="ls">' + (rows || '<div class="no">재고가 없습니다</div>') + '<button class="raw" data-raw>컴퓨존 원래 화면 보기</button></div>');
+        + '<div class="r h"><span>구역</span><span>상품코드</span><span>전산</span><span>차이</span></div><div class="ls c-' + tab + '">' + (rows || '<div class="no">재고가 없습니다</div>') + '<button class="raw" data-raw>컴퓨존 원래 화면 보기</button></div>');
       if (center) { var n = box.querySelector('.now'); if (n) n.scrollIntoView({ block: 'center' }); }
     }
     if (st.mv && st.tab === tab) {   // v36.03 : 입력 화면 ‹ › = 목록 순서대로 이전/다음 상품 열기
