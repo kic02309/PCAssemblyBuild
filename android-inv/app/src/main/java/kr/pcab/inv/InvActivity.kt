@@ -56,7 +56,9 @@ class InvActivity : AppCompatActivity() {
     private val ui = Handler(Looper.getMainLooper())
     private var js: String? = null      // 덧대는 화면 (못 받으면 "" = 컴퓨존 원래 화면)
     @Volatile private var pre: String = "null"   // 업무데이터 미회수 JSON (못 받으면 null → 폰에 있는 값만)
-    private var waiting = false         // 페이지가 먼저 끝나서 js 를 기다리는 중
+    private var waiting = false
+    private lateinit var title: TextView
+    private var leftAt = 0L   // 1.0.2 : 앱을 나갔다가 돌아오면 (2분 넘게) 화면 파일을 새로 받음         // 페이지가 먼저 끝나서 js 를 기다리는 중
     private val show = Runnable { web.alpha = 1f }
 
     private fun dp(v: Float): Int = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics).toInt()
@@ -79,9 +81,10 @@ class InvActivity : AppCompatActivity() {
         }
         val wrap = ViewGroup.LayoutParams.WRAP_CONTENT
         val match = ViewGroup.LayoutParams.MATCH_PARENT
-        bar.addView(TextView(this).apply { text = "Inven · 재고조사"; setTextColor(Color.parseColor("#F4F4F5")); textSize = 15f; setPadding(dp(12f), dp(12f), dp(12f), dp(12f)) }, LinearLayout.LayoutParams(wrap, wrap))
+        title = TextView(this).apply { text = "Inven · 재고조사"; setTextColor(Color.parseColor("#F4F4F5")); textSize = 15f; setPadding(dp(12f), dp(12f), dp(12f), dp(12f)) }
+        bar.addView(title, LinearLayout.LayoutParams(wrap, wrap))
         bar.addView(TextView(this), LinearLayout.LayoutParams(0, wrap, 1f))
-        bar.addView(barBtn("↻") { loadPre(); web.loadUrl(START) }, LinearLayout.LayoutParams(wrap, wrap))   // 보던 구역은 화면이 기억함
+        bar.addView(barBtn("↻") { reload() }, LinearLayout.LayoutParams(wrap, wrap))   // 보던 구역은 화면이 기억함
         web = WebView(this).apply { setBackgroundColor(dark) }
         root.addView(bar, LinearLayout.LayoutParams(match, wrap))
         root.addView(web, LinearLayout.LayoutParams(match, 0, 1f))
@@ -130,6 +133,17 @@ class InvActivity : AppCompatActivity() {
         web.loadUrl(START)
     }
 
+    /** 1.0.2 : ↻ · 돌아왔을 때 — 미회수 · 화면 파일(cz_inv.js)을 다시 받은 뒤 지금 쪽을 다시 엶 */
+    private fun reload() {
+        js = null; waiting = false
+        loadPre(); loadJs()
+        val u = web.url
+        web.loadUrl(if (u != null && allowed(Uri.parse(u))) u else START)
+    }
+
+    override fun onStop() { leftAt = System.currentTimeMillis(); super.onStop() }
+    override fun onRestart() { super.onRestart(); if (leftAt > 0 && System.currentTimeMillis() - leftAt > 120000) reload() }
+
     private fun inject() {
         val code = js
         if (!target(web.url) || code == "") { ui.removeCallbacks(show); show.run(); return }
@@ -144,7 +158,8 @@ class InvActivity : AppCompatActivity() {
             val ok = { s: String? -> s != null && s.length in 1000..300000 && s.contains(JS_MARK) }
             val got = try {
                 val c = URL(JS_URL + "?t=" + System.currentTimeMillis()).openConnection() as HttpURLConnection
-                c.connectTimeout = 5000; c.readTimeout = 5000; c.useCaches = false
+                c.connectTimeout = 8000; c.readTimeout = 8000; c.useCaches = false
+                c.setRequestProperty("Cache-Control", "no-cache")
                 try { if (c.responseCode == 200) c.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() } else null } finally { c.disconnect() }
             } catch (_: Throwable) { null }
             val use = if (ok(got)) { try { f.writeText(got!!) } catch (_: Throwable) {}; got!! }
@@ -152,6 +167,9 @@ class InvActivity : AppCompatActivity() {
             ui.post {
                 if (isFinishing || isDestroyed) return@post
                 js = use
+                // 1.0.2 : 받은 화면 버전을 위 줄에 표시 (예: Inven · v36.12) · 못 받아 지난 것을 쓰면 '(지난 화면)'
+                val ver = Regex("\\(v(\\d+\\.\\d+)").find(use.take(200))?.groupValues?.get(1)
+                title.text = "Inven" + (if (ver != null) " · v$ver" else "") + (if (!ok(got) && use.isNotEmpty()) " (지난 화면)" else "")
                 if (use.isEmpty()) toast("편한 화면을 받지 못해 컴퓨존 원래 화면으로 열어요")
                 if (waiting || use.isEmpty()) { waiting = false; inject() }
             }
