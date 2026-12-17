@@ -1,4 +1,4 @@
-/* PCAB-INV v1 (v36.06 미회수 = 한 칸) — 조립QC : 컴퓨존 모바일 재고조사 화면 위에 덧대는 화면
+/* PCAB-INV v1 (v36.07 프리미엄반납 제외) — 조립QC : 컴퓨존 모바일 재고조사 화면 위에 덧대는 화면
  *  - 앱(InvActivity)이 m.compuzone.co.kr/s_manager/ 페이지에 넣어 실행. 이 파일만 배포하면 APK 없이 바뀜
  *  - 저장은 컴퓨존 화면의 수량 칸을 채우고 컴퓨존 [저장] 버튼을 대신 누름 (저장 요청을 따로 만들지 않음)
  *  - 컴퓨존의 [이전상품]/[다음 상품]도 저장 주소로 전송되므로 절대 누르지 않음
@@ -29,8 +29,10 @@
   function preGet() { try { return JSON.parse(localStorage.getItem(PK) || '{}') || {}; } catch (e) { return {}; } }
   function preSet(o) { try { if (o && Object.keys(o).length) localStorage.setItem(PK, JSON.stringify(o)); else localStorage.removeItem(PK); } catch (e) { } }
   function preParse(t) {   // 줄마다 [구역, 상품코드, 미회수, 회수완료, 반납 …, 총] · 머리글 줄은 건너뜀
-    var out = [];
+    var out = [], skip = false;
     String(t || '').split(/\r?\n/).forEach(function (ln) {
+      if (/반납/.test(ln) && !/\d{5,9}/.test(ln) && /\d{1,2}-\d{1,2}/.test(ln)) skip = /프리미엄/.test(ln);   // v36.07 : 표 머리글(12-17 ○○반납) · 프리미엄반납 표는 빼기
+      if (skip) return;
       var c = ln.split(/\s+/).filter(function (x) { return x !== ''; }), i;
       for (i = 0; i < c.length - 1; i++) if (/^[A-Za-z]{1,3}-\d{1,4}$/.test(c[i]) && /^\d{5,9}$/.test(c[i + 1])) break;
       if (i >= c.length - 1) return;
