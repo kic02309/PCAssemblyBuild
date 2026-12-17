@@ -1,0 +1,204 @@
+/* PCAB-INV v1 — 조립QC : 컴퓨존 모바일 재고조사 화면 위에 덧대는 화면
+ *  - 앱(InvActivity)이 m.compuzone.co.kr/s_manager/ 페이지에 넣어 실행. 이 파일만 배포하면 APK 없이 바뀜
+ *  - 저장은 컴퓨존 화면의 수량 칸을 채우고 컴퓨존 [저장] 버튼을 대신 누름 (저장 요청을 따로 만들지 않음)
+ *  - 컴퓨존의 [이전상품]/[다음 상품]도 저장 주소로 전송되므로 절대 누르지 않음
+ *  - 대상 : 매출처 조립부품 · 아이웍스 / 추천조립 / 부품 (일반은 제외)
+ *  - 화면 구조가 예상과 다르면 덧대지 않고 컴퓨존 원래 화면을 그대로 둠
+ */
+(function () {
+  'use strict';
+  var BASE = '/s_manager/', CUST = '34097', KEY = 'pcabInv';
+  var TABS = { iworks: '아이웍스', recom: '추천조립', parts: '부품' };
+  if (location.hostname !== 'm.compuzone.co.kr' || location.pathname.indexOf(BASE) !== 0) return;
+  if (window.__pcabInv) return;
+  window.__pcabInv = 1;
+
+  var page = location.pathname.slice(BASE.length);
+  var st = read();
+  function read() { try { return JSON.parse(sessionStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } }
+  function put(o) { for (var k in o) st[k] = o[k]; try { sessionStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { } }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+  function num(s) { var n = parseInt(String(s).replace(/[^\d-]/g, ''), 10); return isNaN(n) ? 0 : n; }
+  function txt(el) { return el ? (el.textContent || '').replace(/\s+/g, ' ').trim() : ''; }
+  function tabOf(v) { v = String(v || '').replace(/^tab_/, ''); return TABS[v] ? v : ''; }
+
+  /* ── 이동 ── */
+  function listUrl(tab, areas) { return BASE + 'assemble_inventory_list.htm?onTab=tab_' + tab + '&OriginCustomerNo=' + CUST + '&assembleArea=' + areas + '&submitType='; }
+  /* 구역 글자는 컴퓨존에서 매번 받아 옴. 못 받으면 일부 구역만 열지 않고 다시 하게 함 (조사 누락 방지) */
+  function go(tab) {
+    tab = TABS[tab] ? tab : 'iworks';
+    mount('<div class="no">불러오는 중</div>');
+    var done = false, bad = function () { if (done) return; done = true; mount('<div class="no">구역을 불러오지 못했어요</div><button class="save" data-re>다시 불러오기</button>'); box.onclick = function (e) { if (e.target.closest('[data-re]')) go(tab); }; };
+    setTimeout(bad, 12000);
+    fetch(BASE + 'assemble_function.php?actype=assemble_Area&onTab=tab_' + tab + '&OriginCustomerNo=' + CUST, { credentials: 'same-origin' })
+      .then(function (r) { if (!r.ok) throw 0; return r.text(); })
+      .then(function (h) {
+        if (done) return;
+        var d = new DOMParser().parseFromString(h, 'text/html');
+        var a = [].map.call(d.querySelectorAll('.step3[data-area]'), function (b) { return b.getAttribute('data-area'); }).filter(function (x) { return x && x !== 'empty'; });
+        if (!a.length) return bad();
+        done = true; put({ areas: a.join(','), areasTab: tab }); location.replace(listUrl(tab, st.areas));
+      }).catch(bad);
+  }
+
+  /* ── 덧대는 틀 ── */
+  var CSS = ':host{all:initial}*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}'
+    + '.w{position:fixed;inset:0;display:flex;flex-direction:column;background:#18181b;color:#f4f4f5;font-family:-apple-system,"Noto Sans KR","Malgun Gothic",sans-serif;text-align:center;user-select:none;-webkit-user-select:none}'
+    + 'button{font:inherit;color:inherit;background:none;border:0;text-align:center}small{font-weight:400}'
+    + '.top{flex:none;height:46px;line-height:46px;font-size:16px;font-weight:700;position:relative}.top .tip{position:absolute;right:14px;top:0;font-size:11px;color:#8b8b94}.top button{position:absolute;left:8px;top:0;height:46px;padding:0 10px;font-size:15px;font-weight:400;color:#b4b4bc}'
+    /* 입력 */
+    + '.id{flex:none;margin:0 14px;border-radius:16px;overflow:hidden;background:#242428}.id small{font-size:13px;color:#b9c6da;margin-right:8px}'
+    + '.id .z{background:#2d4f86;height:46px;line-height:46px}.id .z b{font-size:28px;vertical-align:middle}.id .z small{vertical-align:middle}.id .n{padding:8px 10px 9px}.id .n b{display:block;font-size:18px;line-height:23px;word-break:keep-all;overflow-wrap:anywhere}.id .n span{display:block;font-size:18px;line-height:23px;font-weight:700;margin-top:2px}.id .n span small{color:#a1a1aa}'
+    + '.sum{flex:none;display:flex;margin:10px 14px 8px;background:#1d2a3d;border:1px solid #2d4f86;border-radius:16px;padding:9px 0}.sum div{flex:1;font-size:13px;color:#a9b4c4}.sum b{display:block;font-size:25px;line-height:31px;color:#fff}.sum .x b{color:#8b95a5}.sum .neg b,.sum .neg{color:#ff7b7b}.sum .pos b,.sum .pos{color:#6ea8ff}.sum .zero b,.sum .zero{color:#5fd39a}'
+    + '.g{flex:none;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 14px}.f{background:#242428;border:2px solid transparent;border-radius:14px;height:58px;font-size:13px;color:#a1a1aa}.f b{display:block;font-size:21px;line-height:26px;color:#fff}.f.on{border-color:#3f8cff;background:#1d2a3d;color:#8fbcff}'
+    + '.m{flex:none;display:flex;gap:8px;margin:8px 14px 0}.m .f{flex:1.1;height:64px}.m .f b{font-size:25px;line-height:31px}.m .p{flex:1;height:64px;border-radius:14px;background:#3f8cff;font-size:13px;color:#fff}.m .p b{display:block;font-size:21px;line-height:27px}.m .p:disabled{background:#242428;color:#71717a}'
+    + '.key{flex:1;min-height:176px;max-height:290px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(4,1fr);gap:7px;margin:auto 14px 0;padding-top:10px;width:calc(100% - 28px)}.key button{background:#242428;border-radius:14px;font-size:25px;font-weight:600}.key button:active{background:#3a3a42}.key .k{font-size:16px;color:#a1a1aa}'
+    + '.msg{flex:none;min-height:24px;line-height:24px;font-size:13px;color:#ffb454;margin:0 14px}.save{flex:none;margin:0 14px 14px;height:56px;border-radius:16px;background:#3f8cff;color:#fff;font-size:18px;font-weight:700}.save:disabled{background:#2d4f86;color:#b9c6da}'
+    /* 목록 */
+    + '.seg{flex:none;display:flex;gap:6px;margin:0 14px}.seg button{flex:1;height:42px;border-radius:12px;background:#242428;font-size:15px;color:#b4b4bc}.seg .on{background:#1d2a3d;color:#8fbcff;font-weight:700}'
+    + '.ch{flex:none;display:grid;gap:6px;margin:8px 14px}.ch button{min-width:0;height:46px;border-radius:12px;background:#242428;font-size:17px;font-weight:700}.ch small{font-size:12px;color:#a1a1aa;margin-left:5px}.ch .on{background:#3f8cff}.ch .on small{color:#e3eeff}'
+    + '.ok{flex:none;margin:0 14px 6px;height:38px;line-height:38px;border-radius:10px;background:#173527;color:#5fd39a;font-size:15px;font-weight:700}'
+    + '.r{display:grid;grid-template-columns:70px 1fr 64px 84px;align-items:center;width:100%;font-size:16px}.h{flex:none;margin:0 14px;width:calc(100% - 28px);height:26px;font-size:12px;color:#a1a1aa}'
+    + '.ls{flex:1;overflow-y:auto;padding:0 14px;-webkit-overflow-scrolling:touch}.ls .r{height:54px;border-bottom:1px solid #26262b}.ls .r b{font-size:16px}.ls .r:active{background:#242428}.ls .now{background:#1d2a3d;border-radius:12px}.ls .z0{color:#71717a}'
+    + '.go{color:#6ea8ff;font-size:14px}.neg{color:#ff7b7b;font-weight:700}.pos{color:#6ea8ff;font-weight:700}.zero{color:#5fd39a;font-weight:700}.sp{height:34px;line-height:34px;font-size:12px;color:#71717a}.raw{display:block;width:100%;height:52px;font-size:13px;color:#71717a}.no{padding:60px 0;color:#a1a1aa;font-size:15px}';
+  var host = null, box = null;
+  function mount(html) {
+    if (!host) {
+      host = document.createElement('div'); host.id = 'pcab-inv'; host.style.cssText = 'position:fixed;inset:0;z-index:2147483000';
+      var sh = host.attachShadow({ mode: 'open' }), s = document.createElement('style'); s.textContent = CSS; sh.appendChild(s);
+      box = document.createElement('div'); box.className = 'w'; sh.appendChild(box); document.body.appendChild(host);
+      document.documentElement.style.overflow = 'hidden';
+    }
+    box.innerHTML = html;
+  }
+  function unmount() { if (host) host.remove(); host = box = null; document.documentElement.style.overflow = ''; }
+  function rawMode(why) {   // 컴퓨존 원래 화면 그대로 + 돌아오는 단추
+    unmount();
+    var b = document.createElement('button'); b.textContent = why ? why : '재고조사 편한 화면으로';
+    b.style.cssText = 'position:fixed;left:50%;bottom:74px;transform:translateX(-50%);z-index:2147483000;background:#18181b;color:#fff;border:0;border-radius:20px;padding:10px 18px;font-size:14px;white-space:nowrap';
+    b.onclick = function () { put({ raw: 0 }); go(st.tab); };
+    document.body.appendChild(b);
+  }
+
+  /* ── 목록 ── */
+  function readList() {
+    var tb = [].filter.call(document.querySelectorAll('table'), function (t) { var h = [].map.call(t.querySelectorAll('th'), txt); return h.indexOf('상품코드') >= 0 && h.indexOf('재고') >= 0 && h.indexOf('구역') >= 0; })[0];
+    if (!tb) return null;
+    var H = [].map.call(tb.querySelectorAll('th'), txt), ix = function (n) { return H.indexOf(n); }, out = [];
+    [].forEach.call(tb.rows, function (r) {
+      if (r.cells.length !== H.length || r.querySelector('th')) return;
+      var code = txt(r.cells[ix('상품코드')]), m = /exec_stock\(\s*'?(\d+)'?\s*,\s*'?(\d+)'?\s*\)/.exec(r.innerHTML);
+      if (!/^\d+$/.test(code) || !m || m[1] !== code) return;
+      var real = txt(r.cells[ix('실사')]), area = txt(r.cells[ix('구역')]);
+      out.push({ code: code, no: m[2], area: area, L: area.split('-')[0], n: num(area.split('-')[1]), stock: num(txt(r.cells[ix('재고')])), real: num(real), diff: num(txt(r.cells[ix('차이')])), done: num(real) !== 0 || (ix('로그') >= 0 && txt(r.cells[ix('로그')]) !== '') });
+    });
+    return out;
+  }
+  function diffHtml(d) { return '<span class="' + (d < 0 ? 'neg' : d > 0 ? 'pos' : 'zero') + '">' + (d > 0 ? '+' : '') + d + '</span>'; }
+  function listPage() {
+    var f = document.Product_form, tab = f && f.onTab ? tabOf(f.onTab.value) : '', cust = f && f.OriginCustomerNo ? f.OriginCustomerNo.value : '';
+    if (!tab || cust !== CUST) return rawMode('');
+    var all = readList(), empty = !all && /검색된 재고가 없습니다/.test(document.body.textContent);
+    if ((!all && !empty) || typeof window.exec_stock !== 'function') return rawMode('화면이 바뀌어 원래 화면으로 열었어요');
+    all = all || [];
+    all.sort(function (a, b) { return (a.stock === 0) - (b.stock === 0) || (a.L < b.L ? -1 : a.L > b.L ? 1 : 0) || a.n - b.n; });
+    var Ls = all.map(function (x) { return x.L; }).filter(function (x, i, a) { return a.indexOf(x) === i; }).sort();
+    var L = st.tab === tab && Ls.indexOf(st.L) >= 0 ? st.L : '';
+    var saved = st.saved && st.tab === tab ? st.area : '', cur = st.tab === tab ? st.code : '';
+    put({ tab: tab, L: L, saved: 0 });
+    function draw(center) {
+      var V = all.filter(function (x) { return !L || x.L === L; }), left = function (l) { return all.filter(function (x) { return (!l || x.L === l) && x.stock !== 0 && !x.done; }).length; };
+      var zero = false, rows = V.map(function (x) {
+        var sp = !zero && x.stock === 0 ? (zero = true, '<div class="sp">재고 0</div>') : '';
+        return sp + '<button class="r' + (x.code === cur ? ' now' : '') + (x.stock === 0 && !x.done ? ' z0' : '') + '" data-c="' + x.code + '" data-n="' + x.no + '"><b>' + esc(x.area) + '</b><span>' + x.code + '</span><b>' + x.stock + '</b>' + (x.done ? diffHtml(x.diff) : '<span class="go">입력</span>') + '</button>';
+      }).join('');
+      mount('<div class="top">재고조사<small class="tip">구역 옆 숫자 = 남은 건수</small></div><div class="seg">' + Object.keys(TABS).map(function (t) { return '<button data-t="' + t + '" class="' + (t === tab ? 'on' : '') + '">' + TABS[t] + '</button>'; }).join('') + '</div>'
+        + '<div class="ch" style="grid-template-columns:repeat(' + (Ls.length < 5 ? Ls.length + 1 : Ls.length < 8 ? 4 : 5) + ',1fr)">' + [''].concat(Ls).map(function (l) { return '<button data-l="' + l + '" class="' + (l === L ? 'on' : '') + '">' + (l || '전체') + '<small>' + left(l) + '</small></button>'; }).join('') + '</div>'
+        + (saved ? '<div class="ok">' + esc(saved) + ' 저장됨</div>' : '')
+        + '<div class="r h"><span>구역</span><span>상품코드</span><span>전산</span><span>차이</span></div><div class="ls">' + (rows || '<div class="no">재고가 없습니다</div>') + '<button class="raw" data-raw>컴퓨존 원래 화면 보기</button></div>');
+      if (center) { var n = box.querySelector('.now'); if (n) n.scrollIntoView({ block: 'center' }); }
+    }
+    draw(true);
+    box.onclick = function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.t) { if (b.dataset.t === tab) return; put({ tab: b.dataset.t, L: '', code: '', area: '', saved: 0 }); return go(b.dataset.t); }
+      if (b.hasAttribute('data-l')) { L = b.dataset.l; saved = ''; put({ L: L }); return draw(false); }
+      if (b.hasAttribute('data-raw')) { put({ raw: 1 }); return rawMode(''); }
+      if (b.dataset.c) { var x = all.filter(function (y) { return y.code === b.dataset.c && y.no === b.dataset.n; })[0]; if (!x) return; put({ code: x.code, area: x.area, tab: tab }); window.exec_stock(+x.code, +x.no); }
+    };
+    window.__pcabInvBack = function () { return 'exit'; };
+  }
+
+  /* ── 수량 입력 ── */
+  var KNOWN = { parts: ['ea_defect', 'ea_UnCollected', 'ea_Collected', 'ea_RealStock'], body: ['ea_complete', 'ea_parts', 'ea_defect'] };
+  var NAME = { ea_defect: '불량', ea_UnCollected: '미회수', ea_Collected: '회수', ea_RealStock: '실사', ea_complete: '실사(완료)', ea_parts: '실사(부품)' };
+  function detailPage() {
+    var f = document.Product_form, info = {}, $ = window.jQuery;
+    [].forEach.call(document.querySelectorAll('table tr'), function (r) { if (r.cells.length >= 2) info[txt(r.cells[0])] = txt(r.cells[1]); });
+    var ids = f ? [].map.call(f.querySelectorAll('input[type=text]'), function (i) { return i.id; }).sort().join() : '';
+    var kind = ids === KNOWN.parts.slice().sort().join() ? 'parts' : ids === KNOWN.body.slice().sort().join() ? 'body' : '';
+    var btn = f && document.querySelector('button[onclick^="saveAssemble("]'), code = info['상품코드'], area = info['구역'] || '';
+    // 화면에 보이는 상품 = 저장되는 상품인지 세 곳(표 · 숨은 칸 · 저장 버튼)을 맞춰 봄
+    var same = btn && f.ProductNo && code && f.ProductNo.value === code && (/\((\d+)\)/.exec(btn.getAttribute('onclick')) || [])[1] === code;
+    if (!kind || !same || !$ || typeof window.resultSum !== 'function' || info['재고수량'] === undefined) return rawMode('화면이 바뀌어 원래 화면으로 열었어요');
+    if (st.code && st.code !== code) return rawMode('고른 상품과 달라 원래 화면으로 열었어요');
+    put({ code: code, area: area });
+    var F = KNOWN[kind], V = {}, stock = num(info['재고수량']), sel = F[0], fresh = true, touched = false, busy = false, msg = '', late = null;
+    F.forEach(function (k) { V[k] = Math.max(0, num(document.getElementById(k).value)); if (V[k]) touched = true; });
+    var sum = function () { return F.reduce(function (a, k) { return a + V[k]; }, 0); };
+    var rest = function () { return stock - (sum() - V.ea_RealStock); };
+    var cell = function (k) { return '<button class="f' + (k === sel ? ' on' : '') + '" data-f="' + k + '">' + NAME[k] + '<b>' + V[k] + '</b></button>'; };
+    var back = function () { if (busy) return; var t = st.tab || (kind === 'parts' ? 'parts' : 'iworks'); if (st.areasTab === t && st.areas) location.replace(listUrl(t, st.areas)); else go(t); };
+    function draw() {
+      var s = sum(), d = s - stock, cls = !touched ? '' : d < 0 ? ' neg' : d > 0 ? ' pos' : ' zero', word = !touched ? '차이' : d < 0 ? -d + '개 부족' : d > 0 ? d + '개 많음' : '딱 맞음', r = kind === 'parts' ? rest() : 0;
+      mount('<div class="top"><button data-b>‹ ' + esc(st.L || '전체') + ' 목록</button>수량 입력</div>'
+        + '<div class="id"><div class="z"><small>구역</small><b>' + esc(area || '-') + '</b></div><div class="n"><b>' + esc(info['상품명']) + '</b><span><small>상품코드</small>' + esc(code) + '</span></div></div>'
+        + '<div class="sum"><div>전산 재고<b>' + stock + '</b></div><div>입력 합계<b>' + s + '</b></div><div class="x' + cls + '">' + word + '<b>' + (d > 0 ? '+' : '') + d + '</b></div></div>'
+        + (kind === 'parts'
+          ? '<div class="g">' + F.slice(0, 3).map(cell).join('') + '</div><div class="m">' + cell('ea_RealStock') + '<button class="p" data-r' + (r < 0 ? ' disabled' : '') + '>' + (r < 0 ? '전산보다 많음' : '남은 수량 넣기') + '<b>' + r + '</b></button></div>'
+          : '<div class="g">' + F.map(cell).join('') + '</div>')
+        + '<div class="key">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (n) { return '<button data-k="' + n + '">' + n + '</button>'; }).join('') + '<button class="k" data-k="c">지움</button><button data-k="0">0</button><button class="k" data-k="b">←</button></div>'
+        + '<div class="msg">' + esc(msg) + '</div><button class="save" data-s' + (busy ? ' disabled' : '') + '>' + (busy ? '저장 중' : esc(area || code) + ' 저장') + '</button>');
+    }
+    function end(m) { clearTimeout(late); busy = false; msg = m; draw(); }
+    function save() {
+      if (busy) return;
+      F.forEach(function (k) { document.getElementById(k).value = V[k]; });
+      try { window.resultSum(); } catch (e) { }
+      if (F.some(function (k) { return document.getElementById(k).value !== String(V[k]); })) return end('수량이 들어가지 않았어요 · 다시 눌러 주세요');
+      busy = true; msg = ''; draw();
+      late = setTimeout(function () { end('응답이 없어요 · 목록에서 저장됐는지 확인해 주세요'); }, 12000);
+      btn.click();   // 컴퓨존 [저장] 그대로
+    }
+    $(document).ajaxComplete(function (e, xhr, o) {
+      if (!busy || !o || String(o.url).indexOf('assemble_function.php') < 0) return;
+      if (xhr && xhr.status === 200 && xhr.responseText === 'success') {   // 컴퓨존이 초기 화면으로 보냄 → 그 화면에서 보던 구역으로 되돌림
+        clearTimeout(late); put({ saved: 1 }); setTimeout(function () { busy = false; back(); }, 2500);
+      } else end('저장되지 않았어요 · 다시 눌러 주세요');
+    });
+    draw();
+    box.onclick = function (e) {
+      var b = e.target.closest('button'); if (!b || busy) return;
+      if (b.hasAttribute('data-b')) return back();
+      if (b.hasAttribute('data-s')) return save();
+      msg = '';
+      if (b.dataset.f) { sel = b.dataset.f; fresh = true; }
+      else if (b.hasAttribute('data-r')) { V.ea_RealStock = Math.max(0, rest()); sel = 'ea_RealStock'; fresh = true; touched = true; }
+      else if (b.dataset.k) {
+        var k = b.dataset.k, s = fresh || !V[sel] ? '' : String(V[sel]);
+        if (k === 'c') s = ''; else if (k === 'b') s = String(V[sel]).slice(0, -1); else if (s.length < 5) s += k;
+        V[sel] = num(s || 0); fresh = false; touched = true;
+      }
+      draw();
+    };
+    window.__pcabInvBack = function () { back(); return 'stay'; };
+  }
+
+  /* ── 시작 ── */
+  window.__pcabInvBack = function () { return 'web'; };
+  if (page === 'login.htm') { put({ wait: 1 }); return; }   // 로그인은 사원이 직접
+  if (st.raw) return rawMode('');
+  if (page === 'assemble_inventory_list.htm') { put({ wait: 0 }); return listPage(); }
+  if (page === 'assemble_inventory_detail.htm') return detailPage();
+  if (page === 'assemble_main.htm' || st.wait) { put({ wait: 0 }); go(st.tab); }
+})();
