@@ -6767,7 +6767,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
   // ------------------------------------------------------------ 화면 틀
   async function render(main, tab) {
     L.main = main;
-    if (tab) L.tab = tab === 'swap' || tab === 'rec' ? 'cal' : tab === 'conf' ? 'part' : tab;   // v28.26 : 확정 대기 탭 없앰 → 파트 신청 확인 · 달력
+    if (tab) L.tab = tab === 'swap' || tab === 'rec' ? 'cal' : tab === 'conf' ? 'part' : tab; if (A.S.me && A.S.me.ro) { A.S.lvSec = tab || A.S.lvSec || 'cal'; }   // v28.26 : 확정 대기 탭 없앰 → 파트 신청 확인 · 달력
     L.ym = L.ym || A.S.today.slice(0, 7);
     const y = +L.ym.slice(0, 4);
     if (!L.data || L.year !== y) {
@@ -6791,6 +6791,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     t.push(['sat', '토요근무'], ['sum', '개인별 합계']); t.unshift(['ot', '야근조사'], ['satpay', '수당근무 조사']);   // v34.58 : 맨 앞 · 별도 음영   // v34.56 : 토요 수당근무 조사                     // v28.32 : 사유 기록부 = 달력 밑으로
     if (d.full || ownedGroups().length) t.push(['actual', '실근무현황 업데이트']);
     if (d.canEdit) t.push(['set', '인원 · 설정']);
+    if (A.S.me && A.S.me.ro) { const sec = A.S.lvSec === 'ot' ? 'ot' : ['satpay', 'sat'].includes(A.S.lvSec) ? 'sat' : 'leave', f = t.filter(x => sec === 'ot' ? x[0] === 'ot' : sec === 'sat' ? ['satpay', 'sat'].includes(x[0]) : !['ot', 'satpay', 'sat'].includes(x[0])); if (f.length) { t.length = 0; t.push(...f); } }   // v35.92 : 팀장 = 고른 메뉴 내용만
     return t;
   }
   function draw() {
@@ -9750,7 +9751,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v35.91';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v35.92';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -10977,7 +10978,8 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
   const PERM_L = { stats: '통계 보기', people: '인원 현황 / 관리 + 임시 비밀번호', period: '월 기간 마감 + 항목별 분', hr: '데이터 마감 관리 + 월 백업 받기', edu: '교육일정 등록·수정·최종 확정' };
   const PERM_D = { stats: '관리자 설정 → 통계', people: '명단 · 일반 인원 정보 수정 · 비밀번호 초기화', period: '이 달 시작 · 마감 · 마감 취소 · 항목 점수', hr: '전 파트 평가 · 마감 · 다운로드 · 기준 · 월 백업 파일 받기', edu: '교육 회차·대상자 편성 · 엑셀 업로드 · 저장 · 최종 확정' };
   // v28.10 : 보기 전용 (팀장 등) = 왼쪽 메뉴 없이 위쪽 막대 + 첫 화면 박스 5개
-  const RO_NAV = [['home', '처음 화면'], ['dash', '일일업무현황'], ['stats', '통계'], ['acc', '사고'], ['education', '교육일정'], ['leave', '연차현황'], ['people', '인원현황'], ['org', '조직도']];
+  const lvSecOf = t => t === 'ot' ? 'ot' : t === 'satpay' || t === 'sat' ? 'sat' : 'leave';   // v35.92 : 팀장 위 메뉴 연차 / 야근 / 토요·수당
+  const RO_NAV = [['home', '처음 화면'], ['dash', '일일업무현황'], ['stats', '통계'], ['acc', '사고'], ['education', '교육일정'], ['leave', '연차', 'cal'], ['leave', '야근', 'ot'], ['leave', '토요·수당', 'satpay'], ['people', '인원현황'], ['org', '조직도']];
   const layoutOf = view => isRO() ? 'ro' : 'side';      // v28.17 : 사원 · 매니저 · 관리자 모두 같은 틀 (왼쪽 분류 · 위 세부)
   // v28.54 : 직급별 화면 미리보기 (관리자만) — 팀장(보기 전용) · 매니저 · 사원 화면을 그대로 띄워 봄 · 저장은 막음
   const realMe = () => S.realMe || S.me;
@@ -11074,7 +11076,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
       APP.innerHTML = `
       <header class="roh">
         <div class="logo">조립팀 업무데이터</div>
-        <nav>${RO_NAV.concat(canWtMenu() ? [['wt', '영상업무']] : []).concat(canPa() ? [['pa', '프리미엄 사전안내']] : []).concat(dfStatCan() ? [['df',S.df?.role==='observer'?'조립 불량 관리':'조립 불량 통계']] : []).concat(srCan() ? [['sr','주문 사양검토']] : []).concat(canSp() ? [['sp', spTitle()]] : []).concat(canLine() ? (canProd() ? [['prod', '라인생산']] : []).concat([['line', '상황판']]) : []).concat(canMgr() ? [['mgr', '매니저 관리']] : []).map(([v, t]) => `<button data-v="${v}">${v === 'home' ? '🏠 ' : ''}${t}${v === 'acc' ? '<i class="bd hide" id="acbdro"></i>' : v === 'education' ? '<i class="bd hide" id="edubdro"></i>' : v === 'mgr' ? '<i class="bd hide" id="mgbd"></i>' : ''}</button>`).join('')}</nav>
+        <nav>${RO_NAV.concat(canWtMenu() ? [['wt', '영상업무']] : []).concat(canPa() ? [['pa', '프리미엄 사전안내']] : []).concat(dfStatCan() ? [['df',S.df?.role==='observer'?'조립 불량 관리':'조립 불량 통계']] : []).concat(srCan() ? [['sr','주문 사양검토']] : []).concat(canSp() ? [['sp', spTitle()]] : []).concat(canLine() ? (canProd() ? [['prod', '라인생산']] : []).concat([['line', '상황판']]) : []).concat(canMgr() ? [['mgr', '매니저 관리']] : []).map(([v, t, tb]) => `<button data-v="${v}"${tb ? ` data-tab="${tb}"` : ''}>${v === 'home' ? '🏠 ' : ''}${t}${v === 'acc' ? '<i class="bd hide" id="acbdro"></i>' : v === 'education' ? '<i class="bd hide" id="edubdro"></i>' : v === 'mgr' ? '<i class="bd hide" id="mgbd"></i>' : ''}</button>`).join('')}</nav>
         <div class="me"><b>${esc(m.name)}</b><span class="tag">보기 전용</span>${pvBtn()}
           <button id="pw">비밀번호 변경</button><button id="lo">로그아웃</button>${thmBtn()}</div>
       </header>
@@ -11121,7 +11123,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
       if (b.dataset.v === 'back') { if (S.target) { S.target = null; S.day = null; } return go(S.lastSide || 'dash', {keepManageQuery:true}); }
       if (S.target && b.dataset.v === 'input') { S.target = null; S.day = null; }
       if (b.dataset.v === 'att') { if (window.HR && window.HR.quickAtt) window.HR.quickAtt(); return; }   // 화면 이동 없이 근태 입력 창
-      go(b.dataset.v);
+      go(b.dataset.v, b.dataset.tab ? { tab: b.dataset.tab } : undefined);
     }));
     $('#lo').onclick = () => logout();
     $('#pw').onclick = () => changePin();
@@ -11136,7 +11138,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
   }
   function setNav() {
     const cur = S.view;     // v28.10 : 보기 전용의 [조직도] = 인원 화면의 조직도 탭
-    $$('[data-v]').forEach(b => b.classList.toggle('on', (b.dataset.v === cur || (b.dataset.v === 'line' && cur === 'linestats') || (b.dataset.v === 'dash' && S.view === 'manage') || (b.dataset.v === 'admin' && (isSetView(S.view) || S.view === 'people' || S.view === 'stats' || S.view === 'goal'))) && !(S.target && S.target.id !== S.me.id && b.dataset.v === 'input')));
+    $$('[data-v]').forEach(b => b.classList.toggle('on', ((b.dataset.v === cur && (!b.dataset.tab || cur !== 'leave' || lvSecOf(S.lvSec) === lvSecOf(b.dataset.tab))) || (b.dataset.v === 'line' && cur === 'linestats') || (b.dataset.v === 'dash' && S.view === 'manage') || (b.dataset.v === 'admin' && (isSetView(S.view) || S.view === 'people' || S.view === 'stats' || S.view === 'goal'))) && !(S.target && S.target.id !== S.me.id && b.dataset.v === 'input')));
     if ($('.czn')) {                                                      // v28.17 : 분류 켜짐 + 위 막대 세부 메뉴
       const v = S.view, cat = v === 'sp' ? 'sp' : v === 'mgr' ? 'mgr' : v === 'wt' ? 'video' : ['prod', 'line', 'linestats', 'pmob'].includes(v) ? 'prod' : v === 'org' ? 'org' : ['education'].includes(v) ? 'education' : ['leave'].includes(v) ? 'leave' : v === 'hr' ? 'hr' : ['acc', 'accpre'].includes(v) ? 'acc' : ['admin', 'settings', 'people', 'stats', 'qcr', 'qcp', 'goal', 'setperiod', 'setrates', 'setbackup', 'setimport'].includes(v) ? 'adm' : 'work';
       $$('.czr [data-cat]').forEach(b => b.classList.toggle('on', b.dataset.cat === cat));
