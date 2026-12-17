@@ -1,4 +1,4 @@
-/* PCAB-INV v1 (v36.15 남은 수량 한 줄 · 빈칸 나눔) — 조립QC : 컴퓨존 모바일 재고조사 화면 위에 덧대는 화면
+/* PCAB-INV v1 (v36.16 분류마다 색) — 조립QC : 컴퓨존 모바일 재고조사 화면 위에 덧대는 화면
  *  - 앱(InvActivity)이 m.compuzone.co.kr/s_manager/ 페이지에 넣어 실행. 이 파일만 배포하면 APK 없이 바뀜
  *  - 저장은 컴퓨존 화면의 수량 칸을 채우고 컴퓨존 [저장] 버튼을 대신 누름 (저장 요청을 따로 만들지 않음)
  *  - 컴퓨존의 [이전상품]/[다음 상품]도 저장 주소로 전송되므로 절대 누르지 않음
@@ -91,6 +91,11 @@
     // v36.10 : 엄지 쪽 배치 · Inven 안내 줄
     + '.key{flex:none;height:172px;min-height:0;max-height:none;margin:auto 14px 0;gap:6px;padding-top:8px}.key button{font-size:20px}.key{grid-template-rows:repeat(4,minmax(0,1fr))}.key .p{display:flex;align-items:center;justify-content:center;gap:8px;line-height:1;font-size:13px}.key .p b{display:inline;font-size:22px;line-height:1}.id{margin-top:4px}.key .pm{font-size:19px}.id{flex:none;display:flex;flex-direction:column}.id .n{flex:1;display:flex;flex-direction:column;justify-content:center;padding:12px 10px 13px}.id .n b{font-size:20px;line-height:26px}.sum{margin-top:auto}.sum b{font-size:28px;line-height:34px}.sum div{padding:4px 0}.key .p{grid-column:span 2;border-radius:14px;background:#163a2c;border:1px solid #34d399;color:#a7f3d0;font-size:13px;font-weight:700;line-height:16px}.key .p b{display:block;font-size:22px;line-height:26px}.key .p:disabled{background:#22252d;border-color:#2f333d;color:#71717a}'
     + '.g{margin:8px 14px 8px}.g .f{height:64px}.g .f b{font-size:24px;line-height:30px}.g4{grid-template-columns:1fr 1fr 1.4fr}.g4 .c-ea_RealStock b{font-size:27px}.msg{min-height:20px;line-height:20px}'
+    // v36.16 : 분류마다 색 (아이웍스 파랑 · 추천조립 보라 · 부품 청록) — 위 버튼은 옅게 · 고른 것은 진하게, 구역 버튼은 고른 분류 색
+    + '.seg .tt-iworks{background:#16213b;border-color:#2c4a8a;color:#93c5fd}.seg .tt-recom{background:#221a36;border-color:#4a3578;color:#c4b5fd}.seg .tt-parts{background:#122b28;border-color:#1f5f58;color:#5eead4}'
+    + '.seg .tt-iworks.on{background:linear-gradient(135deg,#2563eb,#60a5fa);border-color:#93c5fd;color:#fff}.seg .tt-recom.on{background:linear-gradient(135deg,#7c3aed,#a78bfa);border-color:#c4b5fd;color:#fff;box-shadow:0 4px 14px rgba(124,58,237,.4)}.seg .tt-parts.on{background:linear-gradient(135deg,#0d9488,#2dd4bf);border-color:#5eead4;color:#fff;box-shadow:0 4px 14px rgba(13,148,136,.4)}'
+    + '.ch.c-iworks button{background:#16213b;border-color:#2c4a8a}.ch.c-recom button{background:#221a36;border-color:#4a3578}.ch.c-parts button{background:#122b28;border-color:#1f5f58}'
+    + '.ch.c-iworks .on{background:#2563eb;border-color:#93c5fd}.ch.c-recom .on{background:#7c3aed;border-color:#c4b5fd}.ch.c-parts .on{background:#0d9488;border-color:#5eead4}.ch .on small{color:#fff}'
     + '.pi{flex:none;margin:2px 14px 6px;font-size:13px;color:#fcd34d}.f.c-ea_defect:not(.on){background:#2b1719;border-color:#6b2a30}.f.c-ea_UnCollected:not(.on){background:#2b2414;border-color:#6b5520}.f.c-ea_RealStock:not(.on),.f.c-ea_complete:not(.on){background:#17213b;border-color:#2c4a8a}.f.c-ea_parts:not(.on){background:#221a36;border-color:#4a3578}';
   var host = null, box = null;
   function mount(html) {
@@ -145,8 +150,8 @@
         return sp + '<button class="r' + (x.code === cur ? ' now' : '') + (x.stock === 0 && !x.done ? ' z0' : '') + '" data-c="' + x.code + '" data-n="' + x.no + '"><b>' + esc(x.area) + '</b><span>' + x.code + (PRE[x.code] ? '<i class="pq">미회수 ' + PRE[x.code].q + '</i>' : '') + '</span><b>' + x.stock + '</b>' + (x.done ? diffHtml(x.diff) : '<span class="go">입력</span>') + '</button>';
       }).join('');
       var hit = all.filter(function (x) { return PRE[x.code]; }).length, pn = Object.keys(PRE).length;
-      mount('<div class="top">재고조사<small class="tip">구역 옆 숫자 = 남은 건수</small></div><div class="seg">' + Object.keys(TABS).map(function (t) { return '<button data-t="' + t + '" class="' + (t === tab ? 'on' : '') + '">' + TABS[t] + '</button>'; }).join('') + '</div>'
-        + '<div class="ch" style="grid-template-columns:repeat(' + (Ls.length < 5 ? Ls.length + 1 : Ls.length < 8 ? 4 : 5) + ',1fr)">' + [''].concat(Ls).map(function (l) { return '<button data-l="' + l + '" class="' + (l === L ? 'on' : '') + '">' + (l || '전체') + '<small>' + left(l) + '</small></button>'; }).join('') + '</div>'
+      mount('<div class="top">재고조사<small class="tip">구역 옆 숫자 = 남은 건수</small></div><div class="seg">' + Object.keys(TABS).map(function (t) { return '<button data-t="' + t + '" class="tt-' + t + (t === tab ? ' on' : '') + '">' + TABS[t] + '</button>'; }).join('') + '</div>'
+        + '<div class="ch c-' + tab + '" style="grid-template-columns:repeat(' + (Ls.length < 5 ? Ls.length + 1 : Ls.length < 8 ? 4 : 5) + ',1fr)">' + [''].concat(Ls).map(function (l) { return '<button data-l="' + l + '" class="' + (l === L ? 'on' : '') + '">' + (l || '전체') + '<small>' + left(l) + '</small></button>'; }).join('') + '</div>'
         + (window.__pcabInvApp   // v36.10 : Inven 앱은 붙여넣기 버튼 없음 (미회수는 업무데이터에서 넣음) · 받은 게 있으면 안내만
           ? (pn ? '<div class="pi">업무데이터 미회수 ' + pn + '건 · 이 목록 ' + hit + '건</div>' : '')
           : '<button class="pa" data-pa>' + (pn ? '미회수 붙여넣은 ' + pn + '건 · 이 목록 ' + hit + '건 <small>보기 · 바꾸기</small>' : '미회수 붙여넣기 <small>반납 집계표</small>') + '</button>')
