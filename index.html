@@ -6898,7 +6898,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
         if (duty.has(x.n)) { const al = (r.alt || {})[x.n];   // v35.60 : 토요근무 → 수당 전환 (대체일이 오늘 이후일 때만)
           v = ed && al ? `<td class="v t"><select data-spc="${A.esc(x.n)}"><option value="">토요근무</option>${al > (r.today || '') ? `<option value="conv">💰 수당 전환 (18시까지) · 대체 ${+al.slice(5, 7)}/${+al.slice(8)} 삭제</option>` : `<option value="" disabled>수당 전환 불가 (대체휴무 사용 ${+al.slice(5, 7)}/${+al.slice(8)})</option>`}</select></td>` : '<td class="v t">토요근무</td>'; /* v35.77 : 대체휴무 사용자 안내 */ tot.duty++; dk++; }
         else if (off) { v = `<td class="v off">${A.esc(off)}</td>`; ok++; }
-        else if ((r.conv || []).includes(x.n) || (dpay.has(x.n) && !hh)) { v = '<td class="v p" style="background:#fff7ed;color:#c2410c" title="토요근무 → 수당 (18시)">토요→수당</td>'; k++; tot.pay++; tot.h['토수'] = (tot.h['토수'] || 0) + 1; }   // v35.68 : 시간 표시 없음 · 18시 고정
+        else if ((r.conv || []).includes(x.n) || (dpay.has(x.n) && !hh)) { v = ed && (r.conv || []).includes(x.n) ? `<td class="v p" style="background:#fff7ed;color:#c2410c" title="토요근무 → 수당 (18시)"><select data-spu="${A.esc(x.n)}" style="color:#c2410c"><option value="">토요→수당</option><option value="unconv">↩ 토요근무로 되돌리기 (대체휴무 복구)</option></select></td>` : '<td class="v p" style="background:#fff7ed;color:#c2410c" title="토요근무 → 수당 (18시)">토요→수당</td>';   /* v35.86 : 수당 전환 되돌리기 */ k++; tot.pay++; tot.h['토수'] = (tot.h['토수'] || 0) + 1; }   // v35.68 : 시간 표시 없음 · 18시 고정
         else if (!hh && (r.old || []).includes(x.n)) { v = '<td class="v p" title="이전 방식 기록 (근무 시간 없음)">수당 (시간 미기록)</td>'; k++; tot.pay++; tot.h['미기록'] = (tot.h['미기록'] || 0) + 1; }   // v34.72 : 지난 기록
         else { if (hh) { k++; tot.pay++; tot.h[hh] = (tot.h[hh] || 0) + 1; }
           v = ed ? `<td class="v ${hh ? 'p' : ''}" style="${sphS(hh)}"><select data-sph="${A.esc(x.n)}"><option value="">–</option>${[12, 13, 14, 15, 16, 17, 18].map(h => `<option value="${h}" ${+hh === h ? 'selected' : ''}>${h}시까지</option>`).join('')}</select></td>` : `<td class="v ${hh ? 'p' : 'x'}" style="${sphS(hh)}">${hh ? hh + '시까지' : '–'}</td>`; }
@@ -6933,6 +6933,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
       try { L.spR = await A.api('satPlan', { op: 'save', d: D0, grp: gOf(n), rows: [{ name: n, hh: hh || '', note: nt || '' }] }); delete L.spE[n]; A.toast(n + ' 저장됨'); spDraw(); } catch (e) { delete L.spE[n]; A.toast(e.message, true); spDraw(); } };
     const cv = async (n, op) => { try { L.spR = await A.api('satPlan', { op, d: D0, name: n }); L.spE = {}; A.toast(n + (op === 'conv' ? ' 수당 전환 · 대체휴무 삭제' : ' 토요근무로 되돌림 · 대체휴무 복구')); spDraw(); } catch (e) { A.toast(e.message, true); spDraw(); } };   // v35.60
     A.$$('[data-spc]', el).forEach(x => (x.onchange = () => { if (x.value === 'conv') cv(x.dataset.spc, 'conv'); }));
+    A.$$('[data-spu]', el).forEach(x => (x.onchange = () => { if (x.value === 'unconv') cv(x.dataset.spu, 'unconv'); }));   // v35.86
     A.$$('[data-sph]', el).forEach(x => (x.onchange = () => { const n = x.dataset.sph; if (x.value === 'unconv') return cv(n, 'unconv'); sv(n, x.value ? +x.value : null, val(n)[1]); }));
     A.$$('[data-spn]', el).forEach(x => (x.onclick = () => { const n = x.dataset.spn, t = prompt(n + ' 특이사항 (비우면 삭제)', val(n)[1] || ''); if (t == null) return; sv(n, val(n)[0], t.trim()); }));
     if (A.$('#spcf')) A.$('#spcf').onclick = async () => {
@@ -9749,7 +9750,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v35.85';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v35.86';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
