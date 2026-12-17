@@ -1,4 +1,4 @@
-/* PCAB-INV v1 (v36.05 미회수 기본값 · 붙여넣기 버튼 위치) — 조립QC : 컴퓨존 모바일 재고조사 화면 위에 덧대는 화면
+/* PCAB-INV v1 (v36.06 미회수 = 한 칸) — 조립QC : 컴퓨존 모바일 재고조사 화면 위에 덧대는 화면
  *  - 앱(InvActivity)이 m.compuzone.co.kr/s_manager/ 페이지에 넣어 실행. 이 파일만 배포하면 APK 없이 바뀜
  *  - 저장은 컴퓨존 화면의 수량 칸을 채우고 컴퓨존 [저장] 버튼을 대신 누름 (저장 요청을 따로 만들지 않음)
  *  - 컴퓨존의 [이전상품]/[다음 상품]도 저장 주소로 전송되므로 절대 누르지 않음
@@ -22,19 +22,21 @@
   function txt(el) { return el ? (el.textContent || '').replace(/\s+/g, ' ').trim() : ''; }
   /* v36.04 : 붙여넣은 미회수 (컴퓨존 반납 집계표 → 상품코드별 미회수 합) · 저장은 사람이 상품마다 */
   var PK = 'pcabInvPre';
-  // v36.05 : 12-16 · 12-17 아이웍스 · 추천조립 반납 집계표 미회수 (미노짱 요청, 한 번만 넣음 · 지우면 다시 안 생김)
-  try { if (!localStorage.getItem('pcabInvSeed1')) { var S0 = {'1087286':{q:13,area:'Y-1'},'1136477':{q:26,area:'Y-2'},'1178100':{q:2,area:'Y-4'},'1087288':{q:1,area:'Y-11'},'1221380':{q:1,area:'Y-15'},'1339166':{q:2,area:'Y-17'},'1250689':{q:2,area:'Y-18'},'1379621':{q:2,area:'Y-22'},'1378214':{q:1,area:'Y-37'},'1327553':{q:26,area:'Z-1'},'1147970':{q:16,area:'Z-2'},'1295714':{q:25,area:'Z-11'},'1364574':{q:22,area:'Z-26'},'1275550':{q:1,area:'Z-29'},'1392846':{q:2,area:'Z-34'},'1382967':{q:4,area:'Z-38'}}, P0 = JSON.parse(localStorage.getItem(PK) || '{}') || {}; for (var k0 in S0) if (!P0[k0]) P0[k0] = S0[k0]; localStorage.setItem(PK, JSON.stringify(P0)); localStorage.setItem('pcabInvSeed1', '1'); } } catch (e) { }
+  // v36.05 : 12-16 · 12-17 아이웍스 · 추천조립 반납 집계표 미회수 (한 번만 넣음 · 지우면 다시 안 생김)
+  try { if (!localStorage.getItem('pcabInvSeed1')) { var S0 = {'1087286':{q:4,area:'Y-1'},'1136477':{q:10,area:'Y-2'},'1178100':{q:1,area:'Y-4'},'1221380':{q:1,area:'Y-15'},'1339166':{q:2,area:'Y-17'},'1250689':{q:2,area:'Y-18'},'1379621':{q:2,area:'Y-22'},'1327553':{q:13,area:'Z-1'},'1147970':{q:7,area:'Z-2'},'1295714':{q:11,area:'Z-11'},'1364574':{q:15,area:'Z-26'},'1275550':{q:1,area:'Z-29'},'1382967':{q:2,area:'Z-38'}}, P0 = JSON.parse(localStorage.getItem(PK) || '{}') || {}; for (var k0 in S0) if (!P0[k0]) P0[k0] = S0[k0]; localStorage.setItem(PK, JSON.stringify(P0)); localStorage.setItem('pcabInvSeed1', '1'); localStorage.setItem('pcabInvSeed2', '1'); } } catch (e) { }
+  // v36.06 : v36.05 기본값이 총수량이었음 → 아직 그대로인 것만 미회수 값으로 고침 (사람이 고쳤거나 저장한 건 건드리지 않음)
+  try { if (!localStorage.getItem('pcabInvSeed2')) { var O1 = {'1087286':{q:13,area:'Y-1'},'1136477':{q:26,area:'Y-2'},'1178100':{q:2,area:'Y-4'},'1087288':{q:1,area:'Y-11'},'1221380':{q:1,area:'Y-15'},'1339166':{q:2,area:'Y-17'},'1250689':{q:2,area:'Y-18'},'1379621':{q:2,area:'Y-22'},'1378214':{q:1,area:'Y-37'},'1327553':{q:26,area:'Z-1'},'1147970':{q:16,area:'Z-2'},'1295714':{q:25,area:'Z-11'},'1364574':{q:22,area:'Z-26'},'1275550':{q:1,area:'Z-29'},'1392846':{q:2,area:'Z-34'},'1382967':{q:4,area:'Z-38'}}, N1 = {'1087286':{q:4,area:'Y-1'},'1136477':{q:10,area:'Y-2'},'1178100':{q:1,area:'Y-4'},'1221380':{q:1,area:'Y-15'},'1339166':{q:2,area:'Y-17'},'1250689':{q:2,area:'Y-18'},'1379621':{q:2,area:'Y-22'},'1327553':{q:13,area:'Z-1'},'1147970':{q:7,area:'Z-2'},'1295714':{q:11,area:'Z-11'},'1364574':{q:15,area:'Z-26'},'1275550':{q:1,area:'Z-29'},'1382967':{q:2,area:'Z-38'}}, P1 = JSON.parse(localStorage.getItem(PK) || '{}') || {}; for (var k1 in O1) if (P1[k1] && P1[k1].q === O1[k1].q) { if (N1[k1]) P1[k1] = N1[k1]; else delete P1[k1]; } if (Object.keys(P1).length) localStorage.setItem(PK, JSON.stringify(P1)); else localStorage.removeItem(PK); localStorage.setItem('pcabInvSeed2', '1'); } } catch (e) { }
   function preGet() { try { return JSON.parse(localStorage.getItem(PK) || '{}') || {}; } catch (e) { return {}; } }
   function preSet(o) { try { if (o && Object.keys(o).length) localStorage.setItem(PK, JSON.stringify(o)); else localStorage.removeItem(PK); } catch (e) { } }
-  function preParse(t) {   // 줄마다 [구역, 상품코드, 미회수 3칸 ...] · 머리글 줄은 건너뜀
+  function preParse(t) {   // 줄마다 [구역, 상품코드, 미회수, 회수완료, 반납 …, 총] · 머리글 줄은 건너뜀
     var out = [];
     String(t || '').split(/\r?\n/).forEach(function (ln) {
       var c = ln.split(/\s+/).filter(function (x) { return x !== ''; }), i;
       for (i = 0; i < c.length - 1; i++) if (/^[A-Za-z]{1,3}-\d{1,4}$/.test(c[i]) && /^\d{5,9}$/.test(c[i + 1])) break;
       if (i >= c.length - 1) return;
-      var n = c.slice(i + 2, i + 5);
-      if (n.length < 3 || n.some(function (x) { return !/^-?\d+$/.test(x); })) return;
-      out.push({ area: c[i].toUpperCase(), code: c[i + 1], q: n.reduce(function (a, x) { return a + num(x); }, 0) });
+      var u = c[i + 2];   // v36.06 : 미회수 = 상품코드 바로 뒤 한 칸 (그 뒤는 회수완료 · 반납 · 총)
+      if (u === undefined || !/^-?\d+$/.test(u)) return;
+      out.push({ area: c[i].toUpperCase(), code: c[i + 1], q: num(u) });
     });
     return out;
   }
@@ -160,7 +162,7 @@
     window.__pcabInvBack = function () { return 'exit'; };
     function paste() {   // 붙여넣기 창 : 읽기 → 결과(넣을 것 · 못 찾은 것) → 목록에 표시
       var n = Object.keys(PRE).length;
-      box.insertAdjacentHTML('beforeend', '<div class="pw"><div class="pb"><b>미회수 붙여넣기</b><small>컴퓨존 반납 집계표를 그대로 붙여 넣으세요 · 구역 · 상품코드 뒤 미회수 3칸을 합해 미회수 칸에만 넣어요 (저장은 상품마다 직접)</small>'
+      box.insertAdjacentHTML('beforeend', '<div class="pw"><div class="pb"><b>미회수 붙여넣기</b><small>컴퓨존 반납 집계표를 그대로 붙여 넣으세요 · 구역 · 상품코드 바로 뒤 미회수 숫자만 읽어 미회수 칸에만 넣어요 (저장은 상품마다 직접)</small>'
         + '<textarea placeholder="Y-1  1087286  4  0  9 ..."></textarea><div class="pr"></div><div class="pbt">' + (n ? '<button data-pc>붙여넣은 ' + n + '건 지우기</button>' : '') + '<button data-px>닫기</button><button class="on" data-pg>읽기</button></div></div></div>');
       var w = box.querySelector('.pw'), ta = w.querySelector('textarea'), pr = w.querySelector('.pr');
       w.onclick = function (e) {
