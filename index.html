@@ -9750,7 +9750,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v35.88';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v35.89';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -10455,9 +10455,10 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     if (!W && !S._fcWebL) { S._fcWebL = 1; api('daily', { date: S.today }).then(r => { const D = ddModel(r), M = ['매니저', '팀장'], o = { d: S.today, total: D.total, off: D.off.length, asm: [], line: 0, mfg: 0, stb: 0, sup: 0, mgr: 0, etc: 0 };
       (D.G || []).forEach(g => (g.L || []).forEach(p => { if (p.off || p.kind === 'off') return; if (M.includes(p.title)) { o.mgr++; return; } if (p.task) { o.sup++; return; }
         if (/^[1-4]그룹$/.test(g.g)) o.asm.push(p.name); else if (g.g === '라인') o.line++; else if (g.g === '제조') o.mfg++; else if (g.g === '안정화') o.stb++; else o.etc++; }));
-      S._fcWeb = o; const fo = $('#fcout'); if (fo && S.fcK && (S.fcTab || 'sum') !== 'rep') fo.innerHTML = fcView(S.fcK); }).catch(() => { }).finally(() => { S._fcWebL = 0; }); }
+      S._fcWeb = o; { const h = $('#fcat'); if (h && S.fcK) h.textContent = h.textContent.replace(/조립 \d+명/, '조립 ' + o.asm.length + '명'); } const fo = $('#fcout'); if (fo && S.fcK && (S.fcTab || 'sum') !== 'rep') fo.innerHTML = fcView(S.fcK); }).catch(() => { }).finally(() => { S._fcWebL = 0; }); }
     return W;
   }
+  function fcAsmN(K) { const W = fcWeb(); return W ? W.asm.length : K.X.act.length; }   // v35.89 : 제목줄 조립 인원 = 웹 조립자 출근 기준
   function fcCatHtml(K) {
     const { R, C, now, U, X } = K, carry = S.fcStb === 'carry', u = c => isFinite(+c.units) ? +c.units : 1, wip = (C.wipP == null ? 50 : +C.wipP) / 100, stb = (C.stbP == null ? 90 : +C.stbP) / 100;
     const M = {}; FC_CAT.concat('합계').forEach(k => (M[k] = { D: 0, w: 0, wc: 0, a: 0, ac: 0, s: 0, sc: 0, d: 0, dc: 0, sw: 0, sa: 0, P: new Set() }));
@@ -10680,7 +10681,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     if (!S.fcK && L && L.r && L.r.cards) { try { const now = fcHm(L.t) || 0, K = fcBuild(L.r, now, C, L.extra == null || L.extra === '' ? null : +L.extra || 0, +L.carry || 0, (S.fc.snaps || []).filter(x => x.s && x.s.t !== L.t)); if (K) { S.fcK = K; S.fcKDay = S.today; S.fcAt = L.t + ' 붙여넣기 기준' + (L.by ? ' · ' + L.by : ''); } } catch (e) { } }
     if (S.fcK && S.fcKDay !== S.today) S.fcK = null;
     const has = !!S.fcK && !early, stale = has && (fcNowM() - S.fcK.now) >= 60;   // v34.26 : 마지막 붙여넣기가 60분 넘게 지났으면 현재 상황판을 요청
-    modal(`<div class="fcm-h"><h3>⏱ 마감 예측</h3><span class="muted" id="fcat">${has ? esc(S.fcAt || '') + (S.fcK ? ' · 조립 ' + S.fcK.X.act.length + '명 · ' + esc(S.fcK.C.close) + ' 마감' : '') : '관리툴 "조립처리 상황" 화면을 통째로 복사 → 붙여넣기 → 분석 · 판단용 예상치'}</span><button class="sm" id="fcre">${has ? '다시 붙여넣기' : '붙여넣기'}</button><button class="sm" id="fccfg">근무시간 설정</button><button class="sm" id="fchist" title="날짜·시각별 저장된 화면 다시 보기">기록 보기</button><button class="sm" id="fcprup" title="cozmanager 전표 출력 현황 → 하루치 [엑셀출력] 파일 (여러 개 한 번에)">출력 기록 올리기</button><button data-n>닫기 ✕</button></div>
+    modal(`<div class="fcm-h"><h3>⏱ 마감 예측</h3><span class="muted" id="fcat">${has ? esc(S.fcAt || '') + (S.fcK ? ' · 조립 ' + fcAsmN(S.fcK) + '명 · ' + esc(S.fcK.C.close) + ' 마감' : '') : '관리툴 "조립처리 상황" 화면을 통째로 복사 → 붙여넣기 → 분석 · 판단용 예상치'}</span><button class="sm" id="fcre">${has ? '다시 붙여넣기' : '붙여넣기'}</button><button class="sm" id="fccfg">근무시간 설정</button><button class="sm" id="fchist" title="날짜·시각별 저장된 화면 다시 보기">기록 보기</button><button class="sm" id="fcprup" title="cozmanager 전표 출력 현황 → 하루치 [엑셀출력] 파일 (여러 개 한 번에)">출력 기록 올리기</button><button data-n>닫기 ✕</button></div>
       <div class="fcin" id="fcinbox" ${has && !stale ? 'hidden' : ''}><div class="fcta"><b class="fctl">① 오늘 상황판 <small>${(() => { const t = new Date(S.today + 'T00:00:00'); return (t.getMonth() + 1) + '월 ' + t.getDate() + '일'; })()} 조립처리 상황</small></b><textarea id="fcraw" placeholder="관리툴 ${(() => { const t = new Date(S.today + 'T00:00:00'); return (t.getMonth() + 1) + '월 ' + t.getDate() + '일'; })()} 화면에서 Ctrl+A → Ctrl+C 한 뒤 여기에 Ctrl+V"></textarea></div><div class="fcta"><b class="fctl">② 안정화 준비중 <small>상황판에서 안정화로 검색한 화면 · 오늘 ${fcStbSet().size}건 기억</small></b><textarea id="fcraw3" placeholder="관리툴에서 처리구분 '안정화'로 검색한 화면 Ctrl+A → Ctrl+C → 여기에 Ctrl+V (주문번호만 읽음)"></textarea></div><div class="fcta"><b class="fctl">③ 내일 상황판 <small>${(() => { const t = new Date(S.today + 'T00:00:00'); t.setDate(t.getDate() + 1); return (t.getMonth() + 1) + '월 ' + t.getDate() + '일'; })()} 조립처리 상황 · 이미 내일로 넘긴 물량 (마감 후에 넣으면 그날 마감 기록)</small></b><textarea id="fcraw2" placeholder="관리툴 내일 날짜 화면 전체 붙여넣기 · 비우면 직전 값 유지"></textarea></div>
         <div class="fcopt"><label>마감 <input id="fcclose" value="${esc(C.close)}" maxlength="5"></label><label>추가 출력(대) <input id="fcext" inputmode="numeric" value="${esc(st.extra)}" placeholder="자동" title="비워 두면 출력 기록으로 자동 예상"></label><label>내일로 넘길 환산 <input id="fccar" inputmode="decimal" value="${esc(st.carry)}" placeholder="0"></label></div>
         <div class="fcbtns"><button class="primary" id="fcgo">${early ? '① 기록 저장' : '① 분석'}</button></div>
@@ -10745,7 +10746,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
         }
         K.prev = S.fc.prev || null; S.fc.prev = fcPrevOf(R.cards, fcFmt(now)); S.fcK = K; S.fcKDay = S.today; S.fcTab = now >= fcHm(C2.close) && fcCanRep() ? 'rep' : 'sum'; S.fcAt = fcFmt(now) + ' 붙여넣기 기준 · ' + S.me.name;
         $('#fcraw', bg).value = ''; $('#fcinbox', bg).hidden = true; $('#fcre', bg).textContent = '다시 붙여넣기';   // 붙여넣은 화면 내용은 지우고 결과만 남김
-        $('#fcat', bg).textContent = S.fcAt + ' · 조립 ' + K.X.act.length + '명 · ' + C2.close + ' 마감';
+        $('#fcat', bg).textContent = S.fcAt + ' · 조립 ' + fcAsmN(K) + '명 · ' + C2.close + ' 마감';
         $('#fcout', bg).innerHTML = fcView(K);
         const sm = Object.assign(fcSum(K.X, extra, carry), { extra: extra == null ? null : extra, extraA: K.extra, eqU: Math.round(K.U.eq * 10) / 10, finU: K.U.mid, hiA: K.A.hi, hiU: K.U.hi });
         const rs = { outTot: R.outTot, procTot: R.procTot, out: R.out, proc: R.proc, cards: R.cards, people: R.people, miss: [] };
