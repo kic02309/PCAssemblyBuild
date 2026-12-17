@@ -1,4 +1,4 @@
-/* PCAB-INV v1 (v36.07 프리미엄반납 제외) — 조립QC : 컴퓨존 모바일 재고조사 화면 위에 덧대는 화면
+/* PCAB-INV v1 (v36.08 업무데이터 미회수 받기) — 조립QC : 컴퓨존 모바일 재고조사 화면 위에 덧대는 화면
  *  - 앱(InvActivity)이 m.compuzone.co.kr/s_manager/ 페이지에 넣어 실행. 이 파일만 배포하면 APK 없이 바뀜
  *  - 저장은 컴퓨존 화면의 수량 칸을 채우고 컴퓨존 [저장] 버튼을 대신 누름 (저장 요청을 따로 만들지 않음)
  *  - 컴퓨존의 [이전상품]/[다음 상품]도 저장 주소로 전송되므로 절대 누르지 않음
@@ -23,11 +23,15 @@
   /* v36.04 : 붙여넣은 미회수 (컴퓨존 반납 집계표 → 상품코드별 미회수 합) · 저장은 사람이 상품마다 */
   var PK = 'pcabInvPre';
   // v36.05 : 12-16 · 12-17 아이웍스 · 추천조립 반납 집계표 미회수 (한 번만 넣음 · 지우면 다시 안 생김)
+  // v36.08 : 재고조사 전용 앱(조립 재고조사)은 예전 기본값을 넣지 않고 업무데이터에 붙여넣은 미회수(window.__pcabInvSrv)를 씀
+  if (window.__pcabInvApp) try { localStorage.setItem('pcabInvSeed1', '1'); localStorage.setItem('pcabInvSeed2', '1'); } catch (e) { }
   try { if (!localStorage.getItem('pcabInvSeed1')) { var S0 = {'1087286':{q:4,area:'Y-1'},'1136477':{q:10,area:'Y-2'},'1178100':{q:1,area:'Y-4'},'1221380':{q:1,area:'Y-15'},'1339166':{q:2,area:'Y-17'},'1250689':{q:2,area:'Y-18'},'1379621':{q:2,area:'Y-22'},'1327553':{q:13,area:'Z-1'},'1147970':{q:7,area:'Z-2'},'1295714':{q:11,area:'Z-11'},'1364574':{q:15,area:'Z-26'},'1275550':{q:1,area:'Z-29'},'1382967':{q:2,area:'Z-38'}}, P0 = JSON.parse(localStorage.getItem(PK) || '{}') || {}; for (var k0 in S0) if (!P0[k0]) P0[k0] = S0[k0]; localStorage.setItem(PK, JSON.stringify(P0)); localStorage.setItem('pcabInvSeed1', '1'); localStorage.setItem('pcabInvSeed2', '1'); } } catch (e) { }
   // v36.06 : v36.05 기본값이 총수량이었음 → 아직 그대로인 것만 미회수 값으로 고침 (사람이 고쳤거나 저장한 건 건드리지 않음)
   try { if (!localStorage.getItem('pcabInvSeed2')) { var O1 = {'1087286':{q:13,area:'Y-1'},'1136477':{q:26,area:'Y-2'},'1178100':{q:2,area:'Y-4'},'1087288':{q:1,area:'Y-11'},'1221380':{q:1,area:'Y-15'},'1339166':{q:2,area:'Y-17'},'1250689':{q:2,area:'Y-18'},'1379621':{q:2,area:'Y-22'},'1378214':{q:1,area:'Y-37'},'1327553':{q:26,area:'Z-1'},'1147970':{q:16,area:'Z-2'},'1295714':{q:25,area:'Z-11'},'1364574':{q:22,area:'Z-26'},'1275550':{q:1,area:'Z-29'},'1392846':{q:2,area:'Z-34'},'1382967':{q:4,area:'Z-38'}}, N1 = {'1087286':{q:4,area:'Y-1'},'1136477':{q:10,area:'Y-2'},'1178100':{q:1,area:'Y-4'},'1221380':{q:1,area:'Y-15'},'1339166':{q:2,area:'Y-17'},'1250689':{q:2,area:'Y-18'},'1379621':{q:2,area:'Y-22'},'1327553':{q:13,area:'Z-1'},'1147970':{q:7,area:'Z-2'},'1295714':{q:11,area:'Z-11'},'1364574':{q:15,area:'Z-26'},'1275550':{q:1,area:'Z-29'},'1382967':{q:2,area:'Z-38'}}, P1 = JSON.parse(localStorage.getItem(PK) || '{}') || {}; for (var k1 in O1) if (P1[k1] && P1[k1].q === O1[k1].q) { if (N1[k1]) P1[k1] = N1[k1]; else delete P1[k1]; } if (Object.keys(P1).length) localStorage.setItem(PK, JSON.stringify(P1)); else localStorage.removeItem(PK); localStorage.setItem('pcabInvSeed2', '1'); } } catch (e) { }
   function preGet() { try { return JSON.parse(localStorage.getItem(PK) || '{}') || {}; } catch (e) { return {}; } }
   function preSet(o) { try { if (o && Object.keys(o).length) localStorage.setItem(PK, JSON.stringify(o)); else localStorage.removeItem(PK); } catch (e) { } }
+  // v36.08 : 업무데이터 '부품 미회수 수량' (앱이 서버에서 받아 넣어 줌 {d, rows:[[상품코드, 구역, 수량]]}) — 날짜마다 한 번만 합침 · 폰에서 붙여넣은 값이 먼저 · 저장한 건 다시 안 채움
+  try { var SV = window.__pcabInvSrv; if (SV && SV.d && Array.isArray(SV.rows) && localStorage.getItem('pcabInvSrvD') !== SV.d) { var P1 = preGet(); SV.rows.forEach(function (r) { var c = String(r[0]), q = num(r[2]); if (q > 0 && !P1[c]) P1[c] = { q: q, area: String(r[1] || '') }; }); preSet(P1); localStorage.setItem('pcabInvSrvD', SV.d); } } catch (e) { }
   function preParse(t) {   // 줄마다 [구역, 상품코드, 미회수, 회수완료, 반납 …, 총] · 머리글 줄은 건너뜀
     var out = [], skip = false;
     String(t || '').split(/\r?\n/).forEach(function (ln) {
