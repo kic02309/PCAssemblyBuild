@@ -151,7 +151,7 @@
       var zero = false, pl = '', gi = 0, rows = V.map(function (x) {
         var sp = !zero && x.stock === 0 ? (zero = true, pl = '', '<div class="sp">재고 0</div>') : '';
         // v36.17 : 전체 목록에서 구역 글자가 바뀌면 구분 줄 (R 구역 · 3건) + 구역마다 바탕 번갈아
-        if (!L && x.L !== pl) { pl = x.L; gi++; var gn = V.filter(function (y) { return y.L === x.L && (y.stock === 0) === (x.stock === 0); }).length; sp += '<div class="gh">' + esc(x.L) + ' 구역<small>' + gn + '건</small></div>'; }
+        if (!L && x.L !== pl) { pl = x.L; gi++; var gn = V.filter(function (y) { return y.L === x.L && (y.stock === 0) === (x.stock === 0); }).length; sp += '<div class="gh">' + esc(x.L) + ' 구역<small>' + gn + '</small></div>'; }
         return sp + '<button class="r' + (!L && gi % 2 === 0 ? ' alt' : '') + '' + (x.code === cur ? ' now' : '') + (x.stock === 0 && !x.done ? ' z0' : '') + '" data-c="' + x.code + '" data-n="' + x.no + '"><b>' + esc(x.area) + '</b><span>' + x.code + (PRE[x.code] ? '<i class="pq">미회수 ' + PRE[x.code].q + '</i>' : '') + '</span><b>' + x.stock + '</b>' + (x.done ? diffHtml(x.diff) : '<span class="go">입력</span>') + '</button>';
       }).join('');
       var hit = all.filter(function (x) { return PRE[x.code]; }).length, pn = Object.keys(PRE).length;
