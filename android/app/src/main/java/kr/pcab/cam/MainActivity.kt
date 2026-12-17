@@ -112,6 +112,8 @@ class MainActivity : AppCompatActivity() {
     private var camera: Camera? = null
     private var capture: ImageCapture? = null
     @Volatile private var fitMode = false   // v1.0.6 : 미리보기 FIT (보이는 화면 = 사진)
+    @Volatile private var fitWant = false   // v1.0.x : 웹이 바란 FIT (Full 비율이면 FILL 로 덮어씀)
+    @Volatile private var ratio = "916"      // v1.0.x : 사진 비율 34 (3:4) · 916 (9:16) · full (화면 꽉 · 9:16 에서 좌우 자름)
     private var analysisUse: ImageAnalysis? = null
     @Volatile private var rot = Surface.ROTATION_0
     // 화면은 세로 고정 · 휴대폰을 옆으로 눕혀 찍어도(CMOS 가로 모니터) 글자가 바로 서도록 인식 방향을 맞춤
@@ -249,42 +251,64 @@ class MainActivity : AppCompatActivity() {
         root.requestLayout()
 
         if (provider != null && camera != null) { emit(JSONObject().put("k", "state").put("msg", "on")); return }
+        provider?.let { bindCam(it); return }
         val fut = ProcessCameraProvider.getInstance(this)
         fut.addListener({
-            try {
-                val p = fut.get()
-                provider = p
-                val preview = Preview.Builder().setResolutionSelector(ResolutionSelector.Builder().setAspectRatioStrategy(AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY).build()).build().also { it.setSurfaceProvider(previewView.surfaceProvider) }
-                val analysis = ImageAnalysis.Builder()
-                    .setResolutionSelector(
-                        ResolutionSelector.Builder()
-                            .setAspectRatioStrategy(AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY)
-                            .setResolutionStrategy(ResolutionStrategy(Size(1920, 1080), ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER))
-                            .build()
-                    )
-                    .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-                    .build()
-                analysis.setAnalyzer(camExec) { proxy -> analyze(proxy) }
-                analysis.targetRotation = rot; analysisUse = analysis
-                val cap = ImageCapture.Builder()
-                    .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)   // 속도 우선 : 누른 뒤 저장까지 지연 줄임
-                    .setResolutionSelector(ResolutionSelector.Builder().setAspectRatioStrategy(AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY).setResolutionStrategy(ResolutionStrategy(Size(3840, 2160), ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER)).build())   // 약 830만 화소 (글자 읽기에 충분 · 용량 절감)
-                    .build()
-                cap.targetRotation = rot
-                capture = cap
-                p.unbindAll()
-                camera = try {
-                    p.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis, cap)
-                } catch (e: Exception) {
-                    // 일부 기종: 세 가지를 동시에 못 켬 → 미리보기 + 인식만
-                    capture = null
-                    p.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis)
-                }
-                emit(JSONObject().put("k", "state").put("msg", "on").put("capture", capture != null))
-            } catch (e: Exception) {
-                emit(JSONObject().put("k", "err").put("msg", "카메라를 켜지 못했습니다: ${e.message}"))
-            }
+            try { val p = fut.get(); provider = p; bindCam(p) }
+            catch (e: Exception) { emit(JSONObject().put("k", "err").put("msg", "카메라를 켜지 못했습니다: ${e.message}")) }
         }, ContextCompat.getMainExecutor(this))
+    }
+
+    /** 미리보기 · 인식 · 촬영 묶기 — 셋 다 같은 비율(같은 화각)이어야 화면 위치 계산이 맞음 */
+    private fun bindCam(p: ProcessCameraProvider) {
+        try {
+            val r43 = ratio == "34"
+            val asp = if (r43) AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY else AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY
+            val preview = Preview.Builder().setResolutionSelector(ResolutionSelector.Builder().setAspectRatioStrategy(asp).build()).build().also { it.setSurfaceProvider(previewView.surfaceProvider) }
+            val analysis = ImageAnalysis.Builder()
+                .setResolutionSelector(
+                    ResolutionSelector.Builder()
+                        .setAspectRatioStrategy(asp)
+                        .setResolutionStrategy(ResolutionStrategy(if (r43) Size(1440, 1080) else Size(1920, 1080), ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER))
+                        .build()
+                )
+                .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                .build()
+            analysis.setAnalyzer(camExec) { proxy -> analyze(proxy) }
+            analysis.targetRotation = rot; analysisUse = analysis
+            val cap = ImageCapture.Builder()
+                .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)   // 속도 우선 : 누른 뒤 저장까지 지연 줄임
+                .setResolutionSelector(ResolutionSelector.Builder().setAspectRatioStrategy(asp).setResolutionStrategy(ResolutionStrategy(if (r43) Size(3264, 2448) else Size(3840, 2160), ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER)).build())   // 약 800만 화소 (글자 읽기에 충분 · 용량 절감)
+                .build()
+            cap.targetRotation = rot
+            capture = cap
+            p.unbindAll()
+            camera = try {
+                p.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis, cap)
+            } catch (e: Exception) {
+                // 일부 기종: 세 가지를 동시에 못 켬 → 미리보기 + 인식만
+                capture = null
+                p.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis)
+            }
+            emit(JSONObject().put("k", "state").put("msg", "on").put("capture", capture != null).put("ratio", ratio))
+        } catch (e: Exception) {
+            emit(JSONObject().put("k", "err").put("msg", "카메라를 켜지 못했습니다: ${e.message}"))
+        }
+    }
+
+    private fun applyFit() { fitMode = fitWant && ratio != "full"; previewView.scaleType = if (fitMode) PreviewView.ScaleType.FIT_CENTER else PreviewView.ScaleType.FILL_CENTER }
+
+    /** Full : 저장된 9:16 사진에서 화면에 보이던 만큼만 남김 (좌우 자름) → 같은 파일에 덮어씀 */
+    private fun cropToView(uri: Uri) {
+        val vw = previewView.width.toFloat(); val vh = previewView.height.toFloat(); if (vw <= 0f || vh <= 0f) return
+        val b = ImageDecoder.decodeBitmap(ImageDecoder.createSource(contentResolver, uri)) { dec, _, _ -> dec.allocator = ImageDecoder.ALLOCATOR_SOFTWARE }
+        val extra = (360 - rot * 90) % 360
+        val d = rotate(b, (360 - extra) % 360)   // 화면 방향
+        val s = maxOf(vw / d.width, vh / d.height); val cw = (vw / s).toInt().coerceIn(1, d.width); val ch = (vh / s).toInt().coerceIn(1, d.height)
+        if (d.width - cw < 8 && d.height - ch < 8) return
+        val out = Bitmap.createBitmap(d, (d.width - cw) / 2, (d.height - ch) / 2, cw, ch, Matrix().apply { postRotate(extra.toFloat()) }, true)
+        val bos = ByteArrayOutputStream(); out.compress(Bitmap.CompressFormat.JPEG, 92, bos)
+        contentResolver.openOutputStream(uri, "wt")?.use { it.write(bos.toByteArray()) }
     }
 
     private fun stopCamera() {
@@ -446,6 +470,7 @@ class MainActivity : AppCompatActivity() {
                 override fun onImageSaved(res: ImageCapture.OutputFileResults) {
                     val uri: Uri? = res.savedUri
                     if (uri == null) { emit(JSONObject().put("k", "shot").put("tag", tag).put("saved", false)); return }
+                    if (ratio == "full") try { cropToView(uri) } catch (_: Throwable) {}
                     try {
                         val src = ImageDecoder.decodeBitmap(ImageDecoder.createSource(contentResolver, uri)) { dec, info, _ ->
                             val big = maxOf(info.size.width, info.size.height); var s = 1; while (big / (s * 2) >= 2600) s *= 2
@@ -599,9 +624,15 @@ class MainActivity : AppCompatActivity() {
             if (z == null) "{}" else JSONObject().put("min", z.minZoomRatio.toDouble()).put("max", z.maxZoomRatio.toDouble()).put("r", z.zoomRatio.toDouble()).toString()
         } catch (_: Exception) { "{}" }
         /** v1.0.6 : 미리보기 = 찍히는 사진 전체 (FIT) 켜기/끄기 — 조립QC 웹이 켬 · 예전 화면은 그대로(FILL) */
-        @JavascriptInterface fun setFit(on: Boolean) { runOnUiThread { fitMode = on; previewView.scaleType = if (on) PreviewView.ScaleType.FIT_CENTER else PreviewView.ScaleType.FILL_CENTER } }
+        @JavascriptInterface fun setFit(on: Boolean) { runOnUiThread { fitWant = on; applyFit() } }
+        /** v1.0.x : 사진 비율 34 · 916 · full — 바뀌면 카메라 다시 묶음 (켜져 있을 때만) */
+        @JavascriptInterface fun setRatio(r: String) { runOnUiThread { try {
+            val v = if (r == "34" || r == "full") r else "916"; if (v == ratio) return@runOnUiThread
+            ratio = v; applyFit(); val p = provider; if (p != null && camera != null) bindCam(p)
+        } catch (_: Exception) {} } }
+        @JavascriptInterface fun ratio(): String = ratio
         /** 찍히는 사진 비율 (긴 변 / 짧은 변) — 모르면 0 */
-        @JavascriptInterface fun photoAspect(): Double = try { val r = capture?.resolutionInfo?.resolution; if (r == null || r.width <= 0 || r.height <= 0) 0.0 else maxOf(r.width, r.height).toDouble() / minOf(r.width, r.height) } catch (_: Exception) { 0.0 }
+        @JavascriptInterface fun photoAspect(): Double = try { if (ratio == "full" && previewView.width > 0) maxOf(previewView.width, previewView.height).toDouble() / minOf(previewView.width, previewView.height) else run { val r = capture?.resolutionInfo?.resolution; if (r == null || r.width <= 0 || r.height <= 0) 0.0 else maxOf(r.width, r.height).toDouble() / minOf(r.width, r.height) } } catch (_: Exception) { 0.0 }
         /** 배율 직접 지정 (0.6 · 1 · 2 · 3 …) — 범위 밖이면 가장 가까운 값 */
         @JavascriptInterface fun zoomTo(r: Double) { runOnUiThread { try {
             val c = camera ?: return@runOnUiThread; val z = c.cameraInfo.zoomState.value
