@@ -113,6 +113,8 @@ class MainActivity : AppCompatActivity() {
     private var capture: ImageCapture? = null
     @Volatile private var fitMode = false   // v1.0.6 : 미리보기 FIT (보이는 화면 = 사진)
     @Volatile private var fitWant = false   // v1.0.x : 웹이 바란 FIT (Full 비율이면 FILL 로 덮어씀)
+    @Volatile private var topFrac = -1f      // v1.0.15 : 미리보기(사진) 윗변을 화면 높이의 이 비율 위치로 올림 (가운데보다 위일 때만 · -1 = 가운데)
+    @Volatile private var shiftY = 0f        // 그만큼 올린 px (음수) — 화면 위치 계산에 더함
     @Volatile private var ratio = "916"      // v1.0.x : 사진 비율 34 (3:4) · 916 (9:16) · full (화면 꽉 · 9:16 에서 좌우 자름)
     private var analysisUse: ImageAnalysis? = null
     @Volatile private var rot = Surface.ROTATION_0
@@ -168,6 +170,7 @@ class MainActivity : AppCompatActivity() {
         overlay = FrameOverlay(this)
         camBox = FrameLayout(this).apply { visibility = View.GONE }
         camBox.addView(previewView, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        previewView.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, orr, ob -> if (r - l != orr - ol || b - t != ob - ot) applyShift() }   // v1.0.15 : 크기 바뀌면 위치 다시
         camBox.addView(overlay, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         previewView.visibility = View.VISIBLE
         root.addView(camBox, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
@@ -290,13 +293,30 @@ class MainActivity : AppCompatActivity() {
                 capture = null
                 p.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis)
             }
+            previewView.postDelayed({ applyShift() }, 300)
             emit(JSONObject().put("k", "state").put("msg", "on").put("capture", capture != null).put("ratio", ratio))
         } catch (e: Exception) {
             emit(JSONObject().put("k", "err").put("msg", "카메라를 켜지 못했습니다: ${e.message}"))
         }
     }
 
-    private fun applyFit() { fitMode = fitWant && ratio != "full"; previewView.scaleType = if (fitMode) PreviewView.ScaleType.FIT_CENTER else PreviewView.ScaleType.FILL_CENTER }
+    private fun applyFit() { fitMode = fitWant && ratio != "full"; previewView.scaleType = if (fitMode) PreviewView.ScaleType.FIT_CENTER else PreviewView.ScaleType.FILL_CENTER; applyShift() }
+
+    /** v1.0.15 : 3:4 처럼 화면보다 짧은 미리보기 → 가운데 대신 위 막대 바로 아래로 (삼성 카메라처럼) */
+    private fun applyShift() {
+        var ty = 0f
+        try {
+            val vw = previewView.width.toFloat(); val vh = previewView.height.toFloat()
+            val r = capture?.resolutionInfo?.resolution
+            if (fitMode && topFrac >= 0f && vw > 0f && vh > 0f && r != null && r.width > 0 && r.height > 0) {
+                val a = maxOf(r.width, r.height).toFloat() / minOf(r.width, r.height)
+                val cw = minOf(vw, vh / a); val ch = cw * a
+                ty = minOf(0f, topFrac * vh - (vh - ch) / 2f)
+            }
+        } catch (_: Exception) { ty = 0f }
+        shiftY = ty; previewView.translationY = ty
+    }
+
 
     /** Full : 저장된 9:16 사진에서 화면에 보이던 만큼만 남김 (좌우 자름) → 같은 파일에 덮어씀 */
     private fun cropToView(uri: Uri) {
@@ -398,7 +418,7 @@ class MainActivity : AppCompatActivity() {
         val extra = (360 - rot * 90) % 360
         val fr = overlay.fr
         val dw = if (extra % 180 == 0) b.width.toFloat() else b.height.toFloat(); val dh = if (extra % 180 == 0) b.height.toFloat() else b.width.toFloat()
-        val s = if (fitMode) minOf(vw / dw, vh / dh) else maxOf(vw / dw, vh / dh); val dx = (vw - dw * s) / 2; val dy = (vh - dh * s) / 2   // 미리보기 FILL_CENTER · v1.0.6 FIT_CENTER
+        val s = if (fitMode) minOf(vw / dw, vh / dh) else maxOf(vw / dw, vh / dh); val dx = (vw - dw * s) / 2; val dy = (vh - dh * s) / 2 + (if (fitMode) shiftY else 0f)   // v1.0.15 : 위로 올린 만큼 · 미리보기 FILL_CENTER · v1.0.6 FIT_CENTER
         var l = 0f; var t = 0f; var w = dw; var h = dh
         val out: Bitmap
         if (fr != null) {
@@ -578,7 +598,7 @@ class MainActivity : AppCompatActivity() {
         /** 화면 비율 위치(0~1)에 초점 */
         @JavascriptInterface fun focus(x: Double, y: Double) { runOnUiThread {
             val cam = camera ?: return@runOnUiThread
-            val pt = previewView.meteringPointFactory.createPoint((x * previewView.width).toFloat(), (y * previewView.height).toFloat())
+            val pt = previewView.meteringPointFactory.createPoint((x * previewView.width).toFloat(), (y * previewView.height).toFloat() - shiftY)
             cam.cameraControl.startFocusAndMetering(FocusMeteringAction.Builder(pt).build())
         } }
         @JavascriptInterface fun stop() { runOnUiThread { stopCamera() } }
@@ -631,6 +651,7 @@ class MainActivity : AppCompatActivity() {
             ratio = v; applyFit(); val p = provider; if (p != null && camera != null) bindCam(p)
         } catch (_: Exception) {} } }
         @JavascriptInterface fun ratio(): String = ratio
+        @JavascriptInterface fun setPreviewTop(f: Double) { runOnUiThread { topFrac = if (f >= 0.0 && f < 0.5) f.toFloat() else -1f; applyShift() } }
         /** 찍히는 사진 비율 (긴 변 / 짧은 변) — 모르면 0 */
         @JavascriptInterface fun photoAspect(): Double = try { if (ratio == "full" && previewView.width > 0) maxOf(previewView.width, previewView.height).toDouble() / minOf(previewView.width, previewView.height) else run { val r = capture?.resolutionInfo?.resolution; if (r == null || r.width <= 0 || r.height <= 0) 0.0 else maxOf(r.width, r.height).toDouble() / minOf(r.width, r.height) } } catch (_: Exception) { 0.0 }
         /** 배율 직접 지정 (0.6 · 1 · 2 · 3 …) — 범위 밖이면 가장 가까운 값 */

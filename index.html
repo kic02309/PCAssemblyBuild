@@ -9749,7 +9749,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v35.84';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v35.85';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -23590,10 +23590,17 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     const ok = Q.step === 'doc' && Q.ph === 'read' && !Q.chgAsk && !Q.asking && !Q.practice && !Q.autoOff && !Q.busyShot && q1DocShown(Q) && q1AutoOn();
     if (ok && !Q.autoT) Q.autoT = setTimeout(() => { Q.autoT = 0; if (S.q1 === Q && Q.step === 'doc' && Q.ph === 'read' && !Q.chgAsk && !Q.asking && q1DocShown(Q) && q1AutoOn()) { const b = $('#q1sh'); if (b) b.click(); } }, 2000);
     if (!ok && Q.autoT) { clearTimeout(Q.autoT); Q.autoT = 0; } }
+  let q1TopK = '', q1TopMax = { k: '', v: 0 };
   function q1PfPos() {   // v35.59 : 사진 범위 모서리 = 미리보기 FIT 영역 (사진 비율은 앱이 알려 줌 · 모르면 16:9)
-    const el = $('#q1pf'); if (!el) return; const W = innerWidth, H = innerHeight; let A = +q1Call('photoAspect') || 0; if (!(A > 1)) A = 16 / 9;
-    const k = W + 'x' + H + 'x' + A; if (el._k === k) return; el._k = k; const pw = Math.min(W, H / A), ph = pw * A;
-    el.style.cssText = `left:${(W - pw) / 2}px;top:${(H - ph) / 2}px;width:${pw}px;height:${ph}px`; }
+    if (S.view !== 'qc1') return;
+    const el = $('#q1pf'), W = innerWidth, H = innerHeight; let A = +q1Call('photoAspect') || 0; if (!(A > 1)) A = 16 / 9;
+    const pw = Math.min(W, H / A), ph = pw * A, ctr = (H - ph) / 2; let top = ctr;
+    if (Q1V2 && typeof (q1B() || {}).setPreviewTop === 'function') {   // v35.85 : 3:4 처럼 짧은 미리보기는 가운데 대신 위 막대·안내 바로 아래로 (삼성 카메라처럼 · 앱 1.0.15)
+      const sb = $('.q1sbar'), tt = $('#q1tt'), sbB = sb ? sb.getBoundingClientRect().bottom : 54, r = tt && tt.offsetHeight ? tt.getBoundingClientRect() : null;
+      let want = Math.max(sbB + 46, r && r.top < H / 3 ? r.bottom + 6 : 0); const mk = W + 'x' + H; if (q1TopMax.k !== mk) q1TopMax = { k: mk, v: 0 }; want = q1TopMax.v = Math.max(q1TopMax.v, Math.round(want));   // 안내 글이 바뀌어도 들썩이지 않게 (커지기만)
+      top = Math.max(0, Math.min(ctr, want)); const k2 = W + 'x' + H + 'x' + A + 'x' + top; if (q1TopK !== k2) { q1TopK = k2; q1Call('setPreviewTop', top / H); } }
+    if (!el) return; const k = W + 'x' + H + 'x' + A + 'x' + top; if (el._k === k) return; el._k = k;
+    el.style.cssText = `left:${(W - pw) / 2}px;top:${top}px;width:${pw}px;height:${ph}px`; }
   function q1Paint() { q1V2Tick(); q1PfPos(); const el = $('#q1hud'), tt = $('#q1tt'); if (S.view === 'qc1' && el) { const h = q1Hud(); if (el._h !== h) { el._h = h; el.innerHTML = h; } const th = q1TitleHtml(); if (tt && tt._h !== th) { tt._h = th; tt.innerHTML = th; } const tp = $('#q1tip'), tx = (S.q1._tip || '').trim(); if (tp && tp._h !== tx) { tp._h = tx; if (Q1V2) tp.innerHTML = tx; else tp.textContent = tx; tp.classList.toggle('on', !!tx); } q1ShutPaint(); q1Band(); } }
   const q1CmNew = Q => Object.keys(Q.E || {}).filter(k => Q.cm[k] === 'ok' && q1V(Q, '@' + k) && !(Q.shotK || {})[k]);   // v32.82 : 읽혔는데 아직 사진에 안 담은 항목
   function q1ShutState(Q) {   // [채움 %, 준비됨, 아래 한 줄]
