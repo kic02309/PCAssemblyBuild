@@ -238,7 +238,7 @@
         + '<div class="sum"><div>전산 재고<b>' + stock + '</b></div><div>입력 합계<b>' + s + '</b></div><div class="x' + cls + '">' + word + '<b>' + (d > 0 ? '+' : '') + d + '</b></div></div>'
         // v36.10 : 엄지 쪽으로 — 숫자판 아래, 저장 바로 위에 입력 칸 (실사는 오른쪽 끝 · 남은 수량 넣기는 숫자판 맨 아래 오른쪽)
         + '<div class="msg">' + esc(msg) + '</div>'
-        + '<div class="key">' + [[1, 2, 3, '+'], [4, 5, 6, '-'], [7, 8, 9, 'b']].map(function (r) { return r.map(function (n) { return n === '-' ? '<button class="pm" data-k="-">▼</button>' : n === '+' ? '<button class="pm" data-k="+">▲</button>' : n === 'b' ? '<button class="k" data-k="b">←</button>' : '<button data-k="' + n + '">' + n + '</button>'; }).join(''); }).join('')
+        + '<div class="key">' + [[1, 2, 3, '+'], [4, 5, 6, '-'], [7, 8, 9, 'b']].map(function (r) { return r.map(function (n) { return n === '-' ? '<button class="pm" data-k="-">▼</button>' : n === '+' ? '<button class="pm" data-k="+">▲</button>' : n === 'b' ? '<button class="k" data-k="b">삭제</button>' : '<button data-k="' + n + '">' + n + '</button>'; }).join(''); }).join('')
         + '<button class="k" data-k="c">지움</button>' + (kind === 'parts' ? '<button data-k="0">0</button><button class="p" data-r' + (r < 0 ? ' disabled' : '') + '>' + (r < 0 ? '전산보다 많음' : '남은 수량 넣기') + '<b>' + r + '</b></button>' : '<button class="z0" data-k="0">0</button>') + '</div>'
         + (kind === 'parts'
           ? '<div class="g g4">' + ['ea_defect', 'ea_UnCollected', 'ea_RealStock'].map(cell).join('') + '</div>'
