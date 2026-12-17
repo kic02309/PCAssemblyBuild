@@ -9751,7 +9751,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v36.00';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v36.01';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -23004,6 +23004,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
         <div class="q1s-md${GN ? ' gen' : ''}"><div class="q1s-mdt"><small>지금 모드</small><b>${GN ? '일반 촬영' : '사양 검수'}</b></div><div class="q1s-seg${mLock ? ' lk' : ''}"><button type="button" data-gm="0" class="${GN ? '' : 'on'}">사양 검수</button><button type="button" data-gm="1" class="${GN ? 'on' : ''}">일반 촬영</button></div><small class="q1s-mdh">${mLock ? '🔒 주문번호를 읽은 뒤에는 바꿀 수 없어요 · 마감 후 다음 주문부터' : GN ? '주문번호만 읽고 자유롭게 촬영 · 사양 대조 없음' : '주문서 ↔ CMOS 사양 대조 · 결과 기록'}</small></div>
         <div class="q1s-gl">공통</div><div class="q1s-g">${row('q1auto')}</div>
         ${GN ? '' : `<div class="q1s-gl q1s-sp">사양 검수 전용</div><div class="q1s-g">${row('q1card')}${row('q1gd')}<div class="it"><span>CMOS 사양표 바탕</span><div class="q1s-sl"><input type="range" min="0" max="100" step="5" value="${q1OpVal()}" data-op><b id="q1vsop">${q1OpVal()}%</b></div></div><button type="button" class="it" data-fin><span>마감 때 최종 사양 확인</span><i class="q1s-sw${fin ? ' on' : ''}"></i></button></div>`}
+        ${typeof (q1B() || {}).czInv === 'function' ? '<div class="q1s-gl">컴퓨존</div><div class="q1s-g"><button type="button" class="it" data-czinv><span>재고조사<small>아이웍스 · 추천조립 · 부품</small></span><em>열기</em></button></div>' : ''}
         ${nasHtml()}
         <div class="q1s-qa"><button type="button" data-i="gal">${svg('gal')}사진 폴더</button>${GN ? '' : `<button type="button" data-i="err"${Q && Q.step === 'cmos' ? '' : ' class="off"'}>${svg('err')}오류 보내기</button>`}<button type="button" data-i="res"${SV ? '' : ' class="off"'}>${svg('res')}${SV ? '이어서 ' + esc(SV.order) : '이어서 하기'}</button></div>
         <div class="q1s-hint"></div><button type="button" class="q1s-out" data-i="out">로그아웃</button>
@@ -23022,6 +23023,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
       if (t.dataset.gm) { const Q = S.q1, on = t.dataset.gm === '1'; if (!Q || Q.order || Q.step !== 'doc' || Q.fix || Q.practice) { q1Snd('bad', true); const h = el.querySelector('.q1s-mdh'); if (h) { h.classList.remove('shake'); void h.offsetWidth; h.classList.add('shake'); } return; }   // v35.76 : 설정에서도 모드 전환 (주문번호 읽기 전만)
         const b = document.querySelector('[data-q1="gm"][data-v="' + (on ? '1' : '0') + '"]'); if (b) b.click(); else { try { localStorage.setItem(q1PK('q1gen'), on ? '1' : '0'); } catch (x) { } Q.gen = on; renderQc1(); } return draw(); }
       if (t.hasAttribute('data-px')) { pick = ''; return draw(); }
+      if (t.hasAttribute('data-czinv')) { q1Snd('pop', true); q1Call('czInv'); return; }   // v36.01 : 컴퓨존 재고조사 (앱 안 · 덧대는 화면 cz_inv.js)
       if (t.dataset.p) { pick = t.dataset.p; q1Snd('pop', true); return draw(); }
       if (t.dataset.k) { try { localStorage.setItem(q1PK(t.dataset.k), t.dataset.v); } catch (x) { } q1Snd('pop'); pick = ''; return draw(); }
       if (t.hasAttribute('data-fin')) { try { localStorage.setItem(q1PK('q1fin'), q1FinOn() ? '0' : '1'); } catch (x) { } return draw(); }
