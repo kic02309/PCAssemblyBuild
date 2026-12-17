@@ -9751,7 +9751,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v36.08';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v36.09';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -17306,6 +17306,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
 .mst-sl{border:1px dashed #cbd5e1;border-radius:8px;padding:9px;text-align:center;font-size:12px;color:#64748b}
 .mst-sl b{display:block;color:#1f2937;font-size:12.5px;margin-bottom:2px}
 .mst-sl.ok{border:1px solid #bbf7d0;background:#f0fdf4;color:#15803d}
+.mst-sl.u{grid-column:1/-1}
 .mst-ta{width:100%;height:90px;border:1px solid #e2e8f0;border-radius:8px;padding:8px;font-size:12px;resize:vertical}
 .mst-pv{font-size:12.5px;color:#334155;margin-top:8px;line-height:1.7}
 html[data-theme=dark] .mst{background:#fff;color:#1f2937}
@@ -17353,14 +17354,30 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
       while ((x = rr.exec(t))) { const b = /아이웍스/.test(x[3]) ? 'w' : /추천/.test(x[3]) ? 'r' : null; if (!b) continue; n[b]++; ys[b] += +x[6]; }
       ['r', 'w'].forEach(b => { if (n[b]) { out[b] = Object.assign(out[b] || {}, { ys: ys[b], ysn: n[b] }); got.push(b + 'y'); } });
     }
+    // v36.09 : 부품 미회수 수량 = 컴퓨존 '회수 및 반납 현황' 표 (구역 · 상품코드 · 미회수 · 회수완료 · 반납 … · 총) · 재고조사 앱이 미회수 칸에 미리 채움
+    if (!got.length && /반납|미회수/.test(t)) { const u = msUnc(t); if (u.length) { out.u = u; got.push('u'); } }
     return { d, out, got };
   }
+  function msUnc(t) {   // cz_inv.js preParse 와 같은 규칙 : 미회수 = 상품코드 바로 뒤 한 칸 · 프리미엄반납 표는 빼기 · 같은 상품코드는 합침
+    const m = {}; let skip = false;
+    String(t || '').split(/\r?\n/).forEach(ln => {
+      if (/반납/.test(ln) && !/\d{5,9}/.test(ln) && /\d{1,2}-\d{1,2}/.test(ln)) skip = /프리미엄/.test(ln);
+      if (skip) return;
+      const c = ln.split(/\s+/).filter(x => x !== ''); let i;
+      for (i = 0; i < c.length - 1; i++) if (/^[A-Za-z]{1,3}-\d{1,4}$/.test(c[i]) && /^\d{5,9}$/.test(c[i + 1])) break;
+      if (i >= c.length - 1) return;
+      const u = c[i + 2]; if (u === undefined || !/^-?\d+$/.test(u)) return;
+      const k = c[i + 1]; if (!m[k]) m[k] = { c: k, a: c[i].toUpperCase(), q: 0 }; m[k].q += +u;
+    });
+    return Object.values(m).filter(x => x.q > 0).map(x => [x.c, x.a, x.q]);
+  }
   function msPaste(onSaved) {
-    const P = { d: S.today, r: {}, w: {}, got: {} };
+    const P = { d: S.today, r: {}, w: {}, u: null, got: {} };
     const slot = (k, t, sub) => `<div class="mst-sl${P.got[k] ? ' ok' : ''}"><b>${t}${P.got[k] ? ' ✓' : ''}</b>${P.got[k] ? sub() : '미입력'}</div>`;
     const draw = bg => {
       $('.mst-ps', bg).innerHTML = slot('rs', '추천 재고조사', () => `부품 ${P.r.part} · 완료 ${P.r.done} · 불량 ${P.r.bad}`) + slot('ws', '웍스 재고조사', () => `부품 ${P.w.part} · 완료 ${P.w.done} · 불량 ${P.w.bad}`)
-        + slot('ry', '추천 재고현황', () => `용산출고 ${P.r.ys}대 (${P.r.ysn}개 모델)`) + slot('wy', '웍스 재고현황', () => `용산출고 ${P.w.ys}대 (${P.w.ysn}개 모델)`);
+        + slot('ry', '추천 재고현황', () => `용산출고 ${P.r.ys}대 (${P.r.ysn}개 모델)`) + slot('wy', '웍스 재고현황', () => `용산출고 ${P.w.ys}대 (${P.w.ysn}개 모델)`)
+        + slot('u', '부품 미회수 수량', () => `${P.u.length}개 상품 · 미회수 합 ${P.u.reduce((a, x) => a + x[2], 0)}개 <span style="color:#64748b">· 재고조사 앱 미회수 칸에 미리 채움</span>`).replace('mst-sl', 'mst-sl u');
       const r = msV(P.r), w = msV(P.w);
       $('.mst-pv', bg).innerHTML = [['추천', r], ['웍스', w]].filter(z => z[1]).map(([n, v]) => `<b>${n}</b> 완료 ${msDone(v)} (조립 ${v.asm} / 용산 ${v.ys == null ? '-' : v.ys}) · 부품 ${v.part}`).join('<br>') || '<span class="muted">관리툴 화면을 Ctrl+A → Ctrl+C 해서 아래 칸에 붙여넣으세요 (재고조사 · 재고현황 둘 다, 추천 · 웍스 따로 여러 번 가능)</span>';
       $('[data-sv]', bg).disabled = !Object.keys(P.got).length;
@@ -17370,7 +17387,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
       <div class="mst-ps"></div>
       <textarea class="mst-ta" data-t placeholder="여기에 붙여넣기 (붙여넣을 때마다 자동 판별)"></textarea>
       <div class="mst-pv"></div>
-      <div class="muted" style="font-size:12px;margin-top:6px">완료 = 조립 완료(불량 포함) + 용산출고 · 같은 날짜에 다시 붙이면 붙인 항목만 덮어씀 · 재고현황은 날짜가 없어 위 날짜로 저장</div>
+      <div class="muted" style="font-size:12px;margin-top:6px">완료 = 조립 완료(불량 포함) + 용산출고 · 같은 날짜에 다시 붙이면 붙인 항목만 덮어씀 · 재고현황 · 미회수는 날짜가 없어 위 날짜로 저장 · 미회수는 컴퓨존 회수 및 반납 현황 표를 붙이세요</div>
       <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px"><button class="primary" data-sv disabled>저장</button></div>`, (bg, close) => {
       draw(bg);
       $('[data-n]', bg).onclick = close;
@@ -17378,15 +17395,20 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
       $('[data-t]', bg).addEventListener('paste', e => {
         const t = (e.clipboardData || window.clipboardData).getData('text'); e.preventDefault();
         const R = msParse(t);
-        if (!R.got.length) return toast('재고조사 · 재고현황 화면이 아닙니다 (합계 줄 · 용산출고 칸을 못 찾음)', true);
+        if (!R.got.length) return toast('재고조사 · 재고현황 · 반납 현황 화면이 아닙니다 (합계 줄 · 용산출고 칸 · 상품코드 뒤 미회수 칸을 못 찾음)', true);
+        if (R.out.u) { P.u = R.out.u; delete R.out.u; }
         if (R.d) { if (R.d > S.today) return toast('미래 날짜 재고조사입니다', true); P.d = R.d; $('[data-d]', bg).value = R.d; }
         ['r', 'w'].forEach(b => { if (R.out[b]) Object.assign(P[b], R.out[b]); });
         R.got.forEach(k => { P.got[k] = 1; });
-        e.target.value = ''; draw(bg); toast('인식: ' + R.got.map(k => ({ rs: '추천 재고조사', ws: '웍스 재고조사', ry: '추천 재고현황', wy: '웍스 재고현황' })[k]).join(' · '));
+        e.target.value = ''; draw(bg); toast('인식: ' + R.got.map(k => ({ rs: '추천 재고조사', ws: '웍스 재고조사', ry: '추천 재고현황', wy: '웍스 재고현황', u: '부품 미회수 수량' })[k]).join(' · '));
       });
       $('[data-sv]', bg).onclick = async () => {
         const data = {}; ['r', 'w'].forEach(b => { if (Object.keys(P[b]).length) data[b] = P[b]; });
-        try { await api('mfgStock', { op: 'save', d: P.d, data }); toast(`${msMD(P.d)} 제조수량 저장`); close(); onSaved && onSaved(P.d); } catch (e) { toast(e.message, true); }
+        try {
+          if (Object.keys(data).length) await api('mfgStock', { op: 'save', d: P.d, data });
+          if (P.u) await api('mfgStock', { op: 'unc', d: P.d, rows: P.u });   // v36.09 : 부품 미회수 (따로 저장 · 같은 날짜에 다시 붙이면 통째로 바꿈)
+          toast(`${msMD(P.d)} ${Object.keys(data).length ? '제조수량' : ''}${Object.keys(data).length && P.u ? ' · ' : ''}${P.u ? '부품 미회수' : ''} 저장`); close(); onSaved && onSaved(P.d);
+        } catch (e) { toast(e.message, true); }
       };
     }, 'wide');
   }
@@ -21747,6 +21769,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     lk('qc', '✅', '#e8eefb', '2차 검수', '주문서 찍고 4가지 체크', canQc(), '권한 없음 · 매니저 이상');
     if (!mgr) W.push(['input', '📝', '#eef6f0', '업무데이터 보기', '오늘 입력 내용 확인 (보기 전용)']);
     if (!mgr) W.push(['month', '📅', '#eef6f0', '이번 달 내 실적', '월 업무현황 · 달성률 (보기 전용)']);
+    if (czInvCan()) W.push(['invapp', INV_ICON, 'transparent', '재고조사 <em class="mh-beta">Inven</em>', '컴퓨존 재고조사 앱 받기 · 아이웍스 · 추천 · 부품']);   // v36.09 : 재고조사 전용 앱 (13명만 보임)
     if (mgr) W.push(['qcr', '📋', '#eef6f0', '검수 내역', '2차 검수율 · 그룹별 · 검수자별']);
     if (mgr) W.push(['dash', '📊', '#e8eefb', '일일 업무현황', '그룹별 현황']);
     const M = [];
@@ -21755,9 +21778,30 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
       <div class="pxbd"><div class="mh-grid">${(i1 => W.map((x, i) => card(...x, i === i1)).join(''))(W.findIndex(x => x[0] !== 'lock'))}</div>
       ${M.length ? `<div class="mh-sec">관리</div><div class="mh-grid">${M.map(x => card(...x)).join('')}</div>` : ''}
       </div></div>`;
-    $$('[data-mh]', main).forEach(b => b.onclick = () => b.dataset.mh === 'lock' ? toast('권한이 없습니다 · 필요하면 관리자에게 문의하세요', true) : b.dataset.mh === 'qc1app' ? q1AppInfo() : go(b.dataset.mh));
+    $$('[data-mh]', main).forEach(b => b.onclick = () => b.dataset.mh === 'lock' ? toast('권한이 없습니다 · 필요하면 관리자에게 문의하세요', true) : b.dataset.mh === 'qc1app' ? q1AppInfo() : b.dataset.mh === 'invapp' ? invAppInfo() : go(b.dataset.mh));
     $('#mhpc').onclick = () => { S.pcMode = 1; go(mgr ? 'dash' : 'input'); };
     $('#mhlo').onclick = () => logout();
+  }
+  // v36.09 : 재고조사 전용 앱 받기 (컴퓨존 재고조사 덧대기만 · 조립QC와 따로 설치) — Releases 'apk-inv'
+  const INV_ICON = `<svg class="q1ap-ic" viewBox="0 0 108 108"><defs><linearGradient id="invg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34D399"/><stop offset="1" stop-color="#059669"/></linearGradient></defs><rect width="108" height="108" fill="url(#invg)"/><g transform="translate(54 54) scale(0.74) translate(-54 -54) translate(0 -12.2)"><path d="M30,44 L54,33 L78,44 V68 A4,4 0 0 1 75.5,71.7 L54,81 L32.5,71.7 A4,4 0 0 1 30,68 Z" fill="#fff"/><path d="M30,44 L54,54 L78,44 M54,54 V81" stroke="#A7F3D0" stroke-width="2.4" fill="none" stroke-linejoin="round"/><path d="M42,38.5 L66,49.5" stroke="#A7F3D0" stroke-width="2.4"/><circle cx="71" cy="68" r="11" fill="#047857" stroke="#fff" stroke-width="2.5"/><path d="M65.8,68.3 l3.5,3.5 l6.5,-7" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g><path d="M37.4 74.41H39.28V81.7H37.4ZM41.12 74.41H43.22L45.88 79.41V74.41H47.66V81.7H45.56L42.91 76.7V81.7H41.12ZM48.62 74.41H50.51L52.45 79.79L54.38 74.41H56.27L53.57 81.7H51.32ZM57.23 74.41H62.31V75.83H59.11V77.19H62.12V78.61H59.11V80.28H62.41V81.7H57.23ZM64.06 74.41H66.16L68.81 79.41V74.41H70.6V81.7H68.5L65.85 76.7V81.7H64.06Z" fill="#fff"/></svg>`;
+  const INV_APK = 'https://github.com/kic02309/PCAssemblyBuild/releases/download/apk-inv/Inven.apk';
+  async function invDl(e) {   // 버전 붙은 파일(Inven_1.0.N.apk) — 릴리스에서 찾고, 없으면 고정 이름
+    if (e) e.preventDefault(); let u = INV_APK;
+    try { const r = await fetch('https://api.github.com/repos/kic02309/PCAssemblyBuild/releases/tags/apk-inv', { headers: { Accept: 'application/vnd.github+json' } });
+      if (r.ok) { const a = ((await r.json()).assets || []).find(x => /^Inven_1\.0\.\d+\.apk$/.test(x.name)); if (a) u = a.browser_download_url; } } catch (e2) { }
+    location.href = u;
+  }
+  function invAppInfo() {
+    if (!czInvCan()) return;
+    const and = /Android/i.test(navigator.userAgent), ios = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+    modal(`<div class="q1ap"><div class="q1ap-hd">${INV_ICON}<div><b>Inven · 재고조사</b><small>안드로이드 전용 · 컴퓨존 재고조사를 편한 화면으로</small></div></div>
+      <p class="q1ap-d">구역 · 상품을 크게 보고 <b>숫자판으로 입력</b> · 저장은 컴퓨존에 그대로</p>
+      <div class="q1ap-f">${[['📦', '아이웍스 · 추천 · 부품', '구역별 목록 · 남은 상품 표시'], ['🔢', '숫자판 입력', '불량 · 미회수 · 회수 · 실사 · ±1'], ['📥', '미회수 미리 채움', '업무데이터에 붙여넣은 부품 미회수 수량'], ['💾', '저장은 직접', '상품마다 확인 후 저장 · 이전 / 다음']].map(([i, t, d]) => `<div><span>${i}</span><p><b>${t}</b>${d}</p></div>`).join('')}</div>
+      <div class="q1ap-s">${[['받기 → <b>열기</b>', ''], ['<b>출처 허용</b> 켜기', '설정 → 이 출처 허용 → 뒤로'], ['<b>설치</b> → "Inven" 열기', ''], ['<b>컴퓨존 로그인</b>', '컴퓨존 관리 아이디 (업무데이터 아이디 아님)']].map(([t, d], i) => `<div class="q1ap-st"><i>${i + 1}</i><span>${t}${d ? `<small>${d}</small>` : ''}</span></div>`).join('')}</div>
+      ${ios ? '<div class="q1ap-w">아이폰은 설치 불가 · 안드로이드 폰에서 열어 주세요</div>' : ''}
+      <a class="q1ap-dl${ios ? ' off' : ''}" href="${INV_APK}" ${ios ? 'aria-disabled="true"' : ''}>⬇ 앱 받기 <small>APK · 약 3MB</small></a>
+      ${!and && !ios ? '<div class="q1ap-w">안드로이드 폰에서 받는 것을 권장합니다</div>' : ''}
+      <div class="acts"><button data-x>닫기</button></div></div>`, (bg, close) => { $('[data-x]', bg).onclick = close; const a = $('.q1ap-dl', bg); if (a) a.onclick = ios ? (e => e.preventDefault()) : invDl; });
   }
   // v32.53 : 1차 검수 앱 받기 (안드로이드 · 베타) — GitHub 자동 빌드 최신 APK
   const Q1_ICON = `<svg class="q1ap-ic" viewBox="0 0 108 108"><rect width="108" height="108" rx="24" fill="#0F1E3D"/><path d="M29.82,22.02H56.34A4.68,4.68 0 0 1 61.02,26.7V79.74A4.68,4.68 0 0 1 56.34,84.42H29.82A4.68,4.68 0 0 1 25.14,79.74V26.7A4.68,4.68 0 0 1 29.82,22.02Z" fill="#1B3A78" stroke="#7DA2E8" stroke-width="2.34"/><path d="M31.38,31.38H54.78M31.38,37.62H54.78" stroke="#7DA2E8" stroke-width="2.34" stroke-linecap="round" fill="none"/><path d="M33.72,64.14A9.36,9.36 0 1 0 52.44,64.14A9.36,9.36 0 1 0 33.72,64.14Z" stroke="#7DA2E8" stroke-width="2.34" fill="none"/><rect x="46.98" y="50.1" width="37.44" height="37.44" rx="9.36" fill="#0F1E3D"/><rect x="48.54" y="51.66" width="34.32" height="34.32" rx="7.8" fill="#22C55E"/><path d="M57.12,68.82L63.36,75.06L75.06,61.8" stroke="#fff" stroke-width="4.68" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>`;
