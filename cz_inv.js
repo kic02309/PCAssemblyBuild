@@ -1,4 +1,4 @@
-/* PCAB-INV v1 — 조립QC : 컴퓨존 모바일 재고조사 화면 위에 덧대는 화면
+/* PCAB-INV v1 (v36.02 색 구분 · ±1) — 조립QC : 컴퓨존 모바일 재고조사 화면 위에 덧대는 화면
  *  - 앱(InvActivity)이 m.compuzone.co.kr/s_manager/ 페이지에 넣어 실행. 이 파일만 배포하면 APK 없이 바뀜
  *  - 저장은 컴퓨존 화면의 수량 칸을 채우고 컴퓨존 [저장] 버튼을 대신 누름 (저장 요청을 따로 만들지 않음)
  *  - 컴퓨존의 [이전상품]/[다음 상품]도 저장 주소로 전송되므로 절대 누르지 않음
@@ -60,7 +60,8 @@
     + '.ok{flex:none;margin:0 14px 6px;height:38px;line-height:38px;border-radius:10px;background:#173527;color:#5fd39a;font-size:15px;font-weight:700}'
     + '.r{display:grid;grid-template-columns:70px 1fr 64px 84px;align-items:center;width:100%;font-size:16px}.h{flex:none;margin:0 14px;width:calc(100% - 28px);height:26px;font-size:12px;color:#a1a1aa}'
     + '.ls{flex:1;overflow-y:auto;padding:0 14px;-webkit-overflow-scrolling:touch}.ls .r{height:54px;border-bottom:1px solid #26262b}.ls .r b{font-size:16px}.ls .r:active{background:#242428}.ls .now{background:#1d2a3d;border-radius:12px}.ls .z0{color:#71717a}'
-    + '.go{color:#6ea8ff;font-size:14px}.neg{color:#ff7b7b;font-weight:700}.pos{color:#6ea8ff;font-weight:700}.zero{color:#5fd39a;font-weight:700}.sp{height:34px;line-height:34px;font-size:12px;color:#71717a}.raw{display:block;width:100%;height:52px;font-size:13px;color:#71717a}.no{padding:60px 0;color:#a1a1aa;font-size:15px}';
+    + '.go{color:#6ea8ff;font-size:14px}.neg{color:#ff7b7b;font-weight:700}.pos{color:#6ea8ff;font-weight:700}.zero{color:#5fd39a;font-weight:700}.sp{height:34px;line-height:34px;font-size:12px;color:#71717a}.raw{display:block;width:100%;height:52px;font-size:13px;color:#71717a}.no{padding:60px 0;color:#a1a1aa;font-size:15px}'
+    + '.w{background:#0e1014}.top{color:#fff}.id{background:linear-gradient(135deg,#1d4ed8,#4338ca);border:1px solid #6366f1;box-shadow:0 6px 18px rgba(59,91,219,.35)}.id .z{background:none;height:54px;line-height:58px}.id .z small{color:#c7d2fe;font-size:14px}.id .z b{font-size:32px;color:#fff}.id .n{background:rgba(10,14,40,.35);margin:0 8px 8px;border-radius:12px;padding:8px 8px 9px}.id .n span small{color:#c7d2fe}.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;background:none;border:0;padding:0;margin:10px 14px 8px}.sum div{border-radius:14px;padding:8px 0 7px;font-size:13px;font-weight:700;border:2px solid transparent}.sum div b{font-size:28px;line-height:33px}.sum div:before{display:inline-block;width:14px;height:14px;margin-right:4px;vertical-align:-2px;border-radius:50%;content:\'\';font-size:11px;line-height:14px;color:#fff}.sum div:nth-child(1){background:#1e3a8a;border-color:#3b82f6;color:#bfdbfe}.sum div:nth-child(1) b{color:#fff}.sum div:nth-child(1):before{background:#3b82f6;border-radius:3px}.sum div:nth-child(2){background:#065f46;border-color:#10b981;color:#a7f3d0}.sum div:nth-child(2) b{color:#fff}.sum div:nth-child(2):before{background:#10b981;content:\'✓\'}.sum .x{background:#27272a;border-color:#52525b;color:#d4d4d8}.sum .x b{color:#d4d4d8}.sum .x:before{background:#71717a;content:\'−\'}.sum .x.neg{background:#7f1d1d;border-color:#ef4444;color:#fecaca}.sum .x.neg b{color:#fff}.sum .x.neg:before{background:#ef4444;content:\'!\'}.sum .x.pos{background:#1e3a8a;border-color:#3b82f6;color:#bfdbfe}.sum .x.pos b{color:#fff}.sum .x.pos:before{background:#3b82f6;content:\'+\'}.sum .x.zero{background:#065f46;border-color:#10b981;color:#a7f3d0}.sum .x.zero b{color:#fff}.sum .x.zero:before{background:#10b981;content:\'✓\'}.f{background:#22252d;border-color:#2f333d;color:#b4b8c2}.f.on{border-color:#60a5fa;background:#1e40af;color:#dbeafe;box-shadow:0 0 0 3px rgba(96,165,250,.3),0 4px 14px rgba(37,99,235,.4)}.f.on b{color:#fff}.m .p{background:linear-gradient(135deg,#2563eb,#60a5fa);box-shadow:0 4px 16px rgba(37,99,235,.5);color:#fff;font-weight:700}.key button{background:#22252d;border:1px solid #2f333d}.save{background:linear-gradient(135deg,#2563eb,#60a5fa);box-shadow:0 4px 16px rgba(37,99,235,.5)}.save:before{content:\'✓\';display:inline-block;width:24px;height:24px;line-height:24px;border-radius:50%;background:#fff;color:#2563eb;font-size:15px;margin-right:8px;vertical-align:1px}.seg button{background:#22252d;border:1px solid #2f333d}.seg .on{background:linear-gradient(135deg,#2563eb,#60a5fa);border-color:#60a5fa;color:#fff;box-shadow:0 4px 14px rgba(37,99,235,.4)}.ch button{background:#22252d;border:1px solid #2f333d}.ch .on{background:#2563eb;border-color:#60a5fa}.h{color:#9ca3af}.ls .r{border-bottom-color:#22252d}.ls .now{background:linear-gradient(90deg,#1e40af,#1e3a8a);border:1px solid #3b82f6;border-radius:12px}.go{color:#34d399;font-weight:700}.key{grid-template-columns:repeat(4,1fr)}.key .z0{grid-column:span 3}.key .pm{background:#1e3a8a;border-color:#3b82f6;color:#bfdbfe;font-size:22px;font-weight:700}';
   var host = null, box = null;
   function mount(html) {
     if (!host) {
@@ -157,7 +158,7 @@
         + (kind === 'parts'
           ? '<div class="g">' + F.slice(0, 3).map(cell).join('') + '</div><div class="m">' + cell('ea_RealStock') + '<button class="p" data-r' + (r < 0 ? ' disabled' : '') + '>' + (r < 0 ? '전산보다 많음' : '남은 수량 넣기') + '<b>' + r + '</b></button></div>'
           : '<div class="g">' + F.map(cell).join('') + '</div>')
-        + '<div class="key">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (n) { return '<button data-k="' + n + '">' + n + '</button>'; }).join('') + '<button class="k" data-k="c">지움</button><button data-k="0">0</button><button class="k" data-k="b">←</button></div>'
+        + '<div class="key">' + [[1, 2, 3, '-'], [4, 5, 6, '+'], [7, 8, 9, 'b']].map(function (r) { return r.map(function (n) { return n === '-' ? '<button class="pm" data-k="-">−1</button>' : n === '+' ? '<button class="pm" data-k="+">+1</button>' : n === 'b' ? '<button class="k" data-k="b">←</button>' : '<button data-k="' + n + '">' + n + '</button>'; }).join(''); }).join('') + '<button class="k" data-k="c">지움</button><button class="z0" data-k="0">0</button></div>'
         + '<div class="msg">' + esc(msg) + '</div><button class="save" data-s' + (busy ? ' disabled' : '') + '>' + (busy ? '저장 중' : esc(area || code) + ' 저장') + '</button>');
     }
     function end(m) { clearTimeout(late); busy = false; msg = m; draw(); }
@@ -185,7 +186,9 @@
       if (b.dataset.f) { sel = b.dataset.f; fresh = true; }
       else if (b.hasAttribute('data-r')) { V.ea_RealStock = Math.max(0, rest()); sel = 'ea_RealStock'; fresh = true; touched = true; }
       else if (b.dataset.k) {
-        var k = b.dataset.k, s = fresh || !V[sel] ? '' : String(V[sel]);
+        var k = b.dataset.k;
+        if (k === '-' || k === '+') { V[sel] = Math.max(0, V[sel] + (k === '+' ? 1 : -1)); fresh = true; touched = true; draw(); return; }
+        var s = fresh || !V[sel] ? '' : String(V[sel]);
         if (k === 'c') s = ''; else if (k === 'b') s = String(V[sel]).slice(0, -1); else if (s.length < 5) s += k;
         V[sel] = num(s || 0); fresh = false; touched = true;
       }
