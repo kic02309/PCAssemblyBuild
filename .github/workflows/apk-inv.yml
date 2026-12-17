@@ -1,0 +1,39 @@
+# Inven · 조립 재고조사 (재고조사 전용 작은 앱 · kr.pcab.inv) 빌드 — android-inv/ · 조립QC와 같은 서명 · Releases 'apk-inv'
+# 화면(cz_inv.js)은 앱이 켤 때마다 받아 오므로, 화면만 바뀔 때는 이 빌드가 필요 없음
+name: build-apk-inv
+on:
+  push:
+    branches: [main]
+    paths: ['android-inv/**', '.github/workflows/apk-inv.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: apk-inv
+  cancel-in-progress: true
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: APK 빌드
+        working-directory: android-inv
+        run: |
+          set -o pipefail
+          export PCAB_KS_PW="$(grep -oP 'storePassword = "\K[^"]+' ../android/app/build.gradle.kts)"   # 조립QC 서명 설정에서 읽음 (여기 다시 적지 않음)
+          gradle assembleRelease --no-daemon --stacktrace 2>&1 | tee ../build.log
+      - name: 릴리스 올리기 (최신 표시 없음)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android-inv/app/build/outputs/apk/release/app-release.apk Inven.apk
+          cp Inven.apk "Inven_1.0.${{ github.run_number }}.apk"
+          gh release delete apk-inv -y --cleanup-tag || true
+          gh release create apk-inv Inven.apk "Inven_1.0.${{ github.run_number }}.apk" -t "Inven 1.0.${{ github.run_number }}" -n "재고조사 전용 · ${{ github.sha }}" --prerelease --latest=false
