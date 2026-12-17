@@ -29,6 +29,9 @@
   // v36.06 : v36.05 기본값이 총수량이었음 → 아직 그대로인 것만 미회수 값으로 고침 (사람이 고쳤거나 저장한 건 건드리지 않음)
   try { if (!localStorage.getItem('pcabInvSeed2')) { var O1 = {'1087286':{q:13,area:'Y-1'},'1136477':{q:26,area:'Y-2'},'1178100':{q:2,area:'Y-4'},'1087288':{q:1,area:'Y-11'},'1221380':{q:1,area:'Y-15'},'1339166':{q:2,area:'Y-17'},'1250689':{q:2,area:'Y-18'},'1379621':{q:2,area:'Y-22'},'1378214':{q:1,area:'Y-37'},'1327553':{q:26,area:'Z-1'},'1147970':{q:16,area:'Z-2'},'1295714':{q:25,area:'Z-11'},'1364574':{q:22,area:'Z-26'},'1275550':{q:1,area:'Z-29'},'1392846':{q:2,area:'Z-34'},'1382967':{q:4,area:'Z-38'}}, N1 = {'1087286':{q:4,area:'Y-1'},'1136477':{q:10,area:'Y-2'},'1178100':{q:1,area:'Y-4'},'1221380':{q:1,area:'Y-15'},'1339166':{q:2,area:'Y-17'},'1250689':{q:2,area:'Y-18'},'1379621':{q:2,area:'Y-22'},'1327553':{q:13,area:'Z-1'},'1147970':{q:7,area:'Z-2'},'1295714':{q:11,area:'Z-11'},'1364574':{q:15,area:'Z-26'},'1275550':{q:1,area:'Z-29'},'1382967':{q:2,area:'Z-38'}}, P1 = JSON.parse(localStorage.getItem(PK) || '{}') || {}; for (var k1 in O1) if (P1[k1] && P1[k1].q === O1[k1].q) { if (N1[k1]) P1[k1] = N1[k1]; else delete P1[k1]; } if (Object.keys(P1).length) localStorage.setItem(PK, JSON.stringify(P1)); else localStorage.removeItem(PK); localStorage.setItem('pcabInvSeed2', '1'); } } catch (e) { }
   function preGet() { try { return JSON.parse(localStorage.getItem(PK) || '{}') || {}; } catch (e) { return {}; } }
+  // v36.18 : ＋ 누르고 저장한 상품 = '더하기 중' (상품코드 → 칸) · 다시 열면 바로 더해짐
+  function addGet() { try { return JSON.parse(localStorage.getItem('pcabInvAdd') || '{}') || {}; } catch (e) { return {}; } }
+  function addSet(o) { try { localStorage.setItem('pcabInvAdd', JSON.stringify(o)); } catch (e) { } }
   function preSet(o) { try { if (o && Object.keys(o).length) localStorage.setItem(PK, JSON.stringify(o)); else localStorage.removeItem(PK); } catch (e) { } }
   // v36.09 : 업무데이터 '부품 미회수 수량' (앱이 서버에서 받아 넣어 줌 {d, rows:[[상품코드, 구역, 수량]]}) — 날짜마다 한 번만 합침 · 폰에서 붙여넣은 값이 먼저 · 저장한 건 다시 안 채움
   try { var SV = window.__pcabInvSrv; if (SV && SV.d && Array.isArray(SV.rows) && localStorage.getItem('pcabInvSrvD') !== SV.d) { var P1 = preGet(); SV.rows.forEach(function (r) { var c = String(r[0]), q = num(r[2]); if (q > 0 && !P1[c]) P1[c] = { q: q, area: String(r[1] || '') }; }); preSet(P1); localStorage.setItem('pcabInvSrvD', SV.d); } } catch (e) { }
@@ -222,7 +225,7 @@
     if (!kind || !same || !$ || typeof window.resultSum !== 'function' || info['재고수량'] === undefined) return rawMode('화면이 바뀌어 원래 화면으로 열었어요');
     if (st.code && st.code !== code) return rawMode('고른 상품과 달라 원래 화면으로 열었어요');
     put({ code: code, area: area });
-    var X = {}, F = KNOWN[kind], V = {}, stock = num(info['재고수량']), sel = '', fresh = true, mvTo = '', touched = false, busy = false, msg = '', late = null;
+    var sv = '', ah = false, X = {}, F = KNOWN[kind], V = {}, stock = num(info['재고수량']), sel = '', fresh = true, mvTo = '', touched = false, busy = false, msg = '', late = null;
     F.forEach(function (k) { V[k] = Math.max(0, num(document.getElementById(k).value)); if (V[k]) touched = true; });
     if (kind === 'parts') V.ea_Collected = 0;   // v36.11 : 회수 칸 없앰 (사용자 12/17) · 저장할 때 회수는 0
     var PRE = preGet(), pre = kind === 'parts' && PRE[code] ? PRE[code].q : 0;
@@ -237,7 +240,7 @@
         + '<div class="id"><div class="z"><small>구역</small><b>' + esc(area || '-') + '</b></div><div class="n"><b>' + esc(info['상품명']) + '</b><span><small>상품코드</small>' + esc(code) + '</span></div></div>'
         + '<div class="sum"><div>전산 재고<b>' + stock + '</b></div><div>입력 합계<b>' + s + '</b></div><div class="x' + cls + '">' + word + '<b>' + (d > 0 ? '+' : '') + d + '</b></div></div>'
         // v36.10 : 엄지 쪽으로 — 숫자판 아래, 저장 바로 위에 입력 칸 (실사는 오른쪽 끝 · 남은 수량 넣기는 숫자판 맨 아래 오른쪽)
-        + '<div class="msg' + (!msg && sel && X[sel] && X[sel].l.length ? ' ex' : '') + '">' + esc(msg || (sel && X[sel] && X[sel].l.length ? NAME[sel] + '  ' + X[sel].l.join(' + ') + ' + ' + (X[sel].c || '') + '  =  ' + V[sel] : '')) + '</div>'
+        + '<div class="msg' + (!msg && sel && X[sel] && X[sel].l.length ? ' ex' : '') + '">' + esc(msg || (sel && X[sel] && X[sel].l.length ? NAME[sel] + '  ' + X[sel].l.join(' + ') + ' + ' + (X[sel].c ? X[sel].c + '  =  ' + V[sel] : '_' + (ah ? '  · 고치려면 지움' : '')) : '')) + '</div>'
         + '<div class="key">' + [[1, 2, 3, '+'], [4, 5, 6, '-'], [7, 8, 9, 'b']].map(function (r) { return r.map(function (n) { return n === '-' ? '<button class="pm" data-k="-">▼</button>' : n === '+' ? '<button class="pm" data-k="+">▲</button>' : n === 'b' ? '<button class="k" data-k="b">삭제</button>' : '<button data-k="' + n + '">' + n + '</button>'; }).join(''); }).join('')
         + '<button class="k" data-k="c">지움</button><button data-k="0">0</button>' + (kind === 'parts' ? '<button class="ad" data-k="a">＋</button><button class="p p1" data-r' + (r < 0 ? ' disabled' : '') + '>' + (r < 0 ? '초과' : '남은 수량') + '<b>' + r + '</b></button>' : '<button class="ad ad2" data-k="a">＋ 더하기</button>') + '</div>'
         + (kind === 'parts'
@@ -248,7 +251,7 @@
     function end(m) { clearTimeout(late); busy = false; msg = m; draw(); }
     function save(mv) {
       if (busy) return;
-      mvTo = mv || '';
+      mvTo = mv || ''; sv = sel && X[sel] && X[sel].l.length && !X[sel].c ? sel : '';
       F.forEach(function (k) { document.getElementById(k).value = V[k]; });
       try { window.resultSum(); } catch (e) { }
       if (F.some(function (k) { return document.getElementById(k).value !== String(V[k]); })) return end('수량이 들어가지 않았어요 · 다시 눌러 주세요');
@@ -259,16 +262,21 @@
     $(document).ajaxComplete(function (e, xhr, o) {
       if (!busy || !o || String(o.url).indexOf('assemble_function.php') < 0) return;
       if (xhr && xhr.status === 200 && xhr.responseText === 'success') {   // 컴퓨존이 초기 화면으로 보냄 → 그 화면에서 보던 구역으로 되돌림
-        clearTimeout(late); if (pre) { var P2 = preGet(); delete P2[code]; preSet(P2); } put({ saved: 1, mv: mvTo }); setTimeout(function () { busy = false; back(); }, mvTo ? 1200 : 2500);
+        clearTimeout(late); var A = addGet(); if (sv) A[code] = sv; else delete A[code]; addSet(A); if (pre) { var P2 = preGet(); delete P2[code]; preSet(P2); } put({ saved: 1, mv: mvTo }); setTimeout(function () { busy = false; back(); }, mvTo ? 1200 : 2500);
       } else end('저장되지 않았어요 · 다시 눌러 주세요');
     });
+    // v36.18 : 더하기로 열기 — ＋ 하고 저장한 상품, 또는 본체가 전산보다 부족하면(사용자 12/18, 부품은 아님) 실사(완료)에 바로 더함
+    (function () {
+      var A = addGet(), f = A[code] && V[A[code]] > 0 ? A[code] : kind !== 'parts' && V.ea_complete > 0 && sum() < stock ? 'ea_complete' : '';
+      if (f) { sel = f; X[f] = { l: [V[f]], c: '' }; fresh = false; ah = true; }
+    })();
     draw();
     box.onclick = function (e) {
       var b = e.target.closest('button'); if (!b || busy) return;
       if (b.hasAttribute('data-b')) return back();
       if (b.hasAttribute('data-s')) return save();
       if (b.dataset.mv) { if (touched) return save(b.dataset.mv); put({ saved: 0, mv: b.dataset.mv }); return back(); }   // 입력했으면 저장 후 이동 · 안 했으면 그냥 이동
-      msg = '';
+      msg = ''; ah = false;
       if (b.dataset.f) { sel = b.dataset.f; fresh = true; }
       else if (b.hasAttribute('data-r')) { X.ea_RealStock = null; V.ea_RealStock = Math.max(0, rest()); sel = 'ea_RealStock'; fresh = true; touched = true; }
       else if (b.dataset.k) {
