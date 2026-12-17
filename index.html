@@ -6791,7 +6791,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     t.push(['sat', '토요근무'], ['sum', '개인별 합계']); t.unshift(['ot', '야근조사'], ['satpay', '수당근무 조사']);   // v34.58 : 맨 앞 · 별도 음영   // v34.56 : 토요 수당근무 조사                     // v28.32 : 사유 기록부 = 달력 밑으로
     if (d.full || ownedGroups().length) t.push(['actual', '실근무현황 업데이트']);
     if (d.canEdit) t.push(['set', '인원 · 설정']);
-    if (A.S.me && A.S.me.ro) { const sec = A.S.lvSec === 'ot' ? 'ot' : ['satpay', 'sat'].includes(A.S.lvSec) ? 'sat' : 'leave', f = t.filter(x => sec === 'ot' ? x[0] === 'ot' : sec === 'sat' ? ['satpay', 'sat'].includes(x[0]) : !['ot', 'satpay', 'sat'].includes(x[0])); if (f.length) { t.length = 0; t.push(...f); } }   // v35.92 : 팀장 = 고른 메뉴 내용만
+    if (A.S.me && A.S.me.ro) { const sec = A.S.lvSec === 'ot' ? 'ot' : A.S.lvSec === 'satpay' ? 'sat' : 'leave', f = t.filter(x => sec === 'ot' ? x[0] === 'ot' : sec === 'sat' ? x[0] === 'satpay' : !['ot', 'satpay'].includes(x[0]));   /* v35.94 : 토요근무 탭 = 연차 쪽 */ if (f.length) { t.length = 0; t.push(...f); } }   // v35.92 : 팀장 = 고른 메뉴 내용만
     return t;
   }
   function draw() {
@@ -9751,7 +9751,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v35.93';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v35.94';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -10978,7 +10978,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
   const PERM_L = { stats: '통계 보기', people: '인원 현황 / 관리 + 임시 비밀번호', period: '월 기간 마감 + 항목별 분', hr: '데이터 마감 관리 + 월 백업 받기', edu: '교육일정 등록·수정·최종 확정' };
   const PERM_D = { stats: '관리자 설정 → 통계', people: '명단 · 일반 인원 정보 수정 · 비밀번호 초기화', period: '이 달 시작 · 마감 · 마감 취소 · 항목 점수', hr: '전 파트 평가 · 마감 · 다운로드 · 기준 · 월 백업 파일 받기', edu: '교육 회차·대상자 편성 · 엑셀 업로드 · 저장 · 최종 확정' };
   // v28.10 : 보기 전용 (팀장 등) = 왼쪽 메뉴 없이 위쪽 막대 + 첫 화면 박스 5개
-  const lvSecOf = t => t === 'ot' ? 'ot' : t === 'satpay' || t === 'sat' ? 'sat' : 'leave';   // v35.92 : 팀장 위 메뉴 연차 / 야근 / 토요·수당
+  const lvSecOf = t => t === 'ot' ? 'ot' : t === 'satpay' ? 'sat' : 'leave';   // v35.92 : 팀장 위 메뉴 연차 / 야근 / 토요·수당
   const RO_NAV = [['home', '처음 화면'], ['dash', '일일업무현황'], ['stats', '통계'], ['acc', '사고'], ['education', '교육일정'], ['leave', '연차', 'cal'], ['leave', '야근', 'ot'], ['leave', '토요·수당', 'satpay'], ['people', '인원현황'], ['org', '조직도']];
   const layoutOf = view => isRO() ? 'ro' : 'side';      // v28.17 : 사원 · 매니저 · 관리자 모두 같은 틀 (왼쪽 분류 · 위 세부)
   // v28.54 : 직급별 화면 미리보기 (관리자만) — 팀장(보기 전용) · 매니저 · 사원 화면을 그대로 띄워 봄 · 저장은 막음
