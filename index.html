@@ -6777,7 +6777,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
       return draw();
     }
     draw();
-    if (Date.now() - (L.at || 0) >= 60000) {                         // 먼저 보여주고 뒤에서 새로 받아 다시 그림 · v35.98 : 3초 → 1분 (연차 자료 1년치 525KB · 전송량 절약, 저장하면 바로 새로 받음)
+    if (Date.now() - (L.at || 0) >= 300000) {   /* v36.22 : 1분 → 5분 */                         // 먼저 보여주고 뒤에서 새로 받아 다시 그림 · v35.98 : 3초 → 1분 (연차 자료 1년치 525KB · 전송량 절약, 저장하면 바로 새로 받음)
       try { await load(y, true); } catch (e) { return; }
       if (A.S.view === 'leave' && L.main === main && document.body.contains(main) && !document.querySelector('.modal-bg')) draw();
     }
@@ -9751,7 +9751,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v36.24';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v36.25';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -9833,9 +9833,10 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
   const pvRead = (a, d) => (a === 'satPlan' && d && ['get', 'pop'].includes(d.op)) || (a === 'otPlan' && d && ['get', 'stats'].includes(d.op)) || (a === 'mfgStock' && d && d.op === 'get') || (a === 'lo' && ['can','get','probe','watch','stats'].includes(d?.op)) || (S.pv?.mode==='lead'&&a==='pa'&&['srCan','srGet','srStats'].includes(d?.op)) || (S.pv?.mode==='lead' && ((a==='defect' && d && ['can','stats'].includes(d.op)) || (a==='pa' && d && ['can','get'].includes(d.op)))) || PV_READ.has(a) || (a === 'sp3') || (a === 'sp' && d && ['can', 'get', 'hist'].includes(d.op)) || (a === 'prMob' && d && d.op === 'list') || (PV_COND.has(a) && !['op', 'mode', 'min', 'id', 'name', 'names'].some(k => d && d[k] != null && d[k] !== ''));
   // v35.99 : 전송량 절약 — 무거운 조회는 같은 요청이면 1분 안에는 받은 것을 다시 씀 · 저장·수정 요청을 보내면 모두 비움
   const API_CACHE = new Map(), API_CACHE_ACT = new Set(['listUsers', 'getMonth', 'attList', 'mgList', 'daily', 'accList', 'hrMonth', 'hrRank', 'people', 'roster', 'orgView', 'stats', 'getPeriodDays', 'listDates', 'boardInfo', 'eduList', 'wtList', 'calList', 'hrMeta', 'hrAtt']);
+  const API_CACHE_LONG = new Set(['listUsers', 'getMonth', 'mgList', 'hrMonth', 'hrRank', 'orgView', 'stats', 'getPeriodDays', 'listDates', 'eduList', 'hrMeta']);   // v36.22 : 자주 안 바뀌는 큰 자료는 5분 재사용 (저장하면 비움)
   async function api(action, data) {
     const ck = API_CACHE_ACT.has(action) && !S.pv && !S.mpv ? action + '|' + (S.token || '') + '|' + JSON.stringify(data || {}) : '';
-    if (ck) { const c = API_CACHE.get(ck); if (c && Date.now() - c.t < 60000) return JSON.parse(c.v); }
+    if (ck) { const c = API_CACHE.get(ck); if (c && Date.now() - c.t < (API_CACHE_LONG.has(action) ? 300000 : 60000)) return JSON.parse(c.v); }
     else if (!pvRead(action, data)) API_CACHE.clear();
     const out = await apiRaw(action, data);
     if (ck && out && out.ok !== false) { try { API_CACHE.set(ck, { t: Date.now(), v: JSON.stringify(out) }); if (API_CACHE.size > 60) API_CACHE.delete(API_CACHE.keys().next().value); } catch (e) { } }
