@@ -9751,7 +9751,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v36.25';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v36.26';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -21949,6 +21949,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     c.width = Math.round(W * (1 - fx) * sc); c.height = Math.round(H * sc); c.getContext('2d').drawImage(img, W * fx, 0, W * (1 - fx), H, 0, 0, c.width, c.height);
     return qcPaddle(c);
   }
+  const qcNewLn = l => /^\s*(?:\d{1,2}\s*[.,]\s*)?(?:\S{1,2}\s*)?-?\s*\d{1,2}\s*(?:개|7H|7ㅐ)\s*[\[【(]/.test(String(l || '')) || /^\s*C\s+-?\d+\s*개|표준거래|운송료/.test(String(l || ''));   // v36.26 : 새 부품 줄 시작 (N. ⓟ 1개 [ · 1개 [ · C 1개)
   function qcCodeAdjust(L, PKG, out) {   // 메모리 · SSD · HDD : 같은 코드가 몇 번 · 어느 줄이 ⓟ(세트 코드 · [0] · 추가 장착)인지 보고 수량 · 변경을 다시 계산
     const occ = new Map();   // code → { r, base, add, rem, ctx }
     let bodyN = 1; for (let i = 0; i < Math.min(L.length, 14); i++) { const bm = String(L[i]).match(/품\s*([1-9]\d?)\s*(?:개|7H|7ㅐ)/); if (bm) { bodyN = +bm[1]; break; } }   // v32.85 : 본체 여러 대 — 품 3개
@@ -21960,7 +21961,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
         if (!r && x.length === 7) { let h = null, n = 0; QCP.forEach((q, c) => { if (c.length !== 7 || q.k === 'cpu' || !QCP_KW[q.k].test(ln)) return; let d = 0; for (let j = 0; j < 7 && d < 2; j++) if (c[j] !== x[j]) d++; if (d === 1) { h = q; n++; } }); if (n === 1) r = h; }   // 숫자 1개 틀림 (그 줄에 분류 글자가 있을 때만)
         if (!r || r.k === 'cpu') continue; x = r.c;
         if (new RegExp('[\\[【(]\\s*' + x).test(ln)) continue;   // [1338353] 처럼 괄호 안 = 안내 문구 속 코드
-        const ctx = [L[i - 1] || '', ln, L[i + 1] || ''].join(' ');
+        const ctx = [qcNewLn(ln) ? '' : (L[i - 1] || ''), ln, qcNewLn(L[i + 1] || '') ? '' : (L[i + 1] || '')].join(' ');   // v36.26 : 앞 · 뒤 줄은 같은 부품 줄일 때만 (다음 ⓟ 운영체제 줄의 세트 코드 · 추가 장착이 위 SSD에 붙던 것)
         const isRef = /[\[【(]\s*0\s*[\]】)]/.test(ctx) || /추가\s*장착/.test(ctx) || [...PKG].some(c => c && ctx.replace(x, ' ').includes(c));
         const pl = (L[i - 1] || '') + ' ' + ln, nm = pl.match(/(?:^|[^\d\w])[-−–~—]\s*([1-9]\d?)\s*[개7]/), neg = !!nm;   // v32.86 : -6개 도 빠지는 줄
         const qm = ln.match(/(?:^|[^\d-])([1-9]\d?)\s*(?:개|7H|7ㅐ)/) || (L[i - 1] || '').match(/(?:^|[^\d-])([1-9]\d?)\s*(?:개|7H|7ㅐ)\s*$/), qh = qm ? +qm[1] : 0;   // 이 줄 수량 (ⓟ 줄 = 본체 전체 합계)
@@ -21988,7 +21989,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
       } else if (top.base && top.add && top.baseQty) { const pa = per(top.addQty) || top.add; o.n = top.baseQty + pa; }   // v32.86 : 같은 부품 추가 = 원래 1대당 수량 + 추가 1대당 수량
       const gone = C.filter(z => z !== top && z.rem && !net(z)).map(z => [qcpBrand(z.r), qcpShort(z.r), qcpCap(z.r)].filter(Boolean).join(' '));
       if (top.base && top.add) o.chg = `추가 +${o.n - (top.baseQty || top.base)} (총 ${o.n}개)`;
-      else if (top.add) o.chg = top.extra || (k === 'hdd' && !C.some(z => z !== top && z.base)) ? '추가 장착 (새 부품)' : ['변경된 부품', gone.length ? '빠짐 ' + gone.join(', ') : ''].filter(Boolean).join(' · ');   // v31.56 : 메모리 · SSD에 새 코드가 ⓟ로 오면 변경 (주문서에 '추가 장착'이 적힌 경우만 추가)   // v31.50 : 원래 없던 분류(HDD 등)에 새로 들어오면 추가
+      else if (top.add) o.chg = (top.extra && !gone.length) || (k === 'hdd' && !C.some(z => z !== top && z.base)) ? '추가 장착 (새 부품)' : ['변경된 부품', gone.length ? '빠짐 ' + gone.join(', ') : ''].filter(Boolean).join(' · ');   // v36.26 : '추가 장착' 글자가 있어도 빠지는 부품이 있으면 교체   // v31.56 : 메모리 · SSD에 새 코드가 ⓟ로 오면 변경 (주문서에 '추가 장착'이 적힌 경우만 추가)   // v31.50 : 원래 없던 분류(HDD 등)에 새로 들어오면 추가
       if (!cur || !cur.byCode || cur.code !== o.code || (cur.n || 1) !== o.n || !!cur.chg !== !!o.chg || o.alt) out[k] = o;
       if (live.length > 1) out[k].extra = live.slice(1).map(z => qcpShort(z.r) + (net(z) > 1 ? ' ×' + net(z) : ''));
     });
@@ -22001,7 +22002,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     const L = text.split('\n').map(x => x.trim()).filter(Boolean), blocks = []; let cur = null;
     const START = /[\[(]?[^\])\[(\s]{1,14}[\])]+\s*[\[(][^\])\[(]{1,14}[\])]/, CONT = /^[^\[(]*[\[(]?\s*\d+\s?(W|GB|TB)\s*[\])]/i;
     const START2 = /\[(AMD|INTEL)\]|(?:CPU|메인보드|메모리|SSD|그래픽카드|쿨러|케이스|파워|조립비|운영체제|조립PC)\s*[\])]/i;   // v31.19 : 괄호가 깨져도 새 줄로
-    for (const ln of L) { if ((START.test(ln) || START2.test(ln)) && !CONT.test(ln)) { cur = [ln]; blocks.push(cur); } else if (cur && cur.length < 3) cur.push(ln); }
+    for (const ln of L) { if (/표준거래|운송료|택배무료|적립금/.test(ln) || ((START.test(ln) || START2.test(ln)) && !CONT.test(ln))) { cur = [ln]; blocks.push(cur); } else if (cur && cur.length < 3) cur.push(ln); }   // v36.26 : 운송료 · 할인 줄은 따로 (마지막 ⓟ 줄에 붙어 통째로 빠지던 것)
     const isPkg = t => /조립\s?PC|PC_[A-Z]?\d|PICK|_R\d{3}/i.test(t);
     const PKG = new Set(); blocks.forEach(bl => { const t = bl.join(' '); if (isPkg(t)) { const c = (bl[0].match(/\d{6,7}/) || t.match(/\d{6,7}/) || [])[0]; if (c) PKG.add(c.slice(-6)); } });   // v31.22 : 세트 줄 자기 코드 1개만   // 세트(PC) 상품코드 (앞자리가 잘려도 뒤 6자리)
     const brandOf = t => { const L = (t.match(/[\[(]([A-Za-z][A-Za-z0-9 .&-]{1,14})[\])]/g) || []).map(x => x.slice(1, -1).trim()).filter(x => /^[A-Za-z]{2}/.test(x) && !/^(CPU|SSD|HDD)$/i.test(x) && !/GB|TB|\dW$/i.test(x)); for (const x of L) { const b = qcBrand(x); if (b) return b; } return ''; };
@@ -22011,7 +22012,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     const items = [];
     for (const bl of blocks) {
       const t0 = bl.join(' ').replace(/\s+/g, ' ');
-      if (isPkg(t0) || /표준거래|운송료|택배무료|할인/.test(t0)) continue;
+      if (isPkg(t0) || /표준거래|운송료|택배무료|적립금/.test(t0) || (/할인/.test(t0) && !/\[\s*(CPU|메모리|SSD|HDD|메인보드|그래픽카드)\s*\]|NVMe|DDR\s?[45]|HDD|라이젠|코어|Ultra/i.test(t0))) continue;   // v36.26 : '★8% 할인★' 같은 부품 이름은 살림
       const refm = t0.match(/\[\s*(\d[\d ]{5,9}\d)\s*\]/); let ref = refm && /^\d{6,7}$/.test(refm[1].replace(/\D/g, '')) ? refm[1].replace(/\D/g, '') : '';
       if (ref && !noCode && QCP && QCP.has(ref)) ref = '';   // v31.47 : [1347330]처럼 괄호 안에 읽힌 게 부품 자기 코드면 ⓟ(세트 코드) 아님
       let t = ref ? t0.replace(refm[0], ' ') : t0; if (!ref) for (const c of PKG) if (t0.includes(c)) { ref = c; t = t.split(c).join(' '); break; }   // ⓟ 줄 = 세트 상품코드가 같이 적힌 줄 (괄호가 깨져도)
