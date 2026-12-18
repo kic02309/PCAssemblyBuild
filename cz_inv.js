@@ -1,4 +1,4 @@
-/* PCAB-INV v1 (v36.19 더한 숫자 눌러 고치기) — 조립QC : 컴퓨존 모바일 재고조사 화면 위에 덧대는 화면
+/* PCAB-INV v1 (v36.23 웹 미회수 다시 붙이면 새로 받음) — 조립QC : 컴퓨존 모바일 재고조사 화면 위에 덧대는 화면
  *  - 앱(InvActivity)이 m.compuzone.co.kr/s_manager/ 페이지에 넣어 실행. 이 파일만 배포하면 APK 없이 바뀜
  *  - 저장은 컴퓨존 화면의 수량 칸을 채우고 컴퓨존 [저장] 버튼을 대신 누름 (저장 요청을 따로 만들지 않음)
  *  - 컴퓨존의 [이전상품]/[다음 상품]도 저장 주소로 전송되므로 절대 누르지 않음
@@ -36,7 +36,8 @@
   function exSet(o) { try { var k = Object.keys(o); while (k.length > 400) delete o[k.shift()]; localStorage.setItem('pcabInvEx', JSON.stringify(o)); } catch (e) { } }
   function preSet(o) { try { if (o && Object.keys(o).length) localStorage.setItem(PK, JSON.stringify(o)); else localStorage.removeItem(PK); } catch (e) { } }
   // v36.09 : 업무데이터 '부품 미회수 수량' (앱이 서버에서 받아 넣어 줌 {d, rows:[[상품코드, 구역, 수량]]}) — 날짜마다 한 번만 합침 · 폰에서 붙여넣은 값이 먼저 · 저장한 건 다시 안 채움
-  try { var SV = window.__pcabInvSrv; if (SV && SV.d && Array.isArray(SV.rows) && localStorage.getItem('pcabInvSrvD') !== SV.d) { var P1 = preGet(); SV.rows.forEach(function (r) { var c = String(r[0]), q = num(r[2]); if (q > 0 && !P1[c]) P1[c] = { q: q, area: String(r[1] || '') }; }); preSet(P1); localStorage.setItem('pcabInvSrvD', SV.d); } } catch (e) { }
+  // v36.23 : 미회수는 웹 붙여넣기만 씀(사용자 12/18) → 날짜당 1회 대신 붙여넣은 내용이 바뀌면 통째로 새 값으로 바꿈
+  try { var SV = window.__pcabInvSrv; if (SV && SV.d && Array.isArray(SV.rows) && localStorage.getItem('pcabInvSrvD') !== (SV.d + '|' + JSON.stringify(SV.rows))) { var P1 = {}; SV.rows.forEach(function (r) { var c = String(r[0]), q = num(r[2]); if (q > 0) P1[c] = { q: q, area: String(r[1] || '') }; }); preSet(P1); localStorage.setItem('pcabInvSrvD', SV.d + '|' + JSON.stringify(SV.rows)); } } catch (e) { }
   function preParse(t) {   // 줄마다 [구역, 상품코드, 미회수, 회수완료, 반납 …, 총] · 머리글 줄은 건너뜀
     var out = [], skip = false;
     String(t || '').split(/\r?\n/).forEach(function (ln) {
