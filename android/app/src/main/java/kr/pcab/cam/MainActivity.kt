@@ -637,6 +637,9 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface fun czOpen(order: String) { runOnUiThread { try { startActivity(Intent(this@MainActivity, CzActivity::class.java).putExtra(CzActivity.EXTRA_ORDER, order)) } catch (_: Throwable) {} } }
         // 컴퓨존 재고조사를 편한 화면으로 열기 (InvActivity)
         @JavascriptInterface fun czInv() { runOnUiThread { try { startActivity(Intent(this@MainActivity, InvActivity::class.java)) } catch (_: Throwable) {} } }
+        // v1.0.17 : 사진 업로드 덧대는 화면 모양 A · B · C · off
+        @JavascriptInterface fun czSkinGet(): String = try { CzActivity.skin(applicationContext) } catch (_: Throwable) { "A" }
+        @JavascriptInterface fun czSkinSet(v: String) { try { CzActivity.setSkin(applicationContext, v) } catch (_: Throwable) {} }
         @JavascriptInterface fun czMarks(): String = try { CzActivity.marks(applicationContext).toString() } catch (_: Throwable) { "{}" }
         @JavascriptInterface fun versionCode(): Int = try { @Suppress("DEPRECATION") packageManager.getPackageInfo(packageName, 0).versionCode } catch (_: Exception) { 0 }
         /** 확대 0~1 (0 = 기본) */
