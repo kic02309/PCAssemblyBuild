@@ -10,6 +10,8 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.MediaStore
 import android.util.Size
 import android.util.TypedValue
@@ -17,6 +19,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.CookieManager
+import android.webkit.JavascriptInterface
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -35,6 +38,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import org.json.JSONObject
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
 import java.util.concurrent.Executors
 
 /**
@@ -43,6 +49,9 @@ import java.util.concurrent.Executors
  *  - [사진 등록하기]로 파일 선택이 열리면 → 화면 주소의 OrderNo 로 Pictures/조립검수 에서 '주문번호-…' 사진을 찾아 미리 골라 보여줌
  *  - 등록(= 고객 알림톡)은 앱이 누르지 않음. 사원이 확인하고 직접 누름
  *  - compuzone.co.kr 이외 주소는 이 화면에서 열지 않음
+ * v1.0.17 : 목록·주문 화면 위에 보기 좋은 화면(cz_up.js, A·B·C 중 검수 설정에서 고름)을 덧댐
+ *  - cz_up.js 는 웹에서 켤 때마다 받아 옴 → 모양 수정은 APK 없이 · 못 받으면 컴퓨존 원래 화면
+ *  - 덧댄 화면의 [등록]도 컴퓨존 [등록] 버튼을 그대로 누름 (요청을 따로 만들지 않음)
  */
 class CzActivity : AppCompatActivity() {
 
@@ -51,6 +60,26 @@ class CzActivity : AppCompatActivity() {
         const val EXTRA_ORDER = "order"
         private const val PREF = "cz"
         private const val KEY_MARKS = "marks"
+        private const val KEY_REGS = "regs"
+        private const val KEY_SKIN = "skin"
+        private const val JS_URL = "https://kic02309.github.io/PCAssemblyBuild/cz_up.js"
+        private const val JS_MARK = "PCAB-UP"
+        private const val JS_FILE = "cz_up.js"
+
+        /** 덧대는 화면 모양 A · B · C · off(컴퓨존 원래 화면) — 기본 A */
+        fun skin(ctx: Context): String = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).getString(KEY_SKIN, "A").let { if (it == "A" || it == "B" || it == "C" || it == "off") it else "A" }
+        fun setSkin(ctx: Context, v: String) { if (v == "A" || v == "B" || v == "C" || v == "off") ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putString(KEY_SKIN, v).apply() }
+
+        /** 덧댄 화면에서 [등록]을 누른 주문 {주문번호: 시각(ms)} — 등록 성공 여부는 컴퓨존 응답을 따로 확인하지 않음 */
+        fun regs(ctx: Context): JSONObject = try {
+            JSONObject(ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).getString(KEY_REGS, "{}") ?: "{}")
+        } catch (_: Throwable) { JSONObject() }
+        fun reg(ctx: Context, order: String) {
+            if (!Regex("^\\d{6,10}$").matches(order)) return
+            val m = regs(ctx); m.put(order, System.currentTimeMillis())
+            if (m.length() > 600) { val keys = m.keys().asSequence().toList().sortedBy { m.optLong(it) }; keys.take(m.length() - 500).forEach { m.remove(it) } }
+            ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putString(KEY_REGS, m.toString()).apply()
+        }
 
         fun allowed(u: Uri?): Boolean {
             if (u == null) return false
@@ -89,6 +118,35 @@ class CzActivity : AppCompatActivity() {
     private var hint = ""   // 조립QC에서 누른 주문 (목록에서 그 줄을 노랗게 표시)
     private var fileCb: ValueCallback<Array<Uri>>? = null
     private val io = Executors.newSingleThreadExecutor()
+    private val ui = Handler(Looper.getMainLooper())
+    private lateinit var bar: LinearLayout
+    @Volatile private var held = false  // 덧댄 화면에서는 [등록]을 눌러야 올라감 · 원래 화면은 고르자마자 올라감
+    private var js: String? = null      // 덧대는 화면 (못 받으면 "" = 컴퓨존 원래 화면)
+    private var waiting = false
+    private val show = Runnable { web.alpha = 1f }
+
+    /** 덧대는 대상 : 목록(assemble_upload_list) · 주문(assemble_upload_img) */
+    private fun target(url: String?): Boolean {
+        val u = try { Uri.parse(url ?: return false) } catch (_: Throwable) { return false }
+        val p = (u.path ?: "").lowercase()
+        return u.scheme == "https" && u.host == "m.compuzone.co.kr" && (p.endsWith("/s_manager/assemble_upload_list.htm") || p.endsWith("/s_manager/assemble_upload_img.htm"))
+    }
+
+    /** cz_up.js 가 부르는 통로 (컴퓨존 화면에서만 · 읽기는 사진 장수·기록만, 쓰기는 '등록 누름' 기록과 위 띠 색만) */
+    inner class Up {
+        /** 주문번호 쉼표 목록 → {주문번호: 조립QC 사진 장수} */
+        @JavascriptInterface fun counts(csv: String): String = try { countPhotos(csv.split(',').map { it.trim() }.filter { Regex("^\\d{6,10}$").matches(it) }.toSet()).toString() } catch (_: Throwable) { "{}" }
+        @JavascriptInterface fun marks(): String = try { CzActivity.marks(applicationContext).toString() } catch (_: Throwable) { "{}" }
+        @JavascriptInterface fun regs(): String = try { CzActivity.regs(applicationContext).toString() } catch (_: Throwable) { "{}" }
+        @JavascriptInterface fun reg(order: String) { try { CzActivity.reg(applicationContext, order) } catch (_: Throwable) {} }
+        @JavascriptInterface fun hint(): String = hint
+        /** 덧댄 화면이 컴퓨존 자동 저장을 붙잡고 있는지 (사진 고르기 창 안내 문구용) */
+        @JavascriptInterface fun hold(on: Boolean) { held = on }
+        /** 위 띠 색 (덧댄 화면과 맞춤) · "#RRGGBB" */
+        @JavascriptInterface fun theme(bg: String, fg: String) { runOnUiThread { try { bar.setBackgroundColor(Color.parseColor(bg)); val c = Color.parseColor(fg); for (i in 0 until bar.childCount) (bar.getChildAt(i) as? TextView)?.setTextColor(c) } catch (_: Throwable) {} } }
+        /** 띠 가운데 글자 (덧댄 화면이 자기 제목을 그리면 "" ) */
+        @JavascriptInterface fun title(t: String) { runOnUiThread { try { titleView.text = t } catch (_: Throwable) {} } }
+    }
 
     private val pickLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         val d = r.data
@@ -107,7 +165,7 @@ class CzActivity : AppCompatActivity() {
         hint = (intent.getStringExtra(EXTRA_ORDER) ?: "").filter { it.isDigit() }
 
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.WHITE) }
-        val bar = LinearLayout(this).apply {
+        bar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
             setBackgroundColor(Color.parseColor("#0F1E3D")); setPadding(dp(4f), 0, dp(4f), 0)
         }
@@ -124,6 +182,7 @@ class CzActivity : AppCompatActivity() {
         bar.addView(titleView, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         bar.addView(reload, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         web = WebView(this)
+        web.addJavascriptInterface(Up(), "PcabUp")
         root.addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         root.addView(web, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         setContentView(root)
@@ -148,8 +207,16 @@ class CzActivity : AppCompatActivity() {
                 else toast("조립QC에서는 컴퓨존 화면만 열 수 있어요")
                 return true
             }
+            override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
+                waiting = false; held = false
+                ui.removeCallbacks(show)
+                if (target(url) && js != "" && skin(applicationContext) != "off") { view.alpha = 0f; ui.postDelayed(show, 8000) }   // 원래 화면이 잠깐 비치지 않게 (늦어도 8초 뒤엔 보임)
+                else resetBar()
+            }
             override fun onPageFinished(view: WebView, url: String?) {
                 showTitle(url)
+                if (target(url) && skin(applicationContext) != "off") { inject(); return }
+                ui.removeCallbacks(show); show.run()
                 if (hint.isNotEmpty() && (url ?: "").contains("assemble_upload_list", true)) {
                     // 목록에서 조립QC가 가리킨 주문 줄을 노랗게 · 화면 가운데로 (표시만, 누르지 않음)
                     view.evaluateJavascript("""(function(o){try{var t=[].slice.call(document.querySelectorAll('tr')).filter(function(r){return (r.innerText||'').indexOf(o)>=0;});t.forEach(function(r){r.style.outline='3px solid #f0a020';r.style.background='#fff4d6';});if(t[0])t[0].scrollIntoView({block:'center'});}catch(e){}})('$hint')""", null)
@@ -178,14 +245,62 @@ class CzActivity : AppCompatActivity() {
             override fun handleOnBackPressed() { if (web.canGoBack()) web.goBack() else finish() }
         })
         showTitle(null)
+        if (skin(applicationContext) != "off") loadJs() else js = ""
         if (savedInstanceState != null) web.restoreState(savedInstanceState) else web.loadUrl(LIST_URL)
     }
 
     override fun onSaveInstanceState(outState: Bundle) { super.onSaveInstanceState(outState); web.saveState(outState) }
     override fun onPause() { try { CookieManager.getInstance().flush() } catch (_: Throwable) {}; super.onPause() }
-    override fun onDestroy() { deliver(null); io.shutdown(); try { web.destroy() } catch (_: Throwable) {}; super.onDestroy() }
+    override fun onDestroy() { ui.removeCallbacksAndMessages(null); deliver(null); io.shutdown(); try { web.destroy() } catch (_: Throwable) {}; super.onDestroy() }
 
     private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_SHORT).show()
+
+    private fun resetBar() {
+        try { bar.setBackgroundColor(Color.parseColor("#0F1E3D")); for (i in 0 until bar.childCount) (bar.getChildAt(i) as? TextView)?.setTextColor(Color.WHITE); titleView.setTextColor(Color.parseColor("#AFC4E8")) } catch (_: Throwable) {}
+    }
+
+    private fun inject() {
+        val code = js
+        if (code == "") { ui.removeCallbacks(show); show.run(); return }
+        if (code == null) { waiting = true; return }
+        val sk = skin(applicationContext)
+        web.evaluateJavascript("window.__pcabUpSkin='$sk';\n$code") { ui.removeCallbacks(show); show.run() }
+    }
+
+    /** 최신 화면을 받고, 안 되면 지난번에 받은 것 · 그것도 없으면 컴퓨존 원래 화면 */
+    private fun loadJs() {
+        io.execute {
+            val f = File(filesDir, JS_FILE)
+            val ok = { s: String? -> s != null && s.length in 1000..300000 && s.contains(JS_MARK) }
+            val got = try {
+                val c = URL(JS_URL + "?t=" + System.currentTimeMillis()).openConnection() as HttpURLConnection
+                c.connectTimeout = 5000; c.readTimeout = 5000; c.useCaches = false
+                try { if (c.responseCode == 200) c.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() } else null } finally { c.disconnect() }
+            } catch (_: Throwable) { null }
+            val use = if (ok(got)) { try { f.writeText(got!!) } catch (_: Throwable) {}; got!! }
+            else { val old = try { if (f.exists()) f.readText() else null } catch (_: Throwable) { null }; if (ok(old)) old!! else "" }
+            ui.post {
+                if (isFinishing || isDestroyed) return@post
+                js = use
+                if (waiting || use.isEmpty()) { waiting = false; if (target(web.url)) inject() }
+            }
+        }
+    }
+
+    /** Pictures/조립검수 에서 주문별 사진 장수 (이름이 '주문번호-…' 인 것) */
+    private fun countPhotos(orders: Set<String>): JSONObject {
+        val out = JSONObject()
+        if (orders.isEmpty()) return out
+        val re = Regex("^(\\d{6,10})(\\D|$)")
+        contentResolver.query(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, arrayOf(MediaStore.Images.Media.DISPLAY_NAME),
+            MediaStore.Images.Media.RELATIVE_PATH + " LIKE ?", arrayOf("Pictures/조립검수%"), null)?.use { c ->
+            while (c.moveToNext()) {
+                val o = re.find(c.getString(0) ?: continue)?.groupValues?.get(1) ?: continue
+                if (o in orders) out.put(o, out.optInt(o, 0) + 1)
+            }
+        }
+        return out
+    }
 
     private fun showTitle(url: String?) {
         val o = orderOf(url)
@@ -237,7 +352,7 @@ class CzActivity : AppCompatActivity() {
         val sub = TextView(this).apply { textSize = 13f; setTextColor(Color.parseColor("#667085")); gravity = Gravity.CENTER; setPadding(0, dp(2f), 0, dp(4f)) }
         box.addView(sub)
         box.addView(TextView(this).apply {
-            text = "넣은 뒤 컴퓨존 화면에서 [등록]을 직접 눌러야 고객에게 보내집니다"
+            text = if (held) "넣은 뒤 [등록]을 눌러야 고객에게 보내져요" else "넣기를 누르면 바로 올라가고 고객에게 알림톡이 가요"
             textSize = 12f; setTextColor(Color.parseColor("#D33A3A")); gravity = Gravity.CENTER; setPadding(0, 0, 0, dp(10f))
         })
         val grid = GridLayout(this).apply { columnCount = 3 }
