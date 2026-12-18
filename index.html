@@ -9751,7 +9751,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v36.28';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v36.29';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -17374,6 +17374,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     });
     return Object.values(m).filter(x => x.q > 0).map(x => [x.c, x.a, x.q]);
   }
+  const msAdm = () => !!(S.me && S.me.role === '관리자' && !S.me.readonly);   // v36.29 : 지난 날짜 제조수량 수정 = 관리자만
   function msPaste(onSaved) {
     const P = { d: S.today, r: {}, w: {}, u: null, got: {} };
     const slot = (k, t, sub) => `<div class="mst-sl${P.got[k] ? ' ok' : ''}"><b>${t}${P.got[k] ? ' ✓' : ''}</b>${P.got[k] ? sub() : '미입력'}</div>`;
@@ -17386,7 +17387,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
       $('[data-sv]', bg).disabled = !Object.keys(P.got).length;
     };
     modal(`${MS_CSS}<div class="dhd"><div><h3>📥 재고 붙여넣기</h3></div><button data-n>닫기</button></div>
-      <label style="font-size:13px">날짜 <input type="date" data-d value="${P.d}" max="${S.today}"></label>
+      ${msAdm() ? `<label style="font-size:13px">날짜 <input type="date" data-d value="${P.d}" max="${S.today}"> <span class="muted" style="font-size:12px">관리자만 날짜 변경 가능</span></label>` : `<div style="font-size:13px">날짜 <b>${msMD(P.d)}</b> <span class="muted" style="font-size:12px">· 오늘 날짜로만 저장 (지난 날짜 수정은 관리자)</span></div>`}
       <div class="mst-ps"></div>
       <textarea class="mst-ta" data-t placeholder="여기에 붙여넣기 (붙여넣을 때마다 자동 판별)"></textarea>
       <div class="mst-pv"></div>
@@ -17394,13 +17395,13 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
       <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px"><button class="primary" data-sv disabled>저장</button></div>`, (bg, close) => {
       draw(bg);
       $('[data-n]', bg).onclick = close;
-      $('[data-d]', bg).onchange = e => { P.d = e.target.value || S.today; };
+      if ($('[data-d]', bg)) $('[data-d]', bg).onchange = e => { P.d = e.target.value || S.today; };   // v36.29 : 날짜 칸은 관리자만
       $('[data-t]', bg).addEventListener('paste', e => {
         const t = (e.clipboardData || window.clipboardData).getData('text'); e.preventDefault();
         const R = msParse(t);
         if (!R.got.length) return toast('재고조사 · 재고현황 · 반납 현황 화면이 아닙니다 (합계 줄 · 용산출고 칸 · 상품코드 뒤 미회수 칸을 못 찾음)', true);
         if (R.out.u) { P.u = R.out.u; delete R.out.u; }
-        if (R.d) { if (R.d > S.today) return toast('미래 날짜 재고조사입니다', true); P.d = R.d; $('[data-d]', bg).value = R.d; }
+        if (R.d) { if (R.d > S.today) return toast('미래 날짜 재고조사입니다', true); if (!msAdm() && R.d !== S.today) { e.target.value = ''; return toast(`붙인 화면 날짜가 ${msMD(R.d)}입니다 — 오늘(${msMD(S.today)}) 날짜 화면만 저장할 수 있습니다`, true); } P.d = R.d; if ($('[data-d]', bg)) $('[data-d]', bg).value = R.d; }   // v36.29
         ['r', 'w'].forEach(b => { if (R.out[b]) Object.assign(P[b], R.out[b]); });
         R.got.forEach(k => { P.got[k] = 1; });
         e.target.value = ''; draw(bg); toast('인식: ' + R.got.map(k => ({ rs: '추천 재고조사', ws: '웍스 재고조사', ry: '추천 재고현황', wy: '웍스 재고현황', u: '부품 미회수 수량' })[k]).join(' · '));
@@ -17426,7 +17427,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
         ${r.can ? '<button class="primary" data-ps>📥 재고 붙여넣기</button>' : '<span></span>'}</div>
       ${msTable(MS.mon, r.rows, r.prev, true)}
       ${r.rows.length ? `<div class="muted" style="font-size:12px;margin-top:8px;text-align:center">마지막 입력 ${esc(r.rows[r.rows.length - 1][2] || '')} · ${esc(String(r.rows[r.rows.length - 1][3] || '').slice(5, 16).replace('T', ' '))} (UTC)</div>` : ''}
-      ${r.can && r.rows.length ? `<div style="text-align:right;margin-top:6px"><select data-del style="font-size:12px"><option value="">입력 지우기…</option>${r.rows.map(x => `<option value="${x[0]}">${msMD(x[0])} 지우기</option>`).join('')}</select></div>` : ''}
+      ${r.can && r.rows.length ? `<div style="text-align:right;margin-top:6px"><select data-del style="font-size:12px"><option value="">입력 지우기…</option>${r.rows.filter(x => msAdm() || x[0] === S.today).map(x => `<option value="${x[0]}">${msMD(x[0])} 지우기</option>`).join('')}</select></div>` : ''}
     </div></div>`;
     $('[data-pw]', main).onclick = () => renderMstk(C.addDays(MS.mon, -7));
     $('[data-nw]', main).onclick = () => renderMstk(nx);
