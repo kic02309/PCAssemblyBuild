@@ -9751,7 +9751,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v36.26';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v36.27';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -17331,6 +17331,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     let first = null, last = null;
     for (let i = 0; i < 6; i++) {
       const d = C.addDays(mon, i), x = by[d];
+      if (i === 5 && !x) continue;   // v36.26 : 토요일은 입력이 있을 때만 줄 표시
       if (!x) { h += `<tr><td class="dt">${msMD(d)} <small>${MSW[i]}</small></td>${grp(null, null, 'r')}${grp(null, null, 'w')}<td class="e gl">-</td><td class="e"></td></tr>`; continue; }
       const r = msV(x.r), w = msV(x.w), pr = pd ? msV(pd.r) : null, pw = pd ? msV(pd.w) : null, t = msTot(x), pt = pd ? msTot(pd) : null;
       if (!first) first = { r, w, t }; last = { r, w, t };
@@ -17444,7 +17445,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px">${auto ? '<label style="font-size:12px;color:#64748b"><input type="checkbox" data-ck checked> 오늘 다시 보지 않기</label>' : '<span></span>'}<button class="primary" data-n>닫기</button></div>`, (bg, close) => {
       const show = async (m, force) => {
         if (m !== mon || force) { try { r = await msLoad(m); } catch (e) { return toast(e.message, true); } mon = m; }
-        $('[data-lb]', bg).textContent = `${msMD(mon)} (월) ~ ${msMD(C.addDays(mon, 5))} (토)`;
+        $('[data-lb]', bg).textContent = `${msMD(mon)} (월) ~ ${msMD(C.addDays(mon, 4))} (금)`;
         $('[data-tb]', bg).innerHTML = msTable(mon, r.rows, r.prev, false);
         $('[data-nw]', bg).disabled = C.addDays(mon, 7) > msMon(S.today);
       };
