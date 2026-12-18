@@ -1,4 +1,4 @@
-/* PCAB-INV v1 (v36.17 목록 구역 구분 줄) — 조립QC : 컴퓨존 모바일 재고조사 화면 위에 덧대는 화면
+/* PCAB-INV v1 (v36.18 숫자판 ▲▼·삭제·＋더하기) — 조립QC : 컴퓨존 모바일 재고조사 화면 위에 덧대는 화면
  *  - 앱(InvActivity)이 m.compuzone.co.kr/s_manager/ 페이지에 넣어 실행. 이 파일만 배포하면 APK 없이 바뀜
  *  - 저장은 컴퓨존 화면의 수량 칸을 채우고 컴퓨존 [저장] 버튼을 대신 누름 (저장 요청을 따로 만들지 않음)
  *  - 컴퓨존의 [이전상품]/[다음 상품]도 저장 주소로 전송되므로 절대 누르지 않음
@@ -29,6 +29,9 @@
   // v36.06 : v36.05 기본값이 총수량이었음 → 아직 그대로인 것만 미회수 값으로 고침 (사람이 고쳤거나 저장한 건 건드리지 않음)
   try { if (!localStorage.getItem('pcabInvSeed2')) { var O1 = {'1087286':{q:13,area:'Y-1'},'1136477':{q:26,area:'Y-2'},'1178100':{q:2,area:'Y-4'},'1087288':{q:1,area:'Y-11'},'1221380':{q:1,area:'Y-15'},'1339166':{q:2,area:'Y-17'},'1250689':{q:2,area:'Y-18'},'1379621':{q:2,area:'Y-22'},'1378214':{q:1,area:'Y-37'},'1327553':{q:26,area:'Z-1'},'1147970':{q:16,area:'Z-2'},'1295714':{q:25,area:'Z-11'},'1364574':{q:22,area:'Z-26'},'1275550':{q:1,area:'Z-29'},'1392846':{q:2,area:'Z-34'},'1382967':{q:4,area:'Z-38'}}, N1 = {'1087286':{q:4,area:'Y-1'},'1136477':{q:10,area:'Y-2'},'1178100':{q:1,area:'Y-4'},'1221380':{q:1,area:'Y-15'},'1339166':{q:2,area:'Y-17'},'1250689':{q:2,area:'Y-18'},'1379621':{q:2,area:'Y-22'},'1327553':{q:13,area:'Z-1'},'1147970':{q:7,area:'Z-2'},'1295714':{q:11,area:'Z-11'},'1364574':{q:15,area:'Z-26'},'1275550':{q:1,area:'Z-29'},'1382967':{q:2,area:'Z-38'}}, P1 = JSON.parse(localStorage.getItem(PK) || '{}') || {}; for (var k1 in O1) if (P1[k1] && P1[k1].q === O1[k1].q) { if (N1[k1]) P1[k1] = N1[k1]; else delete P1[k1]; } if (Object.keys(P1).length) localStorage.setItem(PK, JSON.stringify(P1)); else localStorage.removeItem(PK); localStorage.setItem('pcabInvSeed2', '1'); } } catch (e) { }
   function preGet() { try { return JSON.parse(localStorage.getItem(PK) || '{}') || {}; } catch (e) { return {}; } }
+  // v36.18 : ＋ 누르고 저장한 상품 = '더하기 중' (상품코드 → 칸) · 다시 열면 바로 더해짐
+  function addGet() { try { return JSON.parse(localStorage.getItem('pcabInvAdd') || '{}') || {}; } catch (e) { return {}; } }
+  function addSet(o) { try { localStorage.setItem('pcabInvAdd', JSON.stringify(o)); } catch (e) { } }
   function preSet(o) { try { if (o && Object.keys(o).length) localStorage.setItem(PK, JSON.stringify(o)); else localStorage.removeItem(PK); } catch (e) { } }
   // v36.09 : 업무데이터 '부품 미회수 수량' (앱이 서버에서 받아 넣어 줌 {d, rows:[[상품코드, 구역, 수량]]}) — 날짜마다 한 번만 합침 · 폰에서 붙여넣은 값이 먼저 · 저장한 건 다시 안 채움
   try { var SV = window.__pcabInvSrv; if (SV && SV.d && Array.isArray(SV.rows) && localStorage.getItem('pcabInvSrvD') !== SV.d) { var P1 = preGet(); SV.rows.forEach(function (r) { var c = String(r[0]), q = num(r[2]); if (q > 0 && !P1[c]) P1[c] = { q: q, area: String(r[1] || '') }; }); preSet(P1); localStorage.setItem('pcabInvSrvD', SV.d); } } catch (e) { }
@@ -89,7 +92,7 @@
     + '.go{color:#6ea8ff;font-size:14px}.neg{color:#ff7b7b;font-weight:700}.pos{color:#6ea8ff;font-weight:700}.zero{color:#5fd39a;font-weight:700}.sp{height:34px;line-height:34px;font-size:12px;color:#71717a}.raw{display:block;width:100%;height:52px;font-size:13px;color:#71717a}.no{padding:60px 0;color:#a1a1aa;font-size:15px}'
     + '.w{background:#0e1014}.top{color:#fff}.id{background:linear-gradient(135deg,#1d4ed8,#4338ca);border:1px solid #6366f1;box-shadow:0 6px 18px rgba(59,91,219,.35)}.id .z{background:none;height:54px;line-height:58px}.id .z small{color:#c7d2fe;font-size:14px}.id .z b{font-size:32px;color:#fff}.id .n{background:rgba(10,14,40,.35);margin:0 8px 8px;border-radius:12px;padding:8px 8px 9px}.id .n span small{color:#c7d2fe}.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;background:none;border:0;padding:0;margin:10px 14px 8px}.sum div{border-radius:14px;padding:8px 0 7px;font-size:13px;font-weight:700;border:2px solid transparent}.sum div b{font-size:28px;line-height:33px}.sum div:before{display:inline-block;width:14px;height:14px;margin-right:4px;vertical-align:-2px;border-radius:50%;content:\'\';font-size:11px;line-height:14px;color:#fff}.sum div:nth-child(1){background:#1e3a8a;border-color:#3b82f6;color:#bfdbfe}.sum div:nth-child(1) b{color:#fff}.sum div:nth-child(1):before{background:#3b82f6;border-radius:3px}.sum div:nth-child(2){background:#065f46;border-color:#10b981;color:#a7f3d0}.sum div:nth-child(2) b{color:#fff}.sum div:nth-child(2):before{background:#10b981;content:\'✓\'}.sum .x{background:#27272a;border-color:#52525b;color:#d4d4d8}.sum .x b{color:#d4d4d8}.sum .x:before{background:#71717a;content:\'−\'}.sum .x.neg{background:#7f1d1d;border-color:#ef4444;color:#fecaca}.sum .x.neg b{color:#fff}.sum .x.neg:before{background:#ef4444;content:\'!\'}.sum .x.pos{background:#1e3a8a;border-color:#3b82f6;color:#bfdbfe}.sum .x.pos b{color:#fff}.sum .x.pos:before{background:#3b82f6;content:\'+\'}.sum .x.zero{background:#065f46;border-color:#10b981;color:#a7f3d0}.sum .x.zero b{color:#fff}.sum .x.zero:before{background:#10b981;content:\'✓\'}.f{background:#22252d;border-color:#2f333d;color:#b4b8c2}.f.on{border-color:#60a5fa;background:#1e40af;color:#dbeafe;box-shadow:0 0 0 3px rgba(96,165,250,.3),0 4px 14px rgba(37,99,235,.4)}.f.on b{color:#fff}.m .p{background:linear-gradient(135deg,#2563eb,#60a5fa);box-shadow:0 4px 16px rgba(37,99,235,.5);color:#fff;font-weight:700}.key button{background:#22252d;border:1px solid #2f333d}.save{background:linear-gradient(135deg,#2563eb,#60a5fa);box-shadow:0 4px 16px rgba(37,99,235,.5)}.save:before{content:\'✓\';display:inline-block;width:24px;height:24px;line-height:24px;border-radius:50%;background:#fff;color:#2563eb;font-size:15px;margin-right:8px;vertical-align:1px}.seg button{background:#22252d;border:1px solid #2f333d}.seg .on{background:linear-gradient(135deg,#2563eb,#60a5fa);border-color:#60a5fa;color:#fff;box-shadow:0 4px 14px rgba(37,99,235,.4)}.ch button{background:#22252d;border:1px solid #2f333d}.ch .on{background:#2563eb;border-color:#60a5fa}.h{color:#9ca3af}.ls .r{border-bottom-color:#22252d}.ls .now{background:linear-gradient(90deg,#1e40af,#1e3a8a);border:1px solid #3b82f6;border-radius:12px}.go{color:#34d399;font-weight:700}.key{grid-template-columns:repeat(4,1fr)}.key .z0{grid-column:span 3}.key .pm{background:#1e3a8a;border-color:#3b82f6;color:#bfdbfe;font-size:22px;font-weight:700}.save{margin:0}.sv{flex:none;display:flex;gap:8px;margin:0 14px 14px}.sv .save{flex:1}.mv{flex:none;width:72px;height:56px;border-radius:16px;background:#22252d;border:1px solid #3b4252;font-size:26px;font-weight:700;line-height:24px;color:#e5e7eb}.mv small{display:block;font-size:11px;font-weight:400;color:#9ca3af}.mv:disabled{opacity:.4}.save:disabled{background:#2d4f86}.f.c-ea_defect{color:#fca5a5}.f.c-ea_UnCollected{color:#fcd34d}.f.c-ea_Collected{color:#5eead4}.f.c-ea_RealStock,.f.c-ea_complete{color:#93c5fd}.f.c-ea_parts{color:#c4b5fd}.f.on.c-ea_defect{background:#7f1d1d;border-color:#ef4444;box-shadow:0 0 0 3px rgba(239,68,68,.3);color:#fecaca}.f.on.c-ea_UnCollected{background:#78350f;border-color:#f59e0b;box-shadow:0 0 0 3px rgba(245,158,11,.3);color:#fde68a}.f.on.c-ea_Collected{background:#134e4a;border-color:#14b8a6;box-shadow:0 0 0 3px rgba(20,184,166,.3);color:#99f6e4}.f.on.c-ea_RealStock,.f.on.c-ea_complete{background:#1e40af;border-color:#60a5fa;color:#dbeafe}.f.on.c-ea_parts{background:#4c1d95;border-color:#8b5cf6;box-shadow:0 0 0 3px rgba(139,92,246,.3);color:#ddd6fe}.pa{flex:none;margin:0 14px 6px;height:38px;border-radius:10px;background:#3a2a06;border:1px solid #f59e0b;color:#fcd34d;font-size:14px;font-weight:700}.pa small{color:#d6b25e;margin-left:4px}.pq{display:block;font-style:normal;font-size:11px;line-height:13px;color:#fcd34d;font-weight:700}.pw{position:absolute;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:flex-start;justify-content:center;padding:40px 12px}.pb{width:100%;max-height:100%;overflow-y:auto;background:#1b1e25;border:1px solid #3b4252;border-radius:18px;padding:14px;text-align:left}.pb b{display:block;font-size:17px;text-align:center}.pb small{display:block;font-size:12px;color:#9ca3af;margin:6px 0 8px;text-align:center}.pb textarea{width:100%;height:150px;background:#0e1014;color:#e5e7eb;border:1px solid #3b4252;border-radius:10px;padding:8px;font:12px monospace;user-select:text;-webkit-user-select:text}.pr p{font-size:14px;margin-top:6px;text-align:center}.pr .okp{color:#fcd34d;font-weight:700}.pr .ng{color:#ff7b7b;font-weight:700}.pr .ml{font-size:12px;color:#d4d4d8;font-weight:400}.pbt{display:flex;gap:6px;margin-top:10px}.pbt button{flex:1;height:44px;border-radius:12px;background:#22252d;border:1px solid #3b4252;font-size:14px}.pbt .on{background:#2563eb;border-color:#60a5fa;font-weight:700}'
     // v36.10 : 엄지 쪽 배치 · Inven 안내 줄
-    + '.key{flex:none;height:172px;min-height:0;max-height:none;margin:auto 14px 0;gap:6px;padding-top:8px}.key button{font-size:20px}.key{grid-template-rows:repeat(4,minmax(0,1fr))}.key .p{display:flex;align-items:center;justify-content:center;gap:8px;line-height:1;font-size:13px}.key .p b{display:inline;font-size:22px;line-height:1}.id{margin-top:4px}.key .pm{font-size:19px}.id{flex:none;display:flex;flex-direction:column}.id .n{flex:1;display:flex;flex-direction:column;justify-content:center;padding:12px 10px 13px}.id .n b{font-size:20px;line-height:26px}.sum{margin-top:auto}.sum b{font-size:28px;line-height:34px}.sum div{padding:4px 0}.key .p{grid-column:span 2;border-radius:14px;background:#163a2c;border:1px solid #34d399;color:#a7f3d0;font-size:13px;font-weight:700;line-height:16px}.key .p b{display:block;font-size:22px;line-height:26px}.key .p:disabled{background:#22252d;border-color:#2f333d;color:#71717a}'
+    + '.key{flex:none;height:172px;min-height:0;max-height:none;margin:auto 14px 0;gap:6px;padding-top:8px}.key button{font-size:20px}.key{grid-template-rows:repeat(4,minmax(0,1fr))}.key .p{display:flex;align-items:center;justify-content:center;gap:8px;line-height:1;font-size:13px}.key .p b{display:inline;font-size:22px;line-height:1}.id{margin-top:4px}.key .pm{font-size:19px}.id{flex:none;display:flex;flex-direction:column}.id .n{flex:1;display:flex;flex-direction:column;justify-content:center;padding:12px 10px 13px}.id .n b{font-size:20px;line-height:26px}.sum{margin-top:auto}.sum b{font-size:28px;line-height:34px}.sum div{padding:4px 0}.key .p{grid-column:span 2;border-radius:14px;background:#163a2c;border:1px solid #34d399;color:#a7f3d0;font-size:13px;font-weight:700;line-height:16px}.key .p b{display:block;font-size:22px;line-height:26px}.key .ad{background:#2e2a1a;border-color:#a16207;color:#fde68a;font-size:24px;font-weight:700}.key .ad2{grid-column:span 2;font-size:17px}.key .p.p1{grid-column:span 1;flex-direction:column;gap:0;font-size:11px;line-height:12px}.key .p.p1 b{font-size:18px;line-height:20px}.msg.ex{color:#fde68a;font-weight:700;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.key .p:disabled{background:#22252d;border-color:#2f333d;color:#71717a}'
     + '.g{margin:8px 14px 8px}.g .f{height:64px}.g .f b{font-size:24px;line-height:30px}.g4{grid-template-columns:1fr 1fr 1.4fr}.g4 .c-ea_RealStock b{font-size:27px}.msg{min-height:20px;line-height:20px}'
     // v36.16 : 분류마다 색 (아이웍스 파랑 · 추천조립 보라 · 부품 청록) — 위 버튼은 옅게 · 고른 것은 진하게, 구역 버튼은 고른 분류 색
     + '.seg .tt-iworks{background:#16213b;border-color:#2c4a8a;color:#93c5fd}.seg .tt-recom{background:#221a36;border-color:#4a3578;color:#c4b5fd}.seg .tt-parts{background:#122b28;border-color:#1f5f58;color:#5eead4}'
@@ -222,7 +225,7 @@
     if (!kind || !same || !$ || typeof window.resultSum !== 'function' || info['재고수량'] === undefined) return rawMode('화면이 바뀌어 원래 화면으로 열었어요');
     if (st.code && st.code !== code) return rawMode('고른 상품과 달라 원래 화면으로 열었어요');
     put({ code: code, area: area });
-    var F = KNOWN[kind], V = {}, stock = num(info['재고수량']), sel = '', fresh = true, mvTo = '', touched = false, busy = false, msg = '', late = null;
+    var sv = '', ah = false, X = {}, F = KNOWN[kind], V = {}, stock = num(info['재고수량']), sel = '', fresh = true, mvTo = '', touched = false, busy = false, msg = '', late = null;
     F.forEach(function (k) { V[k] = Math.max(0, num(document.getElementById(k).value)); if (V[k]) touched = true; });
     if (kind === 'parts') V.ea_Collected = 0;   // v36.11 : 회수 칸 없앰 (사용자 12/17) · 저장할 때 회수는 0
     var PRE = preGet(), pre = kind === 'parts' && PRE[code] ? PRE[code].q : 0;
@@ -237,9 +240,9 @@
         + '<div class="id"><div class="z"><small>구역</small><b>' + esc(area || '-') + '</b></div><div class="n"><b>' + esc(info['상품명']) + '</b><span><small>상품코드</small>' + esc(code) + '</span></div></div>'
         + '<div class="sum"><div>전산 재고<b>' + stock + '</b></div><div>입력 합계<b>' + s + '</b></div><div class="x' + cls + '">' + word + '<b>' + (d > 0 ? '+' : '') + d + '</b></div></div>'
         // v36.10 : 엄지 쪽으로 — 숫자판 아래, 저장 바로 위에 입력 칸 (실사는 오른쪽 끝 · 남은 수량 넣기는 숫자판 맨 아래 오른쪽)
-        + '<div class="msg">' + esc(msg) + '</div>'
-        + '<div class="key">' + [[1, 2, 3, '-'], [4, 5, 6, '+'], [7, 8, 9, 'b']].map(function (r) { return r.map(function (n) { return n === '-' ? '<button class="pm" data-k="-">−1</button>' : n === '+' ? '<button class="pm" data-k="+">+1</button>' : n === 'b' ? '<button class="k" data-k="b">←</button>' : '<button data-k="' + n + '">' + n + '</button>'; }).join(''); }).join('')
-        + '<button class="k" data-k="c">지움</button>' + (kind === 'parts' ? '<button data-k="0">0</button><button class="p" data-r' + (r < 0 ? ' disabled' : '') + '>' + (r < 0 ? '전산보다 많음' : '남은 수량 넣기') + '<b>' + r + '</b></button>' : '<button class="z0" data-k="0">0</button>') + '</div>'
+        + '<div class="msg' + (!msg && sel && X[sel] && X[sel].l.length ? ' ex' : '') + '">' + esc(msg || (sel && X[sel] && X[sel].l.length ? NAME[sel] + '  ' + X[sel].l.join(' + ') + ' + ' + (X[sel].c ? X[sel].c + '  =  ' + V[sel] : '_' + (ah ? '  · 고치려면 지움' : '')) : '')) + '</div>'
+        + '<div class="key">' + [[1, 2, 3, '+'], [4, 5, 6, '-'], [7, 8, 9, 'b']].map(function (r) { return r.map(function (n) { return n === '-' ? '<button class="pm" data-k="-">▼</button>' : n === '+' ? '<button class="pm" data-k="+">▲</button>' : n === 'b' ? '<button class="k" data-k="b">삭제</button>' : '<button data-k="' + n + '">' + n + '</button>'; }).join(''); }).join('')
+        + '<button class="k" data-k="c">지움</button><button data-k="0">0</button>' + (kind === 'parts' ? '<button class="ad" data-k="a">＋</button><button class="p p1" data-r' + (r < 0 ? ' disabled' : '') + '>' + (r < 0 ? '초과' : '남은 수량') + '<b>' + r + '</b></button>' : '<button class="ad ad2" data-k="a">＋ 더하기</button>') + '</div>'
         + (kind === 'parts'
           ? '<div class="g g4">' + ['ea_defect', 'ea_UnCollected', 'ea_RealStock'].map(cell).join('') + '</div>'
           : '<div class="g">' + ['ea_defect', 'ea_parts', 'ea_complete'].map(cell).join('') + '</div>')
@@ -248,7 +251,7 @@
     function end(m) { clearTimeout(late); busy = false; msg = m; draw(); }
     function save(mv) {
       if (busy) return;
-      mvTo = mv || '';
+      mvTo = mv || ''; sv = sel && X[sel] && X[sel].l.length && !X[sel].c ? sel : '';
       F.forEach(function (k) { document.getElementById(k).value = V[k]; });
       try { window.resultSum(); } catch (e) { }
       if (F.some(function (k) { return document.getElementById(k).value !== String(V[k]); })) return end('수량이 들어가지 않았어요 · 다시 눌러 주세요');
@@ -259,25 +262,35 @@
     $(document).ajaxComplete(function (e, xhr, o) {
       if (!busy || !o || String(o.url).indexOf('assemble_function.php') < 0) return;
       if (xhr && xhr.status === 200 && xhr.responseText === 'success') {   // 컴퓨존이 초기 화면으로 보냄 → 그 화면에서 보던 구역으로 되돌림
-        clearTimeout(late); if (pre) { var P2 = preGet(); delete P2[code]; preSet(P2); } put({ saved: 1, mv: mvTo }); setTimeout(function () { busy = false; back(); }, mvTo ? 1200 : 2500);
+        clearTimeout(late); var A = addGet(); if (sv) A[code] = sv; else delete A[code]; addSet(A); if (pre) { var P2 = preGet(); delete P2[code]; preSet(P2); } put({ saved: 1, mv: mvTo }); setTimeout(function () { busy = false; back(); }, mvTo ? 1200 : 2500);
       } else end('저장되지 않았어요 · 다시 눌러 주세요');
     });
+    // v36.18 : 더하기로 열기 — ＋ 하고 저장한 상품, 또는 본체가 전산보다 부족하면(사용자 12/18, 부품은 아님) 실사(완료)에 바로 더함
+    (function () {
+      var A = addGet(), f = A[code] && V[A[code]] > 0 ? A[code] : kind !== 'parts' && V.ea_complete > 0 && sum() < stock ? 'ea_complete' : '';
+      if (f) { sel = f; X[f] = { l: [V[f]], c: '' }; fresh = false; ah = true; }
+    })();
     draw();
     box.onclick = function (e) {
       var b = e.target.closest('button'); if (!b || busy) return;
       if (b.hasAttribute('data-b')) return back();
       if (b.hasAttribute('data-s')) return save();
       if (b.dataset.mv) { if (touched) return save(b.dataset.mv); put({ saved: 0, mv: b.dataset.mv }); return back(); }   // 입력했으면 저장 후 이동 · 안 했으면 그냥 이동
-      msg = '';
+      msg = ''; ah = false;
       if (b.dataset.f) { sel = b.dataset.f; fresh = true; }
-      else if (b.hasAttribute('data-r')) { V.ea_RealStock = Math.max(0, rest()); sel = 'ea_RealStock'; fresh = true; touched = true; }
+      else if (b.hasAttribute('data-r')) { X.ea_RealStock = null; V.ea_RealStock = Math.max(0, rest()); sel = 'ea_RealStock'; fresh = true; touched = true; }
       else if (b.dataset.k) {
         var k = b.dataset.k;
         if (!sel) { msg = '아래에서 넣을 칸(' + (kind === 'parts' ? '불량 · 미회수 · 실사' : '불량 · 실사') + ')을 먼저 골라 주세요'; draw(); return; }
-        if (k === '-' || k === '+') { V[sel] = Math.max(0, V[sel] + (k === '+' ? 1 : -1)); fresh = true; touched = true; draw(); return; }
-        var s = fresh || !V[sel] ? '' : String(V[sel]);
-        if (k === 'c') s = ''; else if (k === 'b') s = String(V[sel]).slice(0, -1); else if (s.length < 5) s += k;
-        V[sel] = num(s || 0); fresh = false; touched = true;
+        if (k === '-' || k === '+') { V[sel] = Math.max(0, V[sel] + (k === '+' ? 1 : -1)); X[sel] = null; fresh = true; touched = true; draw(); return; }
+        // v36.18 : ＋ = 계산기처럼 더하기 (위치 여러 곳 → 칸에는 합계, 위 줄에 10 + 10 + 10 = 30)
+        var e = X[sel] || (X[sel] = { l: [], c: '' }), tot = function () { return e.l.reduce(function (a, q) { return a + q; }, 0) + num(e.c || 0); };
+        if (fresh && !(e.l.length && tot() === V[sel])) { e.l = []; e.c = k === 'a' || k === 'b' ? String(V[sel] || '') : ''; }
+        if (k === 'a') { if (e.c) { e.l.push(num(e.c)); e.c = ''; } }
+        else if (k === 'c') { e.l = []; e.c = ''; }
+        else if (k === 'b') { if (e.c) e.c = e.c.slice(0, -1); else if (e.l.length) e.c = String(e.l.pop()); }
+        else if (e.c.length < 5) e.c = (e.c === '0' ? '' : e.c) + k;
+        V[sel] = tot(); fresh = false; touched = true;
       }
       draw();
     };
