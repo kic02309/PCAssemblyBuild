@@ -9800,7 +9800,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v36.31';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v36.32';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -21822,13 +21822,13 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     // v36.30 : 권한 있는 메뉴만 보임 (v33.18 자물쇠 표시 없앰 · 사용자 결정)
     if (canSmob()) W.push(['smob', mhIc('wrench', 'blue'), '안정화 업무', '주문번호 · 작업 입력', '주문번호 · 작업 입력']);
     if (canPmob()) W.push(['pmob', mhIc('factory', 'orange'), '라인생산', '간편 입력', '간편 입력']);
-    W.push([APPCAM ? 'qc1' : 'qc1app', Q1_ICON.replace('q1ap-ic', 'q1ap-ic sm'), '1차 검수 <em class="mh-beta">베타</em>', APPCAM ? '주문서 ↔ CMOS 자동 대조' : '안드로이드 앱 받기 · CMOS 대조', APPCAM ? '주문서 ↔ CMOS' : '앱 받기 · CMOS 대조']);
+    W.push([APPCAM ? 'qc1' : 'qc1app', Q1_ICON.replace('q1ap-ic', 'q1ap-ic sm'), '조립QC <em class="mh-beta">베타</em>', '주문서 ↔ CMOS 대조', '주문서 ↔ CMOS']);
     // v36.31 : 2차 검수 · 검수 내역은 폰 첫 화면에서 뺌 (사용자 결정 · 기능은 그대로, PC 메뉴로 열 수 있음)
     if (false && canQc()) W.push(['qc', mhIc('check', 'green'), '2차 검수', '주문서 찍고 4가지 체크', '주문서 4가지 체크']);
     if (!mgr) W.push(['input', mhIc('doc', 'teal'), '업무데이터 보기', '오늘 입력 내용 (보기 전용)', '오늘 입력 (보기 전용)']);
     if (!mgr) W.push(['month', mhIc('cal', 'violet'), '이번 달 내 실적', '월 현황 · 달성률 (보기 전용)', '월 현황 · 달성률']);
     if (false && mgr) W.push(['qcr', mhIc('clip', 'amber'), '검수 내역', '검수율 · 그룹별 · 검수자별', '검수율 · 검수자별']);
-    if (czInvCan()) W.push(['invapp', INV_ICON, '재고조사 <em class="mh-beta inv">Inven</em>', 'Inven 앱 · 아이웍스 · 추천 · 부품', 'Inven 앱']);   // v36.09 : 재고조사 전용 앱 (13명만 보임)
+    if (czInvCan()) W.push(['invapp', INV_ICON, '재고조사 <em class="mh-beta inv">Inven</em>', '컴퓨존 재고조사 앱', '재고조사 앱']);   // v36.09 : 재고조사 전용 앱 (13명만 보임)
     if (mgr) W.push(['mdash', mhIc('chart', 'indigo'), '일일 업무현황', '출근 · 실적 · 그룹별 현황', '그룹별 현황']);   // v36.31 : 폰 전용 화면으로
     const n = W.length, cp = n > 8, odd = n % 2 === 1, rowsN = Math.ceil(n / 2) - (odd && !cp ? 1 : 0);
     const rows = Array(rowsN).fill(cp ? 'minmax(64px,1fr)' : `minmax(118px,${rowsN <= 2 ? '170px' : '1fr'})`).concat(odd && !cp ? ['74px'] : []).join(' ');
@@ -21901,12 +21901,11 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
   function invAppInfo() {
     if (!czInvCan()) return;
     const and = /Android/i.test(navigator.userAgent), ios = /iPhone|iPad|iPod/i.test(navigator.userAgent);
-    modal(`<div class="q1ap"><div class="q1ap-hd">${INV_ICON}<div><b>Inven · 재고조사</b><small>안드로이드 전용 · 컴퓨존 재고조사를 편한 화면으로</small></div></div>
-      <p class="q1ap-d">구역 · 상품을 크게 보고 <b>숫자판으로 입력</b> · 저장은 컴퓨존에 그대로</p>
-      <div class="q1ap-f">${[['📦', '아이웍스 · 추천 · 부품', '구역별 목록 · 남은 상품 표시'], ['🔢', '숫자판 입력', '불량 · 미회수 · 회수 · 실사 · ±1'], ['📥', '미회수 미리 채움', '업무데이터에 붙여넣은 부품 미회수 수량'], ['💾', '저장은 직접', '상품마다 확인 후 저장 · 이전 / 다음']].map(([i, t, d]) => `<div><span>${i}</span><p><b>${t}</b>${d}</p></div>`).join('')}</div>
-      <div class="q1ap-s">${[['받기 → <b>열기</b>', ''], ['<b>출처 허용</b> 켜기', '설정 → 이 출처 허용 → 뒤로'], ['<b>설치</b> → "Inven" 열기', ''], ['<b>컴퓨존 로그인</b>', '컴퓨존 관리 아이디 (업무데이터 아이디 아님)']].map(([t, d], i) => `<div class="q1ap-st"><i>${i + 1}</i><span>${t}${d ? `<small>${d}</small>` : ''}</span></div>`).join('')}</div>
+    modal(`<div class="q1ap"><div class="q1ap-hd">${INV_ICON}<div><b>Inven</b><small>컴퓨존 재고조사 앱 · 안드로이드</small></div></div>
+      <p class="q1ap-d">재고조사를 <b>큰 화면 · 숫자판</b>으로 입력</p>
+      <div class="q1ap-s">${[['<b>앱 받기</b> → 설치', '막히면 설정 → 이 출처 허용'], ['<b>컴퓨존 로그인</b>', '컴퓨존 관리 아이디 (업무데이터 아이디 아님)']].map(([t, d], i) => `<div class="q1ap-st"><i>${i + 1}</i><span>${t}${d ? `<small>${d}</small>` : ''}</span></div>`).join('')}</div>
       ${ios ? '<div class="q1ap-w">아이폰은 설치 불가 · 안드로이드 폰에서 열어 주세요</div>' : ''}
-      <a class="q1ap-dl${ios ? ' off' : ''}" href="${INV_APK}" ${ios ? 'aria-disabled="true"' : ''}>⬇ 앱 받기 <small>APK · 약 3MB</small></a>
+      <a class="q1ap-dl${ios ? ' off' : ''}" href="${INV_APK}" ${ios ? 'aria-disabled="true"' : ''}>⬇ 앱 받기 <small>APK · 약 6MB</small></a>
       ${!and && !ios ? '<div class="q1ap-w">안드로이드 폰에서 받는 것을 권장합니다</div>' : ''}
       <div class="acts"><button data-x>닫기</button></div></div>`, (bg, close) => { $('[data-x]', bg).onclick = close; const a = $('.q1ap-dl', bg); if (a) a.onclick = ios ? (e => e.preventDefault()) : invDl; });
   }
@@ -21914,11 +21913,9 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
   const Q1_ICON = `<svg class="q1ap-ic" viewBox="0 0 108 108"><rect width="108" height="108" rx="24" fill="#0F1E3D"/><path d="M29.82,22.02H56.34A4.68,4.68 0 0 1 61.02,26.7V79.74A4.68,4.68 0 0 1 56.34,84.42H29.82A4.68,4.68 0 0 1 25.14,79.74V26.7A4.68,4.68 0 0 1 29.82,22.02Z" fill="#1B3A78" stroke="#7DA2E8" stroke-width="2.34"/><path d="M31.38,31.38H54.78M31.38,37.62H54.78" stroke="#7DA2E8" stroke-width="2.34" stroke-linecap="round" fill="none"/><path d="M33.72,64.14A9.36,9.36 0 1 0 52.44,64.14A9.36,9.36 0 1 0 33.72,64.14Z" stroke="#7DA2E8" stroke-width="2.34" fill="none"/><rect x="46.98" y="50.1" width="37.44" height="37.44" rx="9.36" fill="#0F1E3D"/><rect x="48.54" y="51.66" width="34.32" height="34.32" rx="7.8" fill="#22C55E"/><path d="M57.12,68.82L63.36,75.06L75.06,61.8" stroke="#fff" stroke-width="4.68" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>`;
   function q1AppInfo() {
     const and = /Android/i.test(navigator.userAgent), ios = /iPhone|iPad|iPod/i.test(navigator.userAgent);
-    modal(`<div class="q1ap"><div class="q1ap-hd">${Q1_ICON}<div><b>조립QC · 1차 검수 앱</b><small>안드로이드 전용 · 베타 테스트</small></div></div>
-      <p class="q1ap-d">주문서 ↔ CMOS <b>자동 대조</b> · 사양 실수를 출고 전에 잡아 줍니다</p>
-      <div class="q1ap-f">${[['📄', '주문서 읽기', '비추기만 하면 CPU·메모리·저장장치 · 사양변경 자동 확인'], ['🖥️', 'CMOS 대조', '주문서와 다르면 빨간 표시로 알려 줌'], ['🔔', '불일치 알림', '[불일치 진행] 시 매니저에게 바로 알림'], ['📸', '검수 사진', '주문번호 이름으로 폰에 저장']].map(([i, t, d]) => `<div><span>${i}</span><p><b>${t}</b>${d}</p></div>`).join('')}</div>
-      <div class="q1ap-s">${[['받기 → <b>열기</b>', ''], ['<b>출처 허용</b> 켜기', '설정 → 이 출처 허용 → 뒤로'], ['<b>설치</b> → "조립QC" 열기', '카메라 권한 허용'], ['<b>로그인</b>', '업무데이터 아이디 · 비밀번호']].map(([t, d], i) => `<div class="q1ap-st"><i>${i + 1}</i><span>${t}${d ? `<small>${d}</small>` : ''}</span></div>`).join('')}</div>
-      <div class="q1ap-tg"><span>🎯 연습 모드 먼저</span><span>🔄 자동 업데이트</span><span>📶 Wi-Fi 권장</span></div>
+    modal(`<div class="q1ap"><div class="q1ap-hd">${Q1_ICON}<div><b>조립QC</b><small>안드로이드 앱 · 베타</small></div></div>
+      <p class="q1ap-d">주문서와 CMOS를 찍으면 사양을 <b>자동 대조</b></p>
+      <div class="q1ap-s">${[['<b>앱 받기</b> → 설치', '막히면 설정 → 이 출처 허용'], ['"조립QC" 열기', '카메라 허용'], ['<b>로그인</b>', '업무데이터 아이디 · 비밀번호']].map(([t, d], i) => `<div class="q1ap-st"><i>${i + 1}</i><span>${t}${d ? `<small>${d}</small>` : ''}</span></div>`).join('')}</div>
       ${ios ? '<div class="q1ap-w">아이폰은 설치 불가 · 안드로이드 폰에서 열어 주세요</div>' : ''}
       <a class="q1ap-dl${ios ? ' off' : ''}" href="${Q1_APK}" ${ios ? 'aria-disabled="true"' : ''} download>⬇ 앱 받기 <small>APK · 75MB</small></a>
       ${!and && !ios ? '<div class="q1ap-w">안드로이드 폰에서 받는 것을 권장합니다</div>' : ''}
