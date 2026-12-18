@@ -9751,7 +9751,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v36.21';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v36.22';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -23016,7 +23016,9 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
       q1bad: ['사양 불일치일 때', 'stop', [['stop', '진행 불가', '점검 요망 · 맞을 때까지 다음 단계로 못 감'], ['go', '오류 보내고 계속', '불일치로 기록 · 담당 매니저에게 알림']]],
       q1auto: ['주문번호·주문서 인식 후', () => q1AutoOn() ? 'auto' : 'tap', [['auto', '2초 뒤 자동', '다 읽으면 잠시 뒤 다음 단계로'], ['tap', '직접 [다음]', '셔터를 눌러야 넘어감']]],
       q1card: ['사양 확인 카드', 'doc', [['doc', '주문서 다음', '주문서를 읽은 직후 한 번 확인'], ['cmos', 'CMOS 다음', 'CMOS 대조가 끝난 뒤 확인'], ['off', '안 보임', '카드 없이 바로 진행']]],
-      q1gd: ['CMOS 전 주문번호 안내', 'auto', [['auto', '3초 뒤 자동', '안내를 보여주고 3초 뒤 시작'], ['tap', '직접 시작', '[시작]을 눌러야 대조 시작'], ['skip', '안 보임', '안내 없이 바로 대조']]] };
+      q1gd: ['CMOS 전 주문번호 안내', 'auto', [['auto', '3초 뒤 자동', '안내를 보여주고 3초 뒤 시작'], ['tap', '직접 시작', '[시작]을 눌러야 대조 시작'], ['skip', '안 보임', '안내 없이 바로 대조']]],
+      q1czs: ['사진 업로드 화면', () => q1Call('czSkinGet') || 'A', [['A', 'A · 어두운 톤', '재고조사와 같은 색 · 숫자 칸 3개 + 주문 카드'], ['B', 'B · 흰색', '남은 · 완료 나눠 보기 · 밑줄 구분'], ['C', 'C · 한 건씩', '다음 올릴 주문을 크게 · 등록 후 다음 주문으로'], ['off', '컴퓨존 원래 화면', '덧대지 않고 그대로']]] };   // v36.22 : 컴퓨존 사진 업로드 덧대기 (앱 1.0.17+)
+    const czsOk = typeof (q1B() || {}).czSkinSet === 'function';
     const cur = k => { const d = OPT[k][1]; return get(k, typeof d === 'function' ? d() : d); };
     const lab = k => (OPT[k][2].find(o => o[0] === cur(k)) || OPT[k][2][0])[1];
     const ic = { gal: '<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m4 17 5-4 4 3 3-2 4 3"/>', err: '<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/>', res: '<path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v4h4"/>' };
@@ -23050,7 +23052,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
         <div class="q1s-md${GN ? ' gen' : ''}"><div class="q1s-mdt"><small>지금 모드</small><b>${GN ? '일반 촬영' : '사양 검수'}</b></div><div class="q1s-seg${mLock ? ' lk' : ''}"><button type="button" data-gm="0" class="${GN ? '' : 'on'}">사양 검수</button><button type="button" data-gm="1" class="${GN ? 'on' : ''}">일반 촬영</button></div><small class="q1s-mdh">${mLock ? '🔒 주문번호를 읽은 뒤에는 바꿀 수 없어요 · 마감 후 다음 주문부터' : GN ? '주문번호만 읽고 자유롭게 촬영 · 사양 대조 없음' : '주문서 ↔ CMOS 사양 대조 · 결과 기록'}</small></div>
         <div class="q1s-gl">공통</div><div class="q1s-g">${row('q1auto')}</div>
         ${GN ? '' : `<div class="q1s-gl q1s-sp">사양 검수 전용</div><div class="q1s-g">${row('q1card')}${row('q1gd')}<div class="it"><span>CMOS 사양표 바탕</span><div class="q1s-sl"><input type="range" min="0" max="100" step="5" value="${q1OpVal()}" data-op><b id="q1vsop">${q1OpVal()}%</b></div></div><button type="button" class="it" data-fin><span>마감 때 최종 사양 확인</span><i class="q1s-sw${fin ? ' on' : ''}"></i></button></div>`}
-        ${typeof (q1B() || {}).czInv === 'function' && czInvCan() ? '<div class="q1s-gl">컴퓨존</div><div class="q1s-g"><button type="button" class="it" data-czinv><span>재고조사<small>아이웍스 · 추천조립 · 부품</small></span><em>열기</em></button></div>' : ''}
+        ${(() => { const inv = typeof (q1B() || {}).czInv === 'function' && czInvCan(); return inv || czsOk ? `<div class="q1s-gl">컴퓨존</div><div class="q1s-g">${czsOk ? row('q1czs') : ''}${inv ? '<button type="button" class="it" data-czinv><span>재고조사<small>아이웍스 · 추천조립 · 부품</small></span><em>열기</em></button>' : ''}</div>` : ''; })()}
         ${nasHtml()}
         <div class="q1s-qa"><button type="button" data-i="gal">${svg('gal')}사진 폴더</button>${GN ? '' : `<button type="button" data-i="err"${Q && Q.step === 'cmos' ? '' : ' class="off"'}>${svg('err')}오류 보내기</button>`}<button type="button" data-i="res"${SV ? '' : ' class="off"'}>${svg('res')}${SV ? '이어서 ' + esc(SV.order) : '이어서 하기'}</button></div>
         <div class="q1s-hint"></div><button type="button" class="q1s-out" data-i="out">로그아웃</button>
@@ -23071,7 +23073,8 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
       if (t.hasAttribute('data-px')) { pick = ''; return draw(); }
       if (t.hasAttribute('data-czinv')) { if (!czInvCan()) return; q1Snd('pop', true); q1Call('czInv'); return; }   // v36.01 : 컴퓨존 재고조사 (앱 안 · 덧대는 화면 cz_inv.js)
       if (t.dataset.p) { pick = t.dataset.p; q1Snd('pop', true); return draw(); }
-      if (t.dataset.k) { try { localStorage.setItem(q1PK(t.dataset.k), t.dataset.v); } catch (x) { } q1Snd('pop'); pick = ''; return draw(); }
+      if (t.dataset.k) { if (t.dataset.k === 'q1czs') q1Call('czSkinSet', t.dataset.v);   /* v36.22 : 사진 업로드 화면은 폰(앱)에 저장 */
+        else try { localStorage.setItem(q1PK(t.dataset.k), t.dataset.v); } catch (x) { } q1Snd('pop'); pick = ''; return draw(); }
       if (t.hasAttribute('data-fin')) { try { localStorage.setItem(q1PK('q1fin'), q1FinOn() ? '0' : '1'); } catch (x) { } return draw(); }
       if (t.hasAttribute('data-nason')) { const N = nasSt(); if (!N) return; if (!(N.id && N.has)) { pick = 'nas'; nasMsg = ''; return draw(); } q1Call('nasSetOn', !N.on); q1Snd('pop'); return draw(); }
       if (t.hasAttribute('data-nasacc')) { pick = 'nas'; nasMsg = ''; q1Snd('pop', true); return draw(); }
