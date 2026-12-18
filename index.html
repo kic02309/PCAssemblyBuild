@@ -9751,7 +9751,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v36.27';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v36.28';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -11135,6 +11135,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
       if (S.target && b.dataset.v === 'input') { S.target = null; S.day = null; }
       if (b.dataset.v === 'att') { if (window.HR && window.HR.quickAtt) window.HR.quickAtt(); return; }   // 화면 이동 없이 근태 입력 창
       if (b.dataset.tab) S.lvSec = b.dataset.tab;
+      if (b.dataset.v === 'mgr' && S.mgv && S.view !== 'mgr') S.mgv.tab = 'fb';   // v36.28 : 매니저관리 메뉴로 들어오면 항상 파트 인원 관리부터
       go(b.dataset.v, b.dataset.tab ? { tab: b.dataset.tab } : undefined);
     }));
     $('#lo').onclick = () => logout();
@@ -14805,14 +14806,14 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
   }
   // ---------- 화면
   async function renderMgr(opt) {
-    const main = $('#main'); S.mgv = S.mgv || { tab: 'cal', cal: 'month', calD: S.today, grp: '' };
+    const main = $('#main'); S.mgv = S.mgv || { tab: 'fb', cal: 'month', calD: S.today, grp: '' };
     if (opt && opt.tab) S.mgv.tab = opt.tab;
     main.innerHTML = pageHead('매니저 관리') + '<div class="pgb"><div class="muted" style="padding:20px">불러오는 중…</div></div>';
     await mgLoad(true); if (S.view !== 'mgr') return; drawMgr();
   }
   const mgTabs = () => [['fb', '파트 인원 관리'], ['cal', '일정관리'], ['plan', '월간·주간계획'], ['lead', '현황']];   // v36.00 : 파트 인원 관리 맨 앞   // v30.83 : 일정관리 맨 앞   // v30.78 : 그룹 업무관리 + 파트원 면담관리 → 파트 인원 관리
   function mgTabN() { const n = calAlerts().length; $$('[data-mgt="cal"] .mgtn, [data-mt="cal"] .mgtn').forEach(x => { x.textContent = n; x.classList.toggle('hide', !n); }); }
-  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-mgt]'); if (!b || !S.me) return; S.mgv = S.mgv || { tab: 'cal', cal: 'month', calD: S.today, grp: '' }; S.mgv.tab = b.dataset.mgt; if (S.view === 'mgr' && S.mgD) drawMgr(); else go('mgr', { tab: b.dataset.mgt }); });
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-mgt]'); if (!b || !S.me) return; S.mgv = S.mgv || { tab: 'fb', cal: 'month', calD: S.today, grp: '' }; S.mgv.tab = b.dataset.mgt; if (S.view === 'mgr' && S.mgD) drawMgr(); else go('mgr', { tab: b.dataset.mgt }); });
   function drawMgr() {
     const D = S.mgD, main = $('#main'), v = S.mgv, ro = isRO(), lead = S.me.role === '관리자';
     const TABS = mgTabs(), top = !!$('.czn');   // v28.74 : 탭은 위 흰 막대(세부 메뉴)로 올림 · 보기 전용 화면은 그대로
