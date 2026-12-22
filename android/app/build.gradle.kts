@@ -17,10 +17,10 @@ android {
     }
     signingConfigs {
         create("rel") {
-            storeFile = file("release.jks")
-            storePassword = "pcabcam2026"
+            storeFile = file(System.getenv("PCAB_KS") ?: "no-key.p12")   // 열쇠는 GitHub 비밀 보관함에만 (저장소에 넣지 않음)
+            storePassword = System.getenv("PCAB_KS_PW") ?: ""
             keyAlias = "pcab"
-            keyPassword = "pcabcam2026"
+            keyPassword = System.getenv("PCAB_KS_PW") ?: ""
         }
     }
     buildTypes {

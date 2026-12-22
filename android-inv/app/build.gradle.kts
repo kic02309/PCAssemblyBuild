@@ -18,7 +18,7 @@ android {
     }
     signingConfigs {
         create("rel") {
-            storeFile = file("../../android/app/release.jks")   // 조립QC와 같은 서명
+            storeFile = file(System.getenv("PCAB_KS") ?: "no-key.p12")   // 열쇠는 GitHub 비밀 보관함에만 (저장소에 넣지 않음)
             storePassword = System.getenv("PCAB_KS_PW") ?: ""
             keyAlias = "pcab"
             keyPassword = System.getenv("PCAB_KS_PW") ?: ""

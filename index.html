@@ -9800,7 +9800,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v36.34';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v36.35';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -21912,7 +21912,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     const and = /Android/i.test(navigator.userAgent), ios = /iPhone|iPad|iPod/i.test(navigator.userAgent);
     modal(`<div class="q1ap"><div class="q1ap-hd">${INV_ICON}<div><b>Inven</b><small>컴퓨존 재고조사 앱 · 안드로이드</small></div></div>
       <p class="q1ap-d">재고조사를 <b>큰 화면 · 숫자판</b>으로 입력</p>
-      <div class="q1ap-s">${[['<b>앱 받기</b> → 설치', '막히면 설정 → 이 출처 허용'], ['<b>컴퓨존 로그인</b>', '컴퓨존 관리 아이디 (업무데이터 아이디 아님)']].map(([t, d], i) => `<div class="q1ap-st"><i>${i + 1}</i><span>${t}${d ? `<small>${d}</small>` : ''}</span></div>`).join('')}</div>
+      <div class="q1ap-s">${[['<b>예전 Inven 지우기</b>', '쓰던 분만 · 안 지우면 설치 안 됨'], ['<b>앱 받기</b> → 설치', '막히면 설정 → 이 출처 허용'], ['<b>컴퓨존 로그인</b>', '컴퓨존 관리 아이디 (업무데이터 아이디 아님)']].map(([t, d], i) => `<div class="q1ap-st"><i>${i + 1}</i><span>${t}${d ? `<small>${d}</small>` : ''}</span></div>`).join('')}</div>
       ${ios ? '<div class="q1ap-w">아이폰은 설치 불가 · 안드로이드 폰에서 열어 주세요</div>' : ''}
       <a class="q1ap-dl${ios ? ' off' : ''}" href="${INV_APK}" ${ios ? 'aria-disabled="true"' : ''}>⬇ 앱 받기 <small>APK · 약 6MB</small></a>
       ${!and && !ios ? '<div class="q1ap-w">안드로이드 폰에서 받는 것을 권장합니다</div>' : ''}
@@ -21924,8 +21924,8 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     const and = /Android/i.test(navigator.userAgent), ios = /iPhone|iPad|iPod/i.test(navigator.userAgent);
     modal(`<div class="q1ap"><div class="q1ap-hd">${Q1_ICON}<div><b>조립QC</b><small>안드로이드 앱 · 베타</small></div></div>
       <p class="q1ap-d">주문서와 CMOS를 찍으면 사양을 <b>자동 대조</b></p>
-      <div class="q1ap-s">${[['<b>앱 받기</b> → 설치', '막히면 설정 → 이 출처 허용'], ['"조립QC" 열기', '카메라 허용'], ['<b>로그인</b>', '업무데이터 아이디 · 비밀번호']].map(([t, d], i) => `<div class="q1ap-st"><i>${i + 1}</i><span>${t}${d ? `<small>${d}</small>` : ''}</span></div>`).join('')}</div>
-      ${ios ? '<div class="q1ap-w">아이폰은 설치 불가 · 안드로이드 폰에서 열어 주세요</div>' : ''}
+      <div class="q1ap-s">${[['<b>예전 조립QC 지우기</b>', '쓰던 분만 · 안 지우면 설치 안 됨'], ['<b>앱 받기</b> → 설치', '막히면 설정 → 이 출처 허용'], ['"조립QC" 열기', '카메라 허용'], ['<b>로그인</b>', '업무데이터 아이디 · 비밀번호']].map(([t, d], i) => `<div class="q1ap-st"><i>${i + 1}</i><span>${t}${d ? `<small>${d}</small>` : ''}</span></div>`).join('')}</div>
+      ${ios ? '<div class="q1ap-w">아이폰은 설치 불가 · 안드로이드 폰에서 열어 주세요</div>' : '<div class="q1ap-w">지우기 전 확인 : 앱 설정에서 NAS로 보낼 사진이 0장인지 보세요 (안 보낸 목록은 앱과 함께 지워짐)</div>'}
       <a class="q1ap-dl${ios ? ' off' : ''}" href="${Q1_APK}" ${ios ? 'aria-disabled="true"' : ''} download>⬇ 앱 받기 <small>APK · 75MB</small></a>
       ${!and && !ios ? '<div class="q1ap-w">안드로이드 폰에서 받는 것을 권장합니다</div>' : ''}
       <div class="acts"><button data-x>닫기</button></div></div>`, (bg, close) => { $('[data-x]', bg).onclick = close; const a = $('.q1ap-dl.off', bg); if (a) a.onclick = e => e.preventDefault(); else { const d = $('.q1ap-dl', bg); if (d && Q1_APK === Q1_APK_QC) d.onclick = q1Dl; } });
@@ -22797,6 +22797,16 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
       if (!r.ok) return; const j = await r.json(), m = String(j.name || '').match(/1\.0\.(\d+)/); const va = (j.assets || []).find(x => /^JoripQC_1\.0\.\d+\.apk$/.test(x.name)); if (va && IS_QC) q1QcUrl = va.browser_download_url;
       if (m && mine && +m[1] > mine) { Q1UPD = '1.0.' + m[1]; if (S.view === 'qc1' && S.q1 && S.q1.step === 'start') renderQc1(); }
     } catch (e) { }
+  }
+  // v36.35 : 앱 서명 교체 — 이 번호보다 낮은 앱은 덮어 설치가 안 되므로 '지우고 다시 설치' 안내 (지우기 전 안 보낸 사진 · 검수 확인)
+  const Q1_RESIGN = IS_QC ? 18 : 33;
+  const q1NeedRe = () => { const v = +(q1Call('versionCode') || 0) || +(String(q1Call('version') || '').split('.').pop()) || 0; return v > 0 && v < Q1_RESIGN; };
+  function q1Reinstall() {
+    let w = 0; try { w = +(JSON.parse(q1Call('nasState') || '{}').wait || 0); } catch (e) { } const n = q1Q().length, left = w + n, nm = IS_QC ? '조립QC' : '조립 검수';
+    modal(`<div class="q1ap"><div class="q1ap-hd">${Q1_ICON}<div><b>${nm} 다시 설치</b><small>이번 한 번만 · 지우고 새로 설치</small></div></div>
+      ${left ? `<div class="q1ap-w">아직 지우지 마세요 : ${[w ? 'NAS로 보낼 사진 ' + w + '장' : '', n ? '보관 중인 검수 ' + n + '건' : ''].filter(Boolean).join(' · ')}<br>회사 와이파이에서 전송이 끝난 뒤 다시 눌러 주세요</div>` : ''}
+      <div class="q1ap-s">${[['<b>이 앱 지우기</b>', left ? '전송이 끝난 다음' : '보낼 것 없음 · 지워도 됩니다'], ['<b>폰 인터넷</b>으로 업무데이터 접속', '조립QC → 앱 받기'], ['<b>설치 → 로그인</b>', 'NAS 계정도 다시 입력']].map(([t, d], i) => `<div class="q1ap-st"><i>${i + 1}</i><span>${t}<small>${d}</small></span></div>`).join('')}</div>
+      <div class="acts">${w ? '<button data-s>지금 보내기</button>' : ''}<button data-x>닫기</button></div></div>`, (bg, close) => { $('[data-x]', bg).onclick = close; const b = $('[data-s]', bg); if (b) b.onclick = () => { q1Call('nasNow'); b.textContent = '보내는 중'; b.disabled = true; }; });
   }
   function q1Intro(force) {
     try { if (!force && localStorage.getItem('q1intro') === '1') return; localStorage.setItem('q1intro', '1'); } catch (e) { }
@@ -23970,7 +23980,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
         return;
       }
       if (a === 'intro') return q1Intro(true);
-      if (a === 'update') { if (IS_QC) q1QcDlUrl().then(u => q1Call('openUrl', u)); else q1Call('openUrl', Q1_APK); return; }
+      if (a === 'update') { if (q1NeedRe()) return q1Reinstall(); if (IS_QC) q1QcDlUrl().then(u => q1Call('openUrl', u)); else q1Call('openUrl', Q1_APK); return; }
       if (a === 'menu') { const m = document.createElement('div'); m.className = 'q1-menu'; m.innerHTML = `<div><div class="nm">${esc(S.me.name)}</div><div class="sub">조립 검수 · ${esc(APP_VER)}${q1Call('version') ? ' · 앱 ' + esc(q1Call('version')) : ''}</div><div class="q1-acts one" style="margin-bottom:8px"><button type="button" data-m="gal">조립검수 사진 보기</button></div><div class="q1-acts one" style="margin-bottom:8px"><button type="button" data-m="intro">사용법 다시 보기</button></div><div class="q1-acts"><button type="button" data-m="x">닫기</button><button type="button" class="danger" data-m="out">로그아웃</button></div></div>`; document.body.appendChild(m); m.onclick = e2 => { const k = e2.target.dataset && e2.target.dataset.m; if (e2.target === m || k === 'x') m.remove(); if (k === 'gal') { m.remove(); q1Gallery(); } if (k === 'intro') { m.remove(); q1Intro(true); } if (k === 'out') { m.remove(); q1Cam(false); Q.camMode = null; logout(); } }; return; }
       if (a === 'prac') { q1Manual(); return; }
       if (a === 'pracOld') { q1Snd('pop'); q1Unsave(); Q.practice = true; Q.step = 'doc'; Q.ph = 'read'; Q.t0 = Date.now(); Q.pracDone = 0; Q.pracOk = 0; api('qc', { op: 'prac1stat' }).then(r => { Q.pracN = r && r.n; q1Paint(); }).catch(() => {}); return renderQc1(); }
