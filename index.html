@@ -9800,7 +9800,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v36.35';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v36.36';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -22854,11 +22854,14 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
   function q1Save() { try { const Q = S.q1; if (!Q || Q.practice || !Q.order || !['doc', 'cmos', 'cmp'].concat(Q1V2 ? ['free'] : []).includes(Q.step)) return; /* v33.54 : 조립QC 는 본체 촬영 단계도 저장 */ const o = { t: Date.now(), me: S.me && S.me.id }; Q1SAVE.forEach(k => { o[k] = Q[k]; }); if (o.step === 'cmp') o.step = 'cmos'; if (o.step === 'cmos') o.ph = 'fit'; localStorage.setItem('q1prog', JSON.stringify(o)); } catch (e) { } }
   function q1Saved() { try { const o = JSON.parse(localStorage.getItem('q1prog') || 'null'); if (!o || !o.order || Date.now() - o.t > 864e5 || (S.me && o.me && o.me !== S.me.id)) return null; return o; } catch (e) { return null; } }
   const q1Unsave = () => { try { localStorage.removeItem('q1prog'); } catch (e) { } };
+  // v36.36 : 2대 이상 주문도 한 번 검수하고 [마감] — '다음 2/2' 진행 방식 끔 (되돌리려면 Q1_SEQ = true)
+  const Q1_SEQ = false;
+  const q1More = Q => Q1_SEQ && (Q.bodyN || 1) > 1 && (Q.bodyI || 1) < Q.bodyN;
   function q1NextBody(Q) {   // v32.87 : 같은 주문 다음 본체 — 전표는 다시 안 읽음
     Q.bodyI = (Q.bodyI || 1) + 1; Q.cm = {}; Q.bad = {}; Q.w = {}; Q.cov = {}; Q.skipK = null; Q.unT0 = 0; Q.badAt = 0; Q.cshots = 0; Q.shotK = {}; Q.pgC = 0; Q.pgSig = ''; Q.shots = 0; Q.result = null; Q.saved = null; Q.ready = false; Q.cheered = 0; Q.forced = false; Q.autoShot = false; Q.partial = null; Q.altHit = {}; Q.busyShot = false; Q.fitC = 0; Q.msg = '';
     if (Q.vis) Object.keys(Q.vis).forEach(k => { if (k[0] === '@') delete Q.vis[k]; });
     Q.step = 'cmos'; Q.ph = 'guide'; Q.tCm = Date.now(); q1Snd('pop'); renderQc1(); }
-  function q1Close() { const Q = S.q1; if (Q.order && !Q.practice && !((Q.bodyN || 1) > 1 && (Q.bodyI || 1) < Q.bodyN)) S.q1.czLast = Q.order;   /* v35.63 : 마감한 주문 → 카메라 화면에 [조립완료 사진 업로드] */ if (Q.gen && Q.step === 'free') { const od = Q.order, n = Q.shots || 0; q1Unsave(); q1Reset(); renderQc1(); setTimeout(() => q1Cheer('✓ ' + od + ' · ' + n + '장 저장 · 마감'), 150); return; }   /* v35.52 : 일반 촬영 = 마감하면 끝 */ if ((Q.bodyN || 1) > 1 && (Q.bodyI || 1) < Q.bodyN) return q1NextBody(Q); const last = { order: Q.order, result: Q.result, shots: Q.shots }; q1Unsave(); q1Reset(); S.q1.last = last; renderQc1(); }
+  function q1Close() { const Q = S.q1; if (Q.order && !Q.practice && !(q1More(Q))) S.q1.czLast = Q.order;   /* v35.63 : 마감한 주문 → 카메라 화면에 [조립완료 사진 업로드] */ if (Q.gen && Q.step === 'free') { const od = Q.order, n = Q.shots || 0; q1Unsave(); q1Reset(); renderQc1(); setTimeout(() => q1Cheer('✓ ' + od + ' · ' + n + '장 저장 · 마감'), 150); return; }   /* v35.52 : 일반 촬영 = 마감하면 끝 */ if (q1More(Q)) return q1NextBody(Q); const last = { order: Q.order, result: Q.result, shots: Q.shots }; q1Unsave(); q1Reset(); S.q1.last = last; renderQc1(); }
 
   // v32.19 : 왼쪽 수량 칸 '2개'를 코드와 같은 높이에서 찾아 수량으로 (기본 사양 메모리 2개 등 — 코드는 한 번만 찍힘)
   function q1QtyFix(lines, M) {
@@ -23583,7 +23586,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
 
   function q1GenGo(Q) {   // v35.52 : 일반 촬영 — 주문번호만 확인하고 바로 촬영 단계 (CMOS · 사양 카드 · 결과 기록 없음)
     if (Q.autoT) { clearTimeout(Q.autoT); Q.autoT = 0; }
-    Q.gen = true; Q.chgAsk = 0; Q.chgOk = 'gen'; Q.result = ''; Q.saved = true; Q.step = 'free'; Q.shots = 0; Q.E = null; q1Snd('pop'); renderQc1(); q1Save();
+    Q.gen = true; Q.bodyN = 1; Q.bodyI = 1; /* v36.36 : 일반 촬영은 본체 대수와 상관없이 [마감] 하나로 끝 */ Q.chgAsk = 0; Q.chgOk = 'gen'; Q.result = ''; Q.saved = true; Q.step = 'free'; Q.shots = 0; Q.E = null; q1Snd('pop'); renderQc1(); q1Save();
     setTimeout(() => { if (S.q1 === Q) q1Cheer('주문 ' + Q.order + ' · 일반 촬영'); }, 120); }
   async function q1Finish() {
     const Q = S.q1, ks = Object.keys(Q.E || {});
@@ -23746,7 +23749,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
         const [sn, st1, hb] = q1Title(), anyRead = Object.keys(Q.E).some(k => Q.cm[k]), hint = Q1V2 || Q._tip || anyRead || Q.badN ? '' : hb;   // v33.49 : 조립QC 는 가운데 안내 알약으로
         const UN = q1UnSk(Q);
         { const bk = Object.keys(Q.E).filter(k => Q.cm[k] === 'bad'); if (!bk.length) Q.badAt = 0; if (Q1V2 && bk.length && Q.badHide !== q1BadSig(Q) && !/^[13]$/.test(document.documentElement.dataset.rot || '')) h += '<div class="q1bpw">' + q1BadPop(Q, bk) + '</div>'; else if (UN.length && !/^[13]$/.test(document.documentElement.dataset.rot || '')) h += '<div class="q1bpw">' + q1UnPop(Q, UN) + '</div>'; }   // v33.63 : 세로 = 표 위 (틀 아래)
-        h += '<div class="q1cw"' + (Q1V2 ? ' onclick="window.q1Spec&&window.q1Spec()"' : '') + '><div class="q1st"><i>' + esc(sn) + '</i>' + esc(st1) + (Q.order ? ' <b class="q1st-o">주문 ' + esc(Q.order) + (Q1V2 && (Q.bodyN || 1) > 1 ? ' · 본체 ' + (Q.bodyI || 1) + '/' + Q.bodyN : '') + '</b>' : '') + (Q1V2 ? (n => n ? ' <b class="q1bdn">✕ 불일치 ' + n + '개</b>' : '')(Object.keys(Q.E).filter(k => Q.cm[k] === 'bad').length) : '') + (hint ? '<em>' + esc(hint) + '</em>' : '') + '</div><div class="q1xl">' + Object.keys(Q.E).map(k => {
+        h += '<div class="q1cw"' + (Q1V2 ? ' onclick="window.q1Spec&&window.q1Spec()"' : '') + '><div class="q1st"><i>' + esc(sn) + '</i>' + esc(st1) + (Q.order ? ' <b class="q1st-o">주문 ' + esc(Q.order) + (Q1_SEQ && Q1V2 && (Q.bodyN || 1) > 1 ? ' · 본체 ' + (Q.bodyI || 1) + '/' + Q.bodyN : '') + '</b>' : '') + (Q1V2 ? (n => n ? ' <b class="q1bdn">✕ 불일치 ' + n + '개</b>' : '')(Object.keys(Q.E).filter(k => Q.cm[k] === 'bad').length) : '') + (hint ? '<em>' + esc(hint) + '</em>' : '') + '</div><div class="q1xl">' + Object.keys(Q.E).map(k => {
           const s0 = Q.cm[k], s = s0 === 'ok' && !q1V(Q, '@' + k) ? '' : s0, w = Q.w[k], cam = Q.cov[k] ? ' 📷' : '';
           const cg = Q.items[k] && q1Chg(Q.items[k].it) ? ' (' + q1Chg(Q.items[k].it) + ')' : '';
           const mn = k === 'mem' && (Q.E2 || {}).memN ? ' ' + Q.E.mem + 'GB (' + Q.E2.memN + '개)' : '';
@@ -23764,7 +23767,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     } else if (Q.step === 'free' && Q.gen) {   // v35.52 : 일반 촬영 — 결과 없이 주문번호 · 장수만
       h += pill('gen', '사진 ' + (Q.shots || 0) + '장');   // v35.59 : 주문번호는 위 줄에만
     } else if (Q.step === 'free') {
-      h += pill(Q.result === 'ok' ? 'ok' : Q.result === 'skip' ? 'un' : 'bad', (Q.result === 'ok' ? '✓ 일치 · ' : Q.result === 'skip' ? '? 미확인 진행 · ' : '✕ 다름 확인 후 진행 · ') + esc(Q.order)) + pill(Q.saved === false ? 'bad' : '', Q.saved === true ? '저장됨' : Q.saved === false ? '저장 실패' : '저장 중…') + (Q1V2 ? ((Q.bodyN || 1) > 1 ? pill('', '본체 ' + (Q.bodyI || 1) + '/' + Q.bodyN + '대') : '') + pill('', '사진 ' + (Q.shots || 0) + '장') + (Q.vgaSee && Q.vgaSee.st ? pill(Q.vgaSee.st === 'ok' ? 'ok' : 'bad', (Q.vgaSee.st === 'ok' ? '그래픽 ✓ ' : '그래픽 ✕ ') + esc(Q1_FAM[Q.vgaSee.v] || Q.vgaSee.v)) : '') : pill('', '본체 ' + Q.shots + '장')) + q1TagPills(Q, pill);   // v33.54 : 조립QC — 사진 장수와 본체 대수를 나눠 표시
+      h += pill(Q.result === 'ok' ? 'ok' : Q.result === 'skip' ? 'un' : 'bad', (Q.result === 'ok' ? '✓ 일치 · ' : Q.result === 'skip' ? '? 미확인 진행 · ' : '✕ 다름 확인 후 진행 · ') + esc(Q.order)) + pill(Q.saved === false ? 'bad' : '', Q.saved === true ? '저장됨' : Q.saved === false ? '저장 실패' : '저장 중…') + (Q1V2 ? (Q1_SEQ && (Q.bodyN || 1) > 1 ? pill('', '본체 ' + (Q.bodyI || 1) + '/' + Q.bodyN + '대') : '') + pill('', '사진 ' + (Q.shots || 0) + '장') + (Q.vgaSee && Q.vgaSee.st ? pill(Q.vgaSee.st === 'ok' ? 'ok' : 'bad', (Q.vgaSee.st === 'ok' ? '그래픽 ✓ ' : '그래픽 ✕ ') + esc(Q1_FAM[Q.vgaSee.v] || Q.vgaSee.v)) : '') : pill('', '본체 ' + Q.shots + '장')) + q1TagPills(Q, pill);   // v33.54 : 조립QC — 사진 장수와 본체 대수를 나눠 표시
     }
     if (Q.step === 'doc') h = h.replace(/<span class="(?:ok|warn|wt)[^"]*"(?: data-nb="[a-z]+")?>[^<]*<\/span>/g, m => /data-nb/.test(m) && !/ok/.test(m) ? m : '');   // v32.50 : 읽은 사양 칩은 전표 위 체크로 대신
     if (Q.step === 'doc' && Q.arTags) { if (Q.arTags.set) h = h.replace(/<span class="vd">본체[^<]*<\/span>/, ''); if (Q.arTags.os) h = h.replace(/<span class="tg">O\/S 설치<\/span>/, ''); if (Q.arTags.st) h = h.replace(/<span class="tg">안정화[^<]*<\/span>/, ''); h = h.replace(/<span class="cg[^"]*">[^<]*<\/span>/g, ''); }
@@ -23810,7 +23813,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     const nx = Q.step === 'doc' && Q.ph === 'read', sI = sh.querySelector('i'); sh.classList.toggle('nx', nx); if (sI) sI.dataset.t = nx ? (Q.practice ? '결과' : '다음') : '';
   }
   const q1Part = Q => { for (const k of Q1K) { const x = Q.items[k]; if (x && x.it.part) return x.it.part; } return null; };
-  function q1BodyLine(Q) { const N = Q.bodyN || 1; if (N < 2) return ''; const P = q1Part(Q), D = Q.varDone || { chg: 0, base: 0 };
+  function q1BodyLine(Q) { const N = Q.bodyN || 1; if (N < 2 || !Q1_SEQ) return ''; const P = q1Part(Q), D = Q.varDone || { chg: 0, base: 0 };
     return `<div class="q1gd-b">본체 <b>${Q.bodyI || 1}/${N}</b>${P ? ` · 남은 것 변경 ${Math.max(0, P.chg - D.chg)}대 · 기본 ${Math.max(0, P.base - D.base)}대` : ''}</div>`; }
   const q1GdMode = () => { if (!Q1V2) return 'auto'; try { const v = localStorage.getItem(q1PK('q1gd')); return v === 'skip' || v === 'tap' ? v : 'auto'; } catch (e) { return 'auto'; } };   // v33.45 : 주문번호 안내 — auto 3초 · skip 안 보임 · tap 직접 시작
   function q1MixCheck(Q, r) {   // v33.47 : 조립QC — 서로 다른 본체가 섞인 주문(웍스·추천·일반 조합)은 앱으로 진행하지 않음
@@ -23887,9 +23890,9 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
       // v32.05 : B612 · 인스타 느낌 (화이트) — 위아래 그늘 · 점 3개 단계 · 큰 동그라미 셔터 · 가로로 눕히면 글자가 바로 서게 회전
       const lab = s => `<span class="q1rl">${s}</span>`, sm = (a, s, cls) => `<button type="button" class="q1sm ${cls || ''}" data-q1="${a}">${lab(s)}</button>`, gap = '<span class="q1sm q1gap"></span>';
       const L = Q.step === 'doc' ? sm(Q.ph === 'read' ? 'docreset' : 'docback', '다시<br>읽기') : Q.step === 'cmos' ? sm('cmreset', '다시<br>읽기') : `<div class="q1sm q1th" id="q1th">${lab('본체<br><b>' + (Q.shots || 0) + '</b>장')}</div>`;
-      const Rb = Q.step === 'doc' ? gap : Q.step === 'cmos' ? sm('cmerr', '오류<br>보내기', 'err') : sm('close', (Q.bodyN || 1) > 1 && (Q.bodyI || 1) < Q.bodyN ? '다음<br>' + ((Q.bodyI || 1) + 1) + '/' + Q.bodyN : '마감', 'fin');
+      const Rb = Q.step === 'doc' ? gap : Q.step === 'cmos' ? sm('cmerr', '오류<br>보내기', 'err') : sm('close', q1More(Q) ? '다음<br>' + ((Q.bodyI || 1) + 1) + '/' + Q.bodyN : '마감', 'fin');
       const thB = `<button type="button" class="q1v2th" data-q1="gal" id="q1gv"></button>`;   // v33.54 : 장수 배지 없음 (위 알약에 사진 N장)
-      const v2re = Q.step === 'doc' ? (Q.ph === 'read' ? 'docreset' : 'docback') : 'cmreset', v2fin = (Q.bodyN || 1) > 1 && (Q.bodyI || 1) < Q.bodyN ? '다음 ' + ((Q.bodyI || 1) + 1) + '/' + Q.bodyN : '마감';
+      const v2re = Q.step === 'doc' ? (Q.ph === 'read' ? 'docreset' : 'docback') : 'cmreset', v2fin = q1More(Q) ? '다음 ' + ((Q.bodyI || 1) + 1) + '/' + Q.bodyN : '마감';
       const GN = q1G(Q);   // v35.52 : 일반 촬영 — 사양표 숨김 · 마감 크게
       const v2st = `<div class="q1v2st${GN ? ' gen' : ''}"><button type="button" class="sp" data-q1="spec"${Q.order ? '' : ' disabled'}${GN ? ' hidden' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>사양표</button>${Q.step === 'free' ? `<button type="button" class="fin" data-q1="close">${v2fin}</button>` : (Q.fix && Q.step === 'doc' ? `<button type="button" class="re" data-q1="fixx">취소</button>` : `<button type="button" class="re" data-q1="${v2re}">다시 읽기</button>`)}</div>`;   // v33.48 : 조립QC 오른쪽 = 사양표 / 다시 읽기(본체 단계는 마감)
       const BL = Q1V2 ? thB : L, BR = Q1V2 ? v2st + (Q.step === 'cmos' ? '<button type="button" data-q1="cmerr" hidden></button><button type="button" data-q1="cmfix" hidden></button><button type="button" data-q1="cmok" hidden></button><button type="button" data-q1="cmskip" hidden></button>' : '') : Rb;   // v33.44 : 조립QC — 왼쪽 사진 · 가운데 셔터 · 오른쪽 다시 읽기 (오류 보내기는 불일치 팝업 안)
@@ -24018,7 +24021,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
       if (a === 'confirm') return q1Finish();
       if (a === 'freeshot') { q1Flash(); q1Call('shot', true, q1Tag('본체', Q)); return; }
       if (a === 'close') {   // v33.36 : 변경 · 추가 · 빠짐이 있는 주문은 마감 때 최종 리스트를 한 번 보여줌
-        const rows = q1ChgRows(Q), last = !((Q.bodyN || 1) > 1 && (Q.bodyI || 1) < Q.bodyN);
+        const rows = q1ChgRows(Q), last = !(q1More(Q));
         if (rows.length && last && !Q.practice && q1FinOn()) { const yes = await q1Ask(`<b class="t">최종 사양 확인</b><small>주문 ${esc(Q.order || '')}${(Q.bodyN || 1) > 1 ? ' · 본체 ' + Q.bodyN + '대 · 1대 기준' : ''}</small><div class="q1fin">${rows.join('')}</div><small>변경된 부품이 모두 장착됐는지 확인하세요.</small>`, '확인 · 마감', false, '돌아가기'); if (!yes) return; }
         return q1Close(); }
     });
