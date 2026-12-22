@@ -6543,7 +6543,7 @@ function findPerson(name){const key=norm(name),links=nameLinks();if(Object.proto
 function rememberName(source,p){const links=savedNameLinks();links[norm(source)]={source:String(source).trim(),name:p.name,grp:p.grp,id:String(p.id||'')};try{localStorage.setItem(nameLinkKey,JSON.stringify(links));return true;}catch(_){A.toast('배정은 가능하지만 이름 연결을 이 브라우저에 저장하지 못했습니다',true);return false;}}
 function disableNameLink(source){const links=savedNameLinks();links[norm(source)]=null;try{localStorage.setItem(nameLinkKey,JSON.stringify(links));return true;}catch(_){A.toast('이름 연결 변경을 저장하지 못했습니다',true);return false;}}
 function manageNameLinks(){const links=Object.entries(nameLinks()).filter(([,p])=>p&&typeof p.name==='string');
- A.modal(`<h3>교육 엑셀 이름 연결</h3><p class="muted">다음 엑셀 업로드부터 적용됩니다. 현재 편성은 바뀌지 않습니다.<br>기본 연결 2건은 공통으로 적용됩니다. 추가·변경한 연결은 이 브라우저에만 저장됩니다.</p><div class="edu-link-list">${links.map(([key,p],i)=>`<div class="edu-name-link"><span><b>${esc(p.source||key)}</b> → <b>${esc(p.name)}</b>${p.grp?` · ${esc(p.grp)}`:''}${linkedPerson(p)?'':' <em>현재 직원 명단 확인 필요</em>'}</span><button data-link-remove="${i}">연결 해제</button></div>`).join('')||'<p>저장된 이름 연결이 없습니다.</p>'}</div><div class="edu-edit-grid"><label>엑셀에 적힌 이름<input id="edu-link-source" maxlength="100" placeholder="예: 이진영"></label><label>사이트 직원 이름<input id="edu-link-target" list="edu-link-roster" maxlength="100" placeholder="예: 이진영2"></label></div><datalist id="edu-link-roster">${E.roster.map(p=>`<option value="${esc(p.name)}">${esc(p.grp)}</option>`).join('')}</datalist><div class="acts"><button data-n>닫기</button><button class="primary" data-y>연결 저장</button></div>`,(bg,close)=>{
+ A.modal(`<h3>교육 엑셀 이름 연결</h3><p class="muted">다음 엑셀 업로드부터 적용됩니다. 현재 편성은 바뀌지 않습니다.<br>기본 연결 2건은 공통으로 적용됩니다. 추가·변경한 연결은 이 브라우저에만 저장됩니다.</p><div class="edu-link-list">${links.map(([key,p],i)=>`<div class="edu-name-link"><span><b>${esc(p.source||key)}</b> → <b>${esc(p.name)}</b>${p.grp?` · ${esc(p.grp)}`:''}${linkedPerson(p)?'':' <em>현재 직원 명단 확인 필요</em>'}</span><button data-link-remove="${i}">연결 해제</button></div>`).join('')||'<p>저장된 이름 연결이 없습니다.</p>'}</div><div class="edu-edit-grid"><label>엑셀에 적힌 이름<input id="edu-link-source" maxlength="100" placeholder="예: 홍길동"></label><label>사이트 직원 이름<input id="edu-link-target" list="edu-link-roster" maxlength="100" placeholder="예: 홍길동2"></label></div><datalist id="edu-link-roster">${E.roster.map(p=>`<option value="${esc(p.name)}">${esc(p.grp)}</option>`).join('')}</datalist><div class="acts"><button data-n>닫기</button><button class="primary" data-y>연결 저장</button></div>`,(bg,close)=>{
   $('[data-n]',bg).onclick=close;
   $('[data-y]',bg).onclick=()=>{const source=$('#edu-link-source',bg).value.trim(),p=exactPerson($('#edu-link-target',bg).value);if(!source||!p)return A.toast('엑셀 이름과 정확한 사이트 직원 이름을 입력하세요',true);if(!rememberName(source,p))return;close();manageNameLinks();};
   $$('[data-link-remove]',bg).forEach(b=>b.onclick=()=>{if(!disableNameLink(links[+b.dataset.linkRemove][0]))return;close();manageNameLinks();});
@@ -7511,7 +7511,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
         <label class="swopt"><input type="radio" name="swk" value="alt"><span>대체휴무 날짜만 바꾸기</span><select id="swal">${alts.map(x => `<option value="${x}" ${x === u.a ? 'selected' : ''}>${mdw(x)}</option>`).join('')}</select></label>
       </div>
       <datalist id="swnl">${curList().map(s => `<option value="${A.esc(s.name)}">`).join('')}</datalist>
-      <div class="fld"><label>사유 (필수)</label><input id="swr" maxlength="200" placeholder="예) 가족 행사 · 이여울 님과 조율함"></div>
+      <div class="fld"><label>사유 (필수)</label><input id="swr" maxlength="200" placeholder="예) 가족 행사 · 홍길동 님과 조율함"></div>
       <div class="muted" style="font-size:12.5px;line-height:1.6">상대방과 먼저 조율하세요 → <b>관리자에게 바로</b> 전달됩니다. 반영 전에는 기존 근무가 유지됩니다.</div>
       <div class="acts"><button data-n>취소</button><button class="primary" data-y>요청</button></div>`, (bg, close) => {
       const $ = s => A.$(s, bg);
@@ -9800,7 +9800,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v36.33';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v36.34';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -10914,8 +10914,8 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
         <div class="fld"><label>이름</label><input id="ln" autocomplete="off" placeholder="예) 홍길동"></div>
         <div class="fld"><label>비밀번호 (숫자 4자리)</label><input id="lp" class="pin" type="password" maxlength="20" autocomplete="off"></div>
         <button class="primary" id="go">로그인</button>
-        <div class="note">· 공용 PC입니다. 다 쓰면 꼭 <b>[로그아웃]</b>을 눌러주세요.<br>· 비밀번호 분실·첫 사용 매니저는 관리자에게 <b>임시 비밀번호</b>를 받으세요.<br>· 이름은 조직도 그대로 입력 (예: 김동일2).</div>` : `
-        <div class="fld"><label>이름 (조직도 이름 그대로)</label><input id="rn" autocomplete="off" placeholder="예) 홍길동 · 김동일2"></div>
+        <div class="note">· 공용 PC입니다. 다 쓰면 꼭 <b>[로그아웃]</b>을 눌러주세요.<br>· 비밀번호 분실·첫 사용 매니저는 관리자에게 <b>임시 비밀번호</b>를 받으세요.<br>· 이름은 조직도 그대로 입력 (예: 홍길동2).</div>` : `
+        <div class="fld"><label>이름 (조직도 이름 그대로)</label><input id="rn" autocomplete="off" placeholder="예) 홍길동 · 홍길동2"></div>
         <div class="fld"><label>비밀번호 (숫자 4자리)</label><input id="rp" class="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></div>
         <div class="fld"><label>비밀번호 확인</label><input id="rp2" class="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></div>
         <button class="primary" id="go">등록하고 시작</button>
@@ -11351,11 +11351,20 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
   }
   // 저장 안 된 입력이 있으면 먼저 저장 · 실패하면 그래도 넘어갈지 물어봄 (true = 넘어가도 됨)
   // v33.97 : 새 버전 알림 — 화면을 켜 둔 채 예전 버전으로 계속 저장하는 일을 막음 (3분마다 · 창 다시 볼 때 확인)
-  let verNew = null, verBusy = false;
+  let verNew = null, verBusy = false, verTag = '', verLast = '';
+  // v36.34 : 화면 파일(압축 1.3MB)을 매번 다시 받지 않고 머리글(ETag)만 확인 — 바뀌었을 때만 본문을 받음
+  const verTagOf = r => (r.headers.get('etag') || r.headers.get('last-modified') || '').replace(/^W\//, '');
+  async function verLatest() {
+    if (verTag) { const h = await fetch(location.pathname, { method: 'HEAD', cache: 'no-store' }); if (!h.ok) return ''; if (verTagOf(h) === verTag) return verLast; }
+    const r = await fetch(location.pathname, { cache: 'no-cache' }); if (!r.ok) return '';
+    const m = (await r.text()).match(/const APP_VER = '([^']+)'/); if (!m) return '';
+    verTag = verTagOf(r); verLast = m[1]; return verLast;
+  }
+  window.__verLatest = verLatest;
   async function verCheck() {
     if (verBusy || verNew) return; verBusy = true;
-    try { const t = await (await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' })).text(), m = t.match(/const APP_VER = '([^']+)'/);
-      if (m && m[1] !== APP_VER) { verNew = m[1]; if (!S.token || !S.me) return location.reload(); verPop(); } } catch (e) { } finally { verBusy = false; }
+    try { const v = await verLatest();
+      if (v && v !== APP_VER) { verNew = v; if (!S.token || !S.me) return location.reload(); verPop(); } } catch (e) { } finally { verBusy = false; }
   }
   function verPop() {
     if (document.getElementById('verpop')) return;
@@ -12521,7 +12530,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
 
   // ------------------------------------------------ 일일 업무현황 (전 근무일 기본 · 사원은 전 근무일만)
   const DD_OFFCLS = { 연차: 'lv', 반차: 'lv', 훈련: 'lv', 병가: 'lv', 경조: 'lv', 출산: 'lv', 대체: 'lv', 육아: 'lv' };
-  // v28.21 : 월 업무현황 그룹 버튼 — 팀장 빼고 · 영상(업무 구분) = 제조 · 출력 + 지원 = 한 버튼 (김주호 담당)
+  // v28.21 : 월 업무현황 그룹 버튼 — 팀장 빼고 · 영상(업무 구분) = 제조 · 출력 + 지원 = 한 버튼
   const MG_CHIPS = [['1그룹', ['1그룹']], ['2그룹', ['2그룹']], ['3그룹', ['3그룹']], ['4그룹', ['4그룹']], ['라인', ['라인']], ['제조', ['제조', '영상']], ['안정화', ['안정화']], ['출력·지원', ['출력', '지원']]];
   const mgChips = groups => { const used = new Set(MG_CHIPS.flatMap(c => c[1])); return MG_CHIPS.map(([t, gs]) => [t, gs.filter(g => groups.includes(g))]).filter(c => c[1].length).concat(groups.filter(g => !used.has(g) && g !== '팀장').map(g => [g, [g]])); };
   const lvKind = rs => window.LeaveCore && window.LeaveCore.leaveKind ? window.LeaveCore.leaveKind({ r: rs || '' }) : (/병가/.test(rs || '') ? '병가' : /출산|결혼|사망|장례|부고|조문|조사|경조/.test(rs || '') ? '경조' : '');   // v28.21
@@ -13304,7 +13313,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     $$('.ddcombo-row .ddline-integrated').forEach(e => { const t = e.parentElement.querySelector('.ddsplit-lg') || e.parentElement.querySelector('.ddcombo-graph'); if (t) { t.appendChild(e); e.parentElement.closest('.ddcombo-row').classList.add('ddline-1'); } });   // v35.23 : 라인 요약을 지원 옆 한 줄로
     $$('[data-bfmiss]').forEach(bt => (bt.onclick = () => { const k = bt.dataset.bfmiss, M = TI && TI[k === 't' ? 'tm' : 'pm'] ? TI[k === 't' ? 'tm' : 'pm'].miss : []; S._bfMiss = M; modal(`<h3>목표 미달 ${M.length}명 <small class="muted">${esc(dLabel(r.date))} · ${k === 't' ? '팀' : '개인'} 목표 기준</small></h3><table class="bfmt"><thead><tr><th>이름</th><th>환산</th><th>목표</th><th>달성률</th></tr></thead><tbody>${(() => { const GO = C.GROUP_LIST || [], by = {}; S._bfMiss.forEach(x => { (by[x[1] || '기타'] = by[x[1] || '기타'] || []).push(x); });
       return Object.keys(by).sort((a, b) => (GO.indexOf(a) < 0 ? 99 : GO.indexOf(a)) - (GO.indexOf(b) < 0 ? 99 : GO.indexOf(b))).map(g => `<tr class="bfmt-g" style="--gc:${gcol(g)}"><td colspan="4"><i></i>${esc(g)} <small>${by[g].length}명</small></td></tr>` + by[g].sort((a, b) => a[2] / a[3] - b[2] / b[3]).map(([n, , v, t]) => `<tr><td>${esc(n)}</td><td>${f1d(v)}</td><td class="mu">${f1d(t)}</td><td class="${ddBand(pctR(v, t))}"><b>${pctR(v, t)}</b><small>%</small></td></tr>`).join('')).join(''); })()}</tbody></table><div class="acts"><button data-n>닫기</button></div>`, (bg, close) => { $('[data-n]', bg).onclick = close; }); }));
-    if ($('#bf-mstk')) $('#bf-mstk').onclick = () => msOpen();   // v36.08 : 사원 화면(양주성·이영삼)에서도 눌리게 — return 앞으로
+    if ($('#bf-mstk')) $('#bf-mstk').onclick = () => msOpen();   // v36.08 : 사원 화면에서도 눌리게 — return 앞으로
     if (staff) return;
     if (ddCanRange() || (S._mcache && S._mcache['M|' + D.GY])) fillHits(D.GY, $('#main'));
     else $$('[data-hm]', $('#main')).forEach(el => { el.hidden = true; });
@@ -16539,7 +16548,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     (D.hrm || []).forEach(([ym, name, og, q, f7, tg, c8, dd, role, items]) => {
       const key = bucket(ym, null); if (key == null) return;
       let k = normName(name);
-      if (!byName[k] && !rg[k]) { const al = alias(k); if (al) k = al; }          // v28.25 : 예전 이름 (김현준 → 김현준3 처럼 뒤에 숫자 붙은 명단 이름) = 같은 사람
+      if (!byName[k] && !rg[k]) { const al = alias(k); if (al) k = al; }          // v28.25 : 예전 이름 (홍길동 → 홍길동3 처럼 뒤에 숫자 붙은 명단 이름) = 같은 사람
       const us = byName[k], cur = rg[k], f = nb(f7) || 0, n = Math.round(nb(dd) || 0), t = nb(tg) || 0;
       if (!n && !f) return;
       const uid = us ? us.id : 'h:' + k, id = uid + '|' + key;
@@ -17486,7 +17495,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
   }
   const MS = { mon: null };
   // v35.42 : 제조수량 창 — 일일 업무현황 [📦 제조수량] · 팀장 메인 카드 · 팀장 첫 접속 팝업(하루 1번) 모두 같은 창
-  const czInvCan = () => !S.mgNo && !(S.me && S.me.viewer) && !['김명남', '이광영'].includes(S.me && S.me.name) && (isManager() || ['이영삼', '양주성', '최형석', '김홍록', '김현준3'].includes(S.me && S.me.name));   // v36.02 : 조립QC 재고조사 메뉴 = 매니저·관리자 + 5명 (이사 · 김명남 · 이광영 제외)
+  const czInvCan = () => !S.mgNo && !(S.me && S.me.viewer) && !['김명남', '이광영'].includes(S.me && S.me.name) && (isManager() || ['이영삼', '양주성', '최형석', '김홍록', '김현준3'].includes(S.me && S.me.name));   // v36.02 : 조립QC 재고조사 메뉴 = 매니저·관리자 + 5명 (이사 등 제외)
   const msCanSee = () => !S.mgNo && !(S.me && S.me.viewer) && (isManager() || ['양주성', '이영삼'].includes(S.me && S.me.name));   // v35.50 : 이사 제외
   async function msOpen(auto) {
     let mon = msMon(S.today), r; try { r = await msLoad(mon); } catch (e) { if (!auto) toast(e.message, true); return; }
@@ -17921,7 +17930,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
   }
   function rosterModal() {
     let q = '';
-    modal(`<div class="dhd"><div><h3>인원 명단 (조직도)</h3><span class="muted">여기 있는 이름만 [처음 등록] 가능 (예: 김동일2)</span></div><button data-n>닫기</button></div>
+    modal(`<div class="dhd"><div><h3>인원 명단 (조직도)</h3><span class="muted">여기 있는 이름만 [처음 등록] 가능 (예: 홍길동2)</span></div><button data-n>닫기</button></div>
       <div class="row" style="gap:8px;margin:8px 0"><input id="rsq" placeholder="이름 · 그룹 검색" style="flex:1"><select id="rsf"><option value="">전체</option><option value="y">등록함</option><option value="n">아직 등록 안 함</option></select><button class="primary" id="rsadd">+ 한 명 추가</button></div>
       <div id="rsbody" style="max-height:62vh;overflow:auto"></div>`, (bg, close) => {
       $$('[data-n]', bg).forEach(x => (x.onclick = () => { close(); drawRoster(); }));
@@ -19075,7 +19084,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
         const monAutoFs=async()=>{try{if(document.fullscreenElement)return;let o={};try{const sd=await window.getScreenDetails?.();if(sd?.currentScreen)o={screen:sd.currentScreen};}catch(e){}await document.documentElement.requestFullscreen(o);LO.monAutoFs=1;}catch(e){}};   // v32.65 : 창이 열리면 사용자 조작 없이 전체화면 시도 (되면 클릭 불필요, 안 되면 키/클릭 한 번)
         [900,2600,5000].forEach(t=>setTimeout(monAutoFs,t));
         setInterval(async()=>{if(document.hidden||LO.busy||S.view!=='line'||!S.token)return;const d=LO.data,ep=LO.epoch;if(d&&d.revision!=null&&!LO.pending&&Date.now()-(LO.full||0)<180000){try{const q=await loCall('probe',{date:LO.date});if(ep===LO.epoch&&q&&q.revision===d.revision&&q.sourceSig===d.sourceSig){LO.last=Date.now();if(q.serverAt)LO.offset=new Date(q.serverAt).getTime()-LO.last;LO.online=true;return;}}catch(e){}}loRefresh(ep,true);},8000);   // v35.96 : 8초마다 작은 확인(probe)만 · 바뀌었거나 3분 지나면 전체 받기 (서버 부하·전송량 줄임)   // v33.33 : 알림이 빠져도 8초 안에 시간·상태를 다시 맞춤
-        setInterval(async()=>{try{const t=await (await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APP_VER = '([^']+)'/);if(m&&m[1]!==APP_VER&&!document.querySelector('.modal-bg'))location.reload();}catch(e){}},60000);   // v33.33 : 새 버전이 올라오면 모니터 창이 스스로 다시 불러옴
+        setInterval(async()=>{try{const v=await window.__verLatest();if(v&&v!==APP_VER&&!document.querySelector('.modal-bg'))location.reload();}catch(e){}},60000);   // v33.33 : 새 버전이 올라오면 모니터 창이 스스로 다시 불러옴
         const chip=document.createElement('button');chip.type='button';chip.className='lo-snd-chip';chip.textContent='🔊 소리';chip.onclick=()=>{sndInit();sndSettings();};document.body.appendChild(chip);
       }
       loWatch(epoch);
@@ -22449,7 +22458,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
         <div class="qcp-kpi sm" style="margin:8px 0">${['추천', '웍스', '프리미엄'].map(k => `<div class="card"><small>${k}</small><b>${st[k] ? st[k].n : 0}</b><span>${st[k] ? esc(String(st[k].at).slice(0, 10)) + (st[k].z != null ? ' · 구역 ' + st[k].z : '') : '없음'}</span></div>`).join('')}</div>
         <button class="btn" id="qsetPaste">📋 본체 목록 붙여넣기</button>`;
       $('#qsetPaste').onclick = () => modal(`<h3>📋 본체 목록 붙여넣기</h3><p class="muted">재고조사 화면(추천 · 웍스 · 프리미엄)을 그대로 복사해 붙여넣으세요. 붙여넣은 구분은 <b>목록 전체가 새것으로 바뀝니다</b>.</p>
-        <textarea id="qsT" style="width:100%;min-height:220px;font-family:monospace" placeholder="추천&#9;게이밍 추천 조립PC_R52185 (7500F/5060)&#10;D-1&#9;1388733&#9;9&#9;9&#9;0&#9;최형석"></textarea>
+        <textarea id="qsT" style="width:100%;min-height:220px;font-family:monospace" placeholder="추천&#9;게이밍 추천 조립PC_R52185 (7500F/5060)&#10;D-1&#9;1388733&#9;9&#9;9&#9;0&#9;홍길동"></textarea>
         <div class="acts"><button data-c>취소</button><button class="primary" data-s>확인</button></div>`, (bg, close) => {
         $('[data-c]', bg).onclick = close;
         $('[data-s]', bg).onclick = async () => {
@@ -25158,7 +25167,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
           <label class="bpchk"><input id="bppr" type="checkbox"${it.price ? ' checked' : ''}> 단가표 사용 (박스 단가 기록)</label>
           ${id ? `<label class="bpchk"><input id="bpa" type="checkbox"${it.active ? ' checked' : ''}> 사용 (끄면 화면에서 숨김 · 기록은 보관)</label>` : ''}</div></div>
         <div class="sxsec"><h5>발주 정보 <small>카드를 눌렀을 때와 발주 필요 목록에 표시</small></h5><div class="bpform">
-          <label>발주 담당<input id="bpow" maxlength="40" value="${esc(it.ordWho || '')}" placeholder="예: 공중섭 매니저"></label>
+          <label>발주 담당<input id="bpow" maxlength="40" value="${esc(it.ordWho || '')}" placeholder="예: 홍길동 매니저"></label>
           <label>발주처<input id="bpven" maxlength="60" value="${esc(it.vendor || '')}" placeholder="예: 태림 이석구 과장"></label>
           <label>연락처<input id="bpct" maxlength="60" value="${esc(it.contact || '')}" placeholder="예: 010-0000-0000"></label>
           <label>발주 메모<input id="bpmemo" maxlength="400" value="${esc(it.memo || '')}" placeholder="발주 주기 · 입고 요일 · 주의사항"></label></div></div>
