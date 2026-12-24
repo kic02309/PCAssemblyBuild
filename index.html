@@ -9944,7 +9944,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v36.63';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v36.65';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -10429,7 +10429,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     return `<button id="fcchip" class="fcchip ${bad ? 'bad' : 'ok'}${old ? ' old' : ''}" type="button" title="${esc(L.by || '')} · ${esc(L.at || '')}"><b>⏱ 마감 예측</b><span>종료 예상 <em>${fins.length > 1 && Math.abs(fins[1] - fins[0]) >= 5 ? fcFmt(fins[0]) + ' ~ ' + fcFmt(fins[1]) : fcFmt(fins[0])}</em></span><span class="${bad ? 'r' : ''}">${s.over > 0 ? '환산 ' + fcF1(s.over) + ' 이월 필요' : '마감 남는 물량 0'}</span><small>${esc(s.t)} 기준${s.extra ? ' · 추가 ' + s.extra + '대' : ''}${s.auto ? (stop ? ' · 자동 갱신 멈춤' : ' · 자동') : old ? ' · 다시 붙여넣기' : ''}</small></button>`;
   }
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#fcchip')) fcOpen(); });
-  if (/[?&]qtest=1/.test(location.search)) window.__fct = { fcAuto, fcHtmlText, fcChipHtml, fcS: () => S, fcOpen, fcCarry, fcCarryHtml, fcRepHtml, fcPrPaste, fcPrNote, fcParse, fcCalc, fcView, fcCfg, fcFmt, fcBuild, fcTabHtml: (t, K) => fcTabHtml(t, K), fcPrParse, fcPrProf, fcSetS: o => Object.assign(S, o) };   // 시험용
+  if (/[?&]qtest=1/.test(location.search)) window.__fct = { msPaste, msParse, fcAuto, fcHtmlText, fcChipHtml, fcS: () => S, fcOpen, fcCarry, fcCarryHtml, fcRepHtml, fcPrPaste, fcPrNote, fcParse, fcCalc, fcView, fcCfg, fcFmt, fcBuild, fcTabHtml: (t, K) => fcTabHtml(t, K), fcPrParse, fcPrProf, fcSetS: o => Object.assign(S, o) };   // 시험용
   // v33.70 : 마감 예측 v2 — 한 화면 요약(환산·대수 · 오차 범위) + 세부 탭
   const FC_ST = [['조립완료', '#3b82f6'], ['안정화중', '#14b8a6'], ['조립중', '#f59e0b'], ['준비중', '#cbd5e1']];
   const FC_TC = { 일반: '#4f46e5', 웍스: '#9333ea', 추천: '#db2777', 특수: '#a16207', 프리: '#0891b2', DIY: '#65a30d', 서버: '#475569', 특가: '#ea580c', 업글: '#0f766e' }, FC_TX = ['#7c3aed', '#be123c', '#0369a1', '#4d7c0f', '#b45309'];
@@ -17629,6 +17629,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     }
     // v36.09 : 부품 미회수 수량 = 컴퓨존 '회수 및 반납 현황' 표 (구역 · 상품코드 · 미회수 · 회수완료 · 반납 … · 총) · 재고조사 앱이 미회수 칸에 미리 채움
     if (!got.length && /반납|미회수/.test(t)) { const u = msUnc(t); if (u.length) { out.u = u; got.push('u'); } }
+    if (!got.length && !/반납|회수/.test(t)) { const b = msBad(t); if (b.rows.length) { out.b = b; got.push('b'); } }   // v36.65 : 부품 불량 (구역 · 상품코드 · 수량)
     return { d, out, got };
   }
   function msUnc(t) {   // cz_inv.js preParse 와 같은 규칙 : 미회수 = 상품코드 바로 뒤 한 칸 · 프리미엄반납 표는 빼기 · 같은 상품코드는 합침
@@ -17644,14 +17645,23 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     });
     return Object.values(m).filter(x => x.q > 0).map(x => [x.c, x.a, x.q]);
   }
+  function msBad(t) {   // v36.65 : 부품 불량 목록 'Y-5  1381592  5개' · 같은 상품코드는 합침 · 못 읽은 줄은 저장 전에 보여줌
+    const m = {}, miss = [];
+    String(t || '').split(/\r?\n/).forEach(ln => {
+      if (!/\d{5,9}/.test(ln)) return; const x = ln.trim().match(/^(?:\d{1,3}\s+)?([A-Za-z]{1,3}-\d{1,4})\s+(\d{5,9})\s+(\d{1,4})\s*개?$/);
+      if (!x || !+x[3]) return miss.push(ln.trim()); const k = x[2]; if (!m[k]) m[k] = [k, x[1].toUpperCase(), 0]; m[k][2] += +x[3];
+    });
+    return { rows: Object.values(m).sort((a, b) => a[1].localeCompare(b[1], 'en', { numeric: true })), miss };
+  }
   const msAdm = () => !!(S.me && S.me.role === '관리자' && !S.me.readonly);   // v36.29 : 지난 날짜 제조수량 수정 = 관리자만
   function msPaste(onSaved) {
-    const P = { d: S.today, r: {}, w: {}, u: null, got: {} };
+    const P = { d: S.today, r: {}, w: {}, u: null, b: null, got: {} };
     const slot = (k, t, sub) => `<div class="mst-sl${P.got[k] ? ' ok' : ''}"><b>${t}${P.got[k] ? ' ✓' : ''}</b>${P.got[k] ? sub() : '미입력'}</div>`;
     const draw = bg => {
       $('.mst-ps', bg).innerHTML = slot('rs', '추천 재고조사', () => `부품 ${P.r.part} · 완료 ${P.r.done} · 불량 ${P.r.bad}`) + slot('ws', '웍스 재고조사', () => `부품 ${P.w.part} · 완료 ${P.w.done} · 불량 ${P.w.bad}`)
         + slot('ry', '추천 재고현황', () => `용산출고 ${P.r.ys}대 (${P.r.ysn}개 모델)`) + slot('wy', '웍스 재고현황', () => `용산출고 ${P.w.ys}대 (${P.w.ysn}개 모델)`)
-        + slot('u', '부품 미회수 수량', () => `${P.u.length}개 상품 · 미회수 합 ${P.u.reduce((a, x) => a + x[2], 0)}개 <span style="color:#64748b">· 재고조사 앱 미회수 칸에 미리 채움</span>`).replace('mst-sl', 'mst-sl u');
+        + slot('u', '부품 미회수 수량', () => `${P.u.length}개 상품 · 미회수 합 ${P.u.reduce((a, x) => a + x[2], 0)}개 <span style="color:#64748b">· 재고조사 앱 미회수 칸에 미리 채움</span>`)
+        + slot('b', '부품 불량 수량', () => `${P.b.rows.length}개 상품 · 불량 합 ${P.b.rows.reduce((a, x) => a + x[2], 0)}개${P.b.miss.length ? ` <span style="color:#dc2626">· 못 읽은 줄 ${P.b.miss.length}개</span>` : ''}<br><small style="color:#64748b">${P.b.rows.map(x => '<span style="display:inline-block;margin:2px 7px;white-space:nowrap">' + esc(x[1]) + ' ' + x[0] + ' <span style="font-weight:700;color:#dc2626">' + x[2] + '개</span></span>').join('')}</small>${P.b.miss.length ? `<br><small style="color:#dc2626">${P.b.miss.slice(0, 5).map(esc).join('<br>')}</small>` : ''}`);
       const r = msV(P.r), w = msV(P.w);
       $('.mst-pv', bg).innerHTML = [['추천', r], ['웍스', w]].filter(z => z[1]).map(([n, v]) => `<b>${n}</b> 완료 ${msDone(v)} (조립 ${v.asm} / 용산 ${v.ys == null ? '-' : v.ys}) · 부품 ${v.part}`).join('<br>') || '<span class="muted">관리툴 화면을 Ctrl+A → Ctrl+C 해서 아래 칸에 붙여넣으세요 (재고조사 · 재고현황 둘 다, 추천 · 웍스 따로 여러 번 가능)</span>';
       $('[data-sv]', bg).disabled = !Object.keys(P.got).length;
@@ -17661,7 +17671,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
       <div class="mst-ps"></div>
       <textarea class="mst-ta" data-t placeholder="여기에 붙여넣기 (붙여넣을 때마다 자동 판별)"></textarea>
       <div class="mst-pv"></div>
-      <div class="muted" style="font-size:12px;margin-top:6px">완료 = 조립 완료(불량 포함) + 용산출고 · 같은 날짜에 다시 붙이면 붙인 항목만 덮어씀 · 재고현황 · 미회수는 날짜가 없어 위 날짜로 저장 · 미회수는 컴퓨존 회수 및 반납 현황 표를 붙이세요</div>
+      <div class="muted" style="font-size:12px;margin-top:6px">완료 = 조립 완료(불량 포함) + 용산출고 · 같은 날짜에 다시 붙이면 붙인 항목만 덮어씀 · 재고현황 · 미회수는 날짜가 없어 위 날짜로 저장 · 미회수는 컴퓨존 회수 및 반납 현황 표를 붙이세요 · 불량은 <b>구역 상품코드 수량</b> 목록을 붙이세요 (예: Y-5 1381592 5개, 저장한 날짜 하루만 앱에 표시)</div>
       <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px"><button class="primary" data-sv disabled>저장</button></div>`, (bg, close) => {
       draw(bg);
       $('[data-n]', bg).onclick = close;
@@ -17669,19 +17679,20 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
       $('[data-t]', bg).addEventListener('paste', e => {
         const t = (e.clipboardData || window.clipboardData).getData('text'); e.preventDefault();
         const R = msParse(t);
-        if (!R.got.length) return toast('재고조사 · 재고현황 · 반납 현황 화면이 아닙니다 (합계 줄 · 용산출고 칸 · 상품코드 뒤 미회수 칸을 못 찾음)', true);
-        if (R.out.u) { P.u = R.out.u; delete R.out.u; }
+        if (!R.got.length) return toast('재고조사 · 재고현황 · 반납 현황 화면이 아닙니다 (합계 줄 · 용산출고 칸 · 상품코드 뒤 미회수 칸 · 불량 목록을 못 찾음)', true);
+        if (R.out.u) { P.u = R.out.u; delete R.out.u; } if (R.out.b) { P.b = R.out.b; delete R.out.b; }
         if (R.d) { if (R.d > S.today) return toast('미래 날짜 재고조사입니다', true); if (!msAdm() && R.d !== S.today) { e.target.value = ''; return toast(`붙인 화면 날짜가 ${msMD(R.d)}입니다 — 오늘(${msMD(S.today)}) 날짜 화면만 저장할 수 있습니다`, true); } P.d = R.d; if ($('[data-d]', bg)) $('[data-d]', bg).value = R.d; }   // v36.29
         ['r', 'w'].forEach(b => { if (R.out[b]) Object.assign(P[b], R.out[b]); });
         R.got.forEach(k => { P.got[k] = 1; });
-        e.target.value = ''; draw(bg); toast('인식: ' + R.got.map(k => ({ rs: '추천 재고조사', ws: '웍스 재고조사', ry: '추천 재고현황', wy: '웍스 재고현황', u: '부품 미회수 수량' })[k]).join(' · '));
+        e.target.value = ''; draw(bg); toast('인식: ' + R.got.map(k => ({ rs: '추천 재고조사', ws: '웍스 재고조사', ry: '추천 재고현황', wy: '웍스 재고현황', u: '부품 미회수 수량', b: '부품 불량 수량' })[k]).join(' · '));
       });
       $('[data-sv]', bg).onclick = async () => {
         const data = {}; ['r', 'w'].forEach(b => { if (Object.keys(P[b]).length) data[b] = P[b]; });
         try {
           if (Object.keys(data).length) await api('mfgStock', { op: 'save', d: P.d, data });
           if (P.u) await api('mfgStock', { op: 'unc', d: P.d, rows: P.u });   // v36.09 : 부품 미회수 (따로 저장 · 같은 날짜에 다시 붙이면 통째로 바꿈)
-          toast(`${msMD(P.d)} ${Object.keys(data).length ? '제조수량' : ''}${Object.keys(data).length && P.u ? ' · ' : ''}${P.u ? '부품 미회수' : ''} 저장`); close(); onSaved && onSaved(P.d);
+          if (P.b) await api('mfgStock', { op: 'bad', d: P.d, rows: P.b.rows });   // v36.65 : 부품 불량
+          toast(`${msMD(P.d)} ${[Object.keys(data).length && '제조수량', P.u && '부품 미회수', P.b && '부품 불량'].filter(Boolean).join(' · ')} 저장`); close(); onSaved && onSaved(P.d);
         } catch (e) { toast(e.message, true); }
       };
     }, 'wide');
