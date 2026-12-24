@@ -9275,11 +9275,13 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
   const canEdit = () => !!(Z.data ? Z.data.canEdit : A.S.me && A.S.me.acc && A.S.me.acc.edit);
 
   // 귀속월 : 기간(시작 ~ 끝)에 들어가는 달 → 없으면 달력 달
-  const ymOf = d => { const P = (Z.data && Z.data.periods) || []; const p = P.find(x => d >= x[1] && d <= x[2]); return p ? p[0] : d.slice(0, 7); };
+  const ymOf = d => { const P = (Z.data && Z.data.periods) || ((A && A.S.periods) || []).map(p => [p.ym, p.start, p.end || '9999-12-31']); const p = P.find(x => x[1] && d >= x[1] && d <= x[2]); return p ? p[0] : d.slice(0, 7); };
+  // v36.49 : 지금 귀속월 — 12월을 마감하면 12월 24일부터 다음 해 1월. 연도 · 월 이동 한도는 달력 달과 귀속월 중 늦은 쪽
+  const lastYmOf = d => { const c = ymOf(d), t = d.slice(0, 7); return c > t ? c : t; };
   const monthInfo = ym => ((Z.data && Z.data.months) || []).find(x => x.ym === ym) || null;
 
   async function load(force) {
-    const y = Z.year, todayYm = (A.S.today || new Date().toISOString().slice(0, 10)).slice(0, 7);
+    const y = Z.year, todayYm = lastYmOf(A.S.today || new Date().toISOString().slice(0, 10));
     const from = Z.mode === '기간 지정' && Z.range ? Z.range.from : Z.mode === '전체' ? '2025-01' : y + '-01';
     const to = Z.mode === '기간 지정' && Z.range ? Z.range.to : Z.mode === '전체' ? todayYm : y + '-12';
     const key = from + '|' + to;
@@ -9305,7 +9307,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
   async function render(main, opt) {
     Z.main = main;
     const today = A.S.today || new Date().toISOString().slice(0, 10);
-    if (!Z.year) Z.year = today.slice(0, 4);
+    if (!Z.year) Z.year = ymOf(today).slice(0, 4);
     const head = () => A.pageHead(scope() === 'self' ? '내 사고' : '사고', `<span class="muted" style="font-size:13px">${scope() === 'self' ? '나에게 등록된 사고 내역 · 궁금한 점은 담당 매니저에게' : scope() === 'mg' ? '담당 그룹 (' + esc((A.S.me.mg || []).join(', ')) + ') 사고' : '전체 그룹 사고'}${canEdit() ? ' · 등록 · 고치기 가능' : ''}</span>`);
     if (!Z.data || !Z.data._key) main.innerHTML = head() + '<div class="pgb"><div class="card muted" style="padding:30px">불러오는 중…</div></div>';
     try { await load(opt && opt.force); } catch (e) { main.innerHTML = head() + `<div class="pgb"><div class="warn">${esc(e.message)}</div></div>`; return; }
@@ -9331,7 +9333,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
       ? '<button type="button" class="acc-preview-cell" data-acc-preview aria-expanded="false" aria-label="' + label + ' 전체 보기">' + content + '</button>'
       : '<span class="acc-preview-cell muted">—</span>') + '</td>';
     // 2025년부터 현재 연도까지 누락 없이 표시. 과거에 선택한 연도도 유지.
-    const currentYear = +today.slice(0, 4), selectedYear = +Z.year;
+    const currentYear = +lastYmOf(today).slice(0, 4), selectedYear = +Z.year;
     const firstYear = Math.min(2025, currentYear, selectedYear), lastYear = Math.max(currentYear, selectedYear);
     const years = Array.from({length: lastYear - firstYear + 1}, (_, i) => String(lastYear - i));
     let monthNote = '';
@@ -9438,20 +9440,20 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
       const bar = window.CZFilterV4.mount($('.pgb', main), {
         id:'acc',modes:['월간','연간','전체'],mode:Z.mode,label,
         groups: scope() === 'self' || (D.staff || []).length ? [] : [{label:'전체 그룹',value:''},...choices.map(g=>({label:g,value:g}))],selected:Z.fg||'',   // v30.79 : 그룹 선택 = 아래 그룹별 카드
-        todayLabel:'이번 달',onToday:()=>{Z.year=today.slice(0,4);Z.ym=ymOf(today);Z.mode='월간';Z.range=null;render(main);},
-        range:{type:'month',from:Z.range?.from||Z.year+'-01',to:Z.range?.to||today.slice(0,7),note:'귀속월 기준 여러 달의 사고를 함께 조회합니다. 연도 경계도 지원합니다.'},
+        todayLabel:'이번 달',onToday:()=>{Z.ym=ymOf(today);Z.year=Z.ym.slice(0,4);Z.mode='월간';Z.range=null;render(main);},
+        range:{type:'month',from:Z.range?.from||Z.year+'-01',to:Z.range?.to||lastYmOf(today),note:'귀속월 기준 여러 달의 사고를 함께 조회합니다. 연도 경계도 지원합니다.'},
         onStep:step=>{
           if(Z.mode==='전체')return;
-          if(Z.mode==='연간'){const ny=String(+Z.year+step);if(+ny<2025||+ny>+today.slice(0,4))return A.toast('조회 가능한 연도 범위를 벗어났습니다',true);Z.year=ny;Z.ym='';render(main);return;}
-          if(Z.mode==='기간 지정'&&Z.range){const start=shift(Z.range.from,step),end=shift(Z.range.to,step);if(end>today.slice(0,7))return A.toast('미래 월은 조회할 수 없습니다',true);Z.range={from:start,to:end};Z.year=end.slice(0,4);render(main);return;}
-          const next=shift(Z.ym||today.slice(0,7),step);if(next>today.slice(0,7))return A.toast('미래 월은 조회할 수 없습니다',true);
+          if(Z.mode==='연간'){const ny=String(+Z.year+step);if(+ny<2025||+ny>+lastYmOf(today).slice(0,4))return A.toast('조회 가능한 연도 범위를 벗어났습니다',true);Z.year=ny;Z.ym='';render(main);return;}
+          if(Z.mode==='기간 지정'&&Z.range){const start=shift(Z.range.from,step),end=shift(Z.range.to,step);if(end>lastYmOf(today))return A.toast('미래 월은 조회할 수 없습니다',true);Z.range={from:start,to:end};Z.year=end.slice(0,4);render(main);return;}
+          const next=shift(Z.ym||ymOf(today),step);if(next>lastYmOf(today))return A.toast('미래 월은 조회할 수 없습니다',true);
           Z.year=next.slice(0,4);Z.ym=next;render(main);
         },
-        onMode:m=>{Z.mode=m;Z.range=null;if(m==='월간')Z.ym=(Z.ym||ymOf(today));else Z.ym='';render(main);},
+        onMode:m=>{Z.mode=m;Z.range=null;if(m==='월간'){Z.ym=(Z.ym||ymOf(today));Z.year=Z.ym.slice(0,4);}else Z.ym='';render(main);},
         onRange:(from,to)=>{Z.mode='기간 지정';Z.range={from,to};Z.year=to.slice(0,4);Z.ym='';render(main);},
         onGroup:g=>{Z.fg=window.CZFilterV4.toggle(Z.fg,g).join(',');render(main);},
         onSearch:()=>{const q=$('#acq');if(q)Z.q=q.value;render(main);},
-        onReset:()=>{Z.mode='월간';Z.range=null;Z.year=today.slice(0,4);Z.ym=ymOf(today);Z.fg='';Z.fk='';Z.q='';Z.nameQ='';Z.detail=false;render(main);},
+        onReset:()=>{Z.mode='월간';Z.range=null;Z.ym=ymOf(today);Z.year=Z.ym.slice(0,4);Z.fg='';Z.fk='';Z.q='';Z.nameQ='';Z.detail=false;render(main);},
         onDetail:(D.staff || []).length ? null : (on=>{Z.detail=on;const orig=$('.accbar',main);if(orig)orig.classList.toggle('czf-expanded',on);}),
         actions:btns,
         extra: self ? '' : `<div class="acc-top-search" role="search" aria-label="사고 이름 또는 주문번호 검색"><label for="acc-quick-q">사고 검색</label><input id="acc-quick-q" type="search" placeholder="${esc(A.S.me?.name || '직원 이름')} · [검색] 누르면 내 사고 (이름·주문번호)" value="${esc(Z.nameQ)}" autocomplete="off"><button type="button" id="acc-quick-submit">검색</button><button type="button" id="acc-quick-clear">지우기</button><span class="acc-quick-status" role="status">조회 ${rows.length}건 / 전체 ${total}건</span></div>`,
@@ -9511,14 +9513,15 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     const P = (D.people || []).filter(p => p[2] !== '퇴사' || (it && it.name === p[0]));
     const f = it ? JSON.parse(JSON.stringify(it)) : { d: today, ym: ymOf(today), ord: '', name: '', kind: '', sym: '', part: '', txt: '', act: '', actD: '', prods: [] };
     const imgs = (imgs0 || []).map(m => ({ id: m.id, data: m.data })); const imgDel = [];
-    let ymSet = it ? !!(it.ym && it.ym !== ymOf(it.d)) : true, dirty = false, busy = false;
+    const recv = it ? String(it.at || today).slice(0, 10) : today;   // v36.49 : 귀속월 = 접수(등록)한 날 기준 (출고일을 바꿔도 그대로)
+    let ymSet = !!(it && it.ym && it.ym !== ymOf(recv)), dirty = false, busy = false;
     const html = `<h3>${it ? '사고 고치기' : '사고 등록'}</h3>
       <div class="accf">
         <div class="g4">
           <div class="fld"><label>출고일 *</label><input type="date" id="fd" value="${esc(f.d)}"></div>
           <div class="fld"><label>주문번호</label><input id="fo" value="${esc(f.ord)}" autocomplete="off" maxlength="60"></div>
           <div class="fld"><label>발생 인원 *</label><input id="fn" list="accppl" value="${esc(f.name)}" autocomplete="off" placeholder="이름"><datalist id="accppl">${P.map(p => `<option value="${esc(p[0])}">${esc(p[1])}</option>`).join('')}</datalist><small class="muted" id="fng"></small></div>
-          <div class="fld"><label>귀속월 <small class="muted">출고일로 자동</small></label><select id="fym"></select></div>
+          <div class="fld"><label>귀속월 <small class="muted">접수일로 자동</small></label><select id="fym"></select></div>
         </div>
         <div class="fld"><label>구분 *</label><div class="acckind">${KINDS.map(k => `<button type="button" data-k="${k}" class="${f.kind === k ? 'on' : ''}" style="--kc:${KC[k]}">${k}</button>`).join('')}</div></div>
         <div class="fld"><label>내용 (증상 자세히)</label><textarea id="ft" rows="3" maxlength="2000" placeholder="예) 출고 후 부팅 안 됨 · 메모리 2번 슬롯 덜 꽂힘">${esc(f.txt)}</textarea></div>
@@ -9545,7 +9548,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
       const mark = () => (dirty = true);
       bg._guard = async () => !dirty || await A.confirmBox('저장하지 않은 내용이 있습니다. 닫을까요?', '닫기');
       const fill = () => {
-        const d = $('#fd', bg).value || today, auto = ymOf(d), sel = ymSet ? f.ym : auto;
+        const auto = ymOf(recv), sel = ymSet ? f.ym : auto;
         const opts = Array.from(new Set([auto, sel, prevYm(auto), nextYm(auto)])).sort();
         $('#fym', bg).innerHTML = opts.map(y => `<option value="${y}" ${y === sel ? 'selected' : ''}>${ymLab(y)}${y === auto ? ' (자동)' : ''}</option>`).join('');
         const mi = monthInfo(sel), w = $('#fwarn', bg);
@@ -9557,7 +9560,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
       };
       const ng = () => { const p = (D.people || []).find(x => x[0] === A.normName($('#fn', bg).value)); $('#fng', bg).textContent = p ? p[1] + (p[2] === '퇴사' ? ' · 퇴사' : '') : $('#fn', bg).value.trim() ? '명단에 없는 이름' : ''; };
       $('#fd', bg).onchange = () => { mark(); fill(); };
-      $('#fym', bg).onchange = e => { f.ym = e.target.value; ymSet = f.ym !== ymOf($('#fd', bg).value || today); mark(); fill(); };
+      $('#fym', bg).onchange = e => { f.ym = e.target.value; ymSet = f.ym !== ymOf(recv); mark(); fill(); };
       $('#fn', bg).oninput = () => { mark(); ng(); };
       ['#fo', '#fa', '#fad', '#ft'].forEach(s => ($(s, bg).oninput = mark));
       $$('[data-k]', bg).forEach(b => (b.onclick = () => { f.kind = b.dataset.k; $$('[data-k]', bg).forEach(x => x.classList.toggle('on', x === b)); mark(); }));
@@ -9801,7 +9804,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     g.columns = [{ width: 18 }, { width: 90 }];
     [['파일', '조립팀 사고 분석용 자료 (업무데이터 웹에서 내보냄)'], ['기간', label], ['만든 날', A.S.today + ' · ' + A.S.me.name], ['사고 건수', L.length + '건 (웹 등록 ' + L.filter(r => r.src === 'web').length + ' · 엑셀로 올린 자료 ' + L.filter(r => r.src === 'xl').length + ')'], [],
      ['시트', '사고목록 : 한 줄 = 사고 한 건'], ['', '제품목록 : 한 줄 = 사고에 들어간 제품 하나 (사고번호로 연결)'], ['', '월별 : 달 · 구분별 건수'], [],
-     ['칸 설명', '출처 = 웹(사고 메뉴에서 등록) / 엑셀(월말데이터에 올린 사고 파일 · 제품 목록 없음)'], ['', '귀속월 = 출고일이 들어가는 업무데이터 달'], ['', '구분 = 오조립 · 파손 · 오발송 · 미발송 · 품질지적 · 지시불이행'],
+     ['칸 설명', '출처 = 웹(사고 메뉴에서 등록) / 엑셀(월말데이터에 올린 사고 파일 · 제품 목록 없음)'], ['', '귀속월 = 접수(등록)한 날이 들어가는 업무데이터 달 (2026-12-24부터 · 그 전 등록분은 출고일 기준)'], ['', '구분 = 오조립 · 파손 · 오발송 · 미발송 · 품질지적 · 지시불이행'],
      ['', '내용 = 증상 자세히 (분석할 때 이 글로 증상을 묶음) · 처리일 빈칸 = 처리 전'], ['', '이름 · 주문번호는 조립팀 내부 자료입니다. 밖으로 보낼 땐 지우고 보내세요'], [],
      ['분석 요청 예시', '이 파일로 사고 분석 보고서를 만들어줘. 구분별 · 증상(내용)별 경향, 같은 제품코드 반복, 그룹 · 사람별 반복, 지난달 대비 변화, 바로 할 수 있는 개선점을 정리해줘']]
       .forEach(r => { const x = g.addRow(r); x.font = font; x.getCell(1).font = { name: '맑은 고딕', size: 10, bold: true }; x.getCell(2).alignment = { wrapText: true, vertical: 'top' }; });
@@ -9852,7 +9855,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v36.48';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v36.49';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
