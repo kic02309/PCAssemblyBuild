@@ -38,6 +38,10 @@
   // v36.09 : 업무데이터 '부품 미회수 수량' (앱이 서버에서 받아 넣어 줌 {d, rows:[[상품코드, 구역, 수량]]}) — 날짜마다 한 번만 합침 · 폰에서 붙여넣은 값이 먼저 · 저장한 건 다시 안 채움
   // v36.23 : 미회수는 웹 붙여넣기만 씀(사용자 12/18) → 날짜당 1회 대신 붙여넣은 내용이 바뀌면 통째로 새 값으로 바꿈
   try { var SV = window.__pcabInvSrv; if (SV && SV.d && Array.isArray(SV.rows) && localStorage.getItem('pcabInvSrvD') !== (SV.d + '|' + JSON.stringify(SV.rows))) { var P1 = {}; SV.rows.forEach(function (r) { var c = String(r[0]), q = num(r[2]); if (q > 0) P1[c] = { q: q, area: String(r[1] || '') }; }); preSet(P1); localStorage.setItem('pcabInvSrvD', SV.d + '|' + JSON.stringify(SV.rows)); } } catch (e) { }
+  // v36.64 : 부품 불량 미리 채우기 (업무데이터 inv_pre 의 bad {d, rows:[[상품코드, 구역, 수량]]} · 그날 것만 내려옴) — 내용이 바뀌면 통째로 바꾸고, 저장한 상품은 다시 안 채움
+  function badGet() { try { return JSON.parse(localStorage.getItem('pcabInvBad') || '{}') || {}; } catch (e) { return {}; } }
+  function badSet(o) { try { if (o && Object.keys(o).length) localStorage.setItem('pcabInvBad', JSON.stringify(o)); else localStorage.removeItem('pcabInvBad'); } catch (e) { } }
+  try { var SB = window.__pcabInvSrv && window.__pcabInvSrv.bad; if (SB && Array.isArray(SB.rows)) { var bk = String(SB.d) + '|' + JSON.stringify(SB.rows); if (localStorage.getItem('pcabInvBadD') !== bk) { var B1 = {}; SB.rows.forEach(function (r) { var q = num(r[2]); if (q > 0) B1[String(r[0])] = { q: q, area: String(r[1] || '') }; }); badSet(B1); localStorage.setItem('pcabInvBadD', bk); } } } catch (e) { }
   function preParse(t) {   // 줄마다 [구역, 상품코드, 미회수, 회수완료, 반납 …, 총] · 머리글 줄은 건너뜀
     var out = [], skip = false;
     String(t || '').split(/\r?\n/).forEach(function (ln) {
@@ -151,21 +155,22 @@
     var L = st.tab === tab && Ls.indexOf(st.L) >= 0 ? st.L : '';
     var saved = st.saved && st.tab === tab ? st.area : '', cur = st.tab === tab ? st.code : '';
     put({ tab: tab, L: L, saved: 0 });
-    var PRE = preGet();
+    var PRE = preGet(), BAD = badGet();
     function draw(center) {
       var V = all.filter(function (x) { return !L || x.L === L; }), left = function (l) { return all.filter(function (x) { return (!l || x.L === l) && x.stock !== 0 && !x.done; }).length; };
       var zero = false, pl = '', gi = 0, rows = V.map(function (x) {
         var sp = !zero && x.stock === 0 ? (zero = true, pl = '', '<div class="sp">재고 0</div>') : '';
         // v36.17 : 전체 목록에서 구역 글자가 바뀌면 구분 줄 (R 구역 · 3건) + 구역마다 바탕 번갈아
         if (!L && x.L !== pl) { pl = x.L; gi++; var gn = V.filter(function (y) { return y.L === x.L && (y.stock === 0) === (x.stock === 0); }).length; sp += '<div class="gh">' + esc(x.L) + ' 구역<small>' + gn + '</small></div>'; }
-        return sp + '<button class="r' + (!L && gi % 2 === 0 ? ' alt' : '') + '' + (x.code === cur ? ' now' : '') + (x.stock === 0 && !x.done ? ' z0' : '') + '" data-c="' + x.code + '" data-n="' + x.no + '"><b>' + esc(x.area) + '</b><span>' + x.code + (PRE[x.code] ? '<i class="pq">미회수 ' + PRE[x.code].q + '</i>' : '') + '</span><b>' + x.stock + '</b>' + (x.done ? diffHtml(x.diff) : '<span class="go">입력</span>') + '</button>';
+        return sp + '<button class="r' + (!L && gi % 2 === 0 ? ' alt' : '') + '' + (x.code === cur ? ' now' : '') + (x.stock === 0 && !x.done ? ' z0' : '') + '" data-c="' + x.code + '" data-n="' + x.no + '"><b>' + esc(x.area) + '</b><span>' + x.code + (PRE[x.code] ? '<i class="pq">미회수 ' + PRE[x.code].q + '</i>' : '') + (BAD[x.code] ? '<i class="pq" style="color:#f87171">불량 ' + BAD[x.code].q + '</i>' : '') + '</span><b>' + x.stock + '</b>' + (x.done ? diffHtml(x.diff) : '<span class="go">입력</span>') + '</button>';
       }).join('');
-      var hit = all.filter(function (x) { return PRE[x.code]; }).length, pn = Object.keys(PRE).length;
+      var hit = all.filter(function (x) { return PRE[x.code]; }).length, pn = Object.keys(PRE).length, bn = Object.keys(BAD).length, bh = all.filter(function (x) { return BAD[x.code]; }).length;
       mount('<div class="top">재고조사<small class="tip">구역 옆 숫자 = 남은 건수</small></div><div class="seg">' + Object.keys(TABS).map(function (t) { return '<button data-t="' + t + '" class="tt-' + t + (t === tab ? ' on' : '') + '">' + TABS[t] + '</button>'; }).join('') + '</div>'
         + '<div class="ch c-' + tab + '" style="grid-template-columns:repeat(' + (Ls.length < 5 ? Ls.length + 1 : Ls.length < 8 ? 4 : 5) + ',1fr)">' + [''].concat(Ls).map(function (l) { return '<button data-l="' + l + '" class="' + (l === L ? 'on' : '') + '">' + (l || '전체') + '<small>' + left(l) + '</small></button>'; }).join('') + '</div>'
         + (window.__pcabInvApp   // v36.10 : Inven 앱은 붙여넣기 버튼 없음 (미회수는 업무데이터에서 넣음) · 받은 게 있으면 안내만
           ? (pn ? '<div class="pi">업무데이터 미회수 ' + pn + '건 · 이 목록 ' + hit + '건</div>' : '')
           : '<button class="pa" data-pa>' + (pn ? '미회수 붙여넣은 ' + pn + '건 · 이 목록 ' + hit + '건 <small>보기 · 바꾸기</small>' : '미회수 붙여넣기 <small>반납 집계표</small>') + '</button>')
+        + (bn ? '<div class="pi">업무데이터 불량 ' + bn + '건 · 이 목록 ' + bh + '건</div>' : '')
         + (saved ? '<div class="ok">' + esc(saved) + (st.endMsg ? '' : ' 저장됨') + '</div>' : '')
         + '<div class="r h"><span>구역</span><span>상품코드</span><span>전산</span><span>차이</span></div><div class="ls c-' + tab + '">' + (rows || '<div class="no">재고가 없습니다</div>') + '<button class="raw" data-raw>컴퓨존 원래 화면 보기</button></div>');
       if (center) { var n = box.querySelector('.now'); if (n) n.scrollIntoView({ block: 'center' }); }
@@ -233,6 +238,8 @@
     if (kind === 'parts') V.ea_Collected = 0;   // v36.11 : 회수 칸 없앰 (사용자 12/17) · 저장할 때 회수는 0
     var PRE = preGet(), pre = kind === 'parts' && PRE[code] ? PRE[code].q : 0;
     if (pre) { V.ea_UnCollected = pre; touched = true; msg = '붙여넣은 미회수 ' + pre + '개를 넣었어요 · 확인 후 저장'; }
+    var BAD = badGet(), bad = kind === 'parts' && BAD[code] ? BAD[code].q : 0;
+    if (bad && !V.ea_defect) { V.ea_defect = bad; touched = true; msg = (pre ? '미회수 ' + pre + '개 · ' : '') + '불량 ' + bad + '개를 넣었어요 · 확인 후 저장'; }
     var sum = function () { return F.reduce(function (a, k) { return a + V[k]; }, 0); };
     var rest = function () { return stock - (sum() - V.ea_RealStock); };
     var cell = function (k) { return '<button class="f c-' + k + (k === sel ? ' on' : '') + '" data-f="' + k + '">' + NAME[k] + '<b>' + V[k] + '</b></button>'; };
@@ -273,7 +280,7 @@
     $(document).ajaxComplete(function (e, xhr, o) {
       if (!busy || !o || String(o.url).indexOf('assemble_function.php') < 0) return;
       if (xhr && xhr.status === 200 && xhr.responseText === 'success') {   // 컴퓨존이 초기 화면으로 보냄 → 그 화면에서 보던 구역으로 되돌림
-        clearTimeout(late); var A = addGet(); if (sv) A[code] = sv; else delete A[code]; addSet(A); var XS = exGet(); if (sx) XS[code] = sx; else delete XS[code]; exSet(XS); if (pre) { var P2 = preGet(); delete P2[code]; preSet(P2); } put({ saved: 1, mv: mvTo }); setTimeout(function () { busy = false; back(); }, mvTo ? 1200 : 2500);
+        clearTimeout(late); var A = addGet(); if (sv) A[code] = sv; else delete A[code]; addSet(A); var XS = exGet(); if (sx) XS[code] = sx; else delete XS[code]; exSet(XS); if (pre) { var P2 = preGet(); delete P2[code]; preSet(P2); } if (bad) { var B2 = badGet(); delete B2[code]; badSet(B2); } put({ saved: 1, mv: mvTo }); setTimeout(function () { busy = false; back(); }, mvTo ? 1200 : 2500);
       } else end('저장되지 않았어요 · 다시 눌러 주세요');
     });
     // v36.18 : 더하기로 열기 — ＋ 하고 저장한 상품, 또는 본체가 전산보다 부족하면(사용자 12/18, 부품은 아님) 실사(완료)에 바로 더함
