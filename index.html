@@ -5583,14 +5583,19 @@ const SB_KEY = 'sb_publishable_5LoR30TsduFp6ivEaKNkXg_58Vbm2ur';
     });
     // v28.5 : 토요근무 명단은 어디서나 등급 순(매니저 → 파트장 → A → B → C → 정리 → 안정화 → 출력 → D) → 이름 순
     Object.values(duty).forEach(L => L.sort((a, b) => { const A = S[a.s] || {}, B = S[b.s] || {}; return (sortRank(A.grade) - sortRank(B.grade)) || binCmp(A.name || '', B.name || ''); }));
-    return { S, H, byDate, duty, alt, managers: new Set((data.kv && data.kv.managers) || []) };
+    // v36.58 : 장기휴무(병가 · 경조가 평일 5일 이상 이어짐) = 요일별 상한 인원에서 제외
+    const long = {}; { const G = {}; Object.keys(byDate).forEach(d => byDate[d].forEach(l => { const k = leaveKind(l); if (k && k !== '대체' && (!l.st || l.st === '확정')) (G[l.s + '|' + k] = G[l.s + '|' + k] || new Set()).add(d); }));
+      Object.entries(G).forEach(([k, set]) => { let run = []; const end = () => { if (run.length) { const o = { a: run[0], b: run[run.length - 1], n: run.length }; run.forEach(x => (long[k + '|' + x] = o)); } run = []; };
+        [...set].sort().forEach(x => { if (run.length) { let t = addDays(run[run.length - 1], 1); while (t < x && !isWork(t, H)) t = addDays(t, 1); if (t !== x) end(); } run.push(x); }); end(); }); }
+    return { S, H, byDate, duty, alt, long, managers: new Set((data.kv && data.kv.managers) || []) };
   }
   // 하루 칸 : 연차(정렬된 표시 이름) / 대체휴무 / 휴무 인원
   function dayCell(ix, d) {
     const standalone=(ix.byDate[d]||[]).filter(l=>leaveKind(l)==='대체');
     const lv = (ix.byDate[d] || []).filter(l=>leaveKind(l)!=='대체').map(l => ({ l, s: ix.S[l.s], name: dispName((ix.S[l.s] || {}).name || '?', l) })).sort((a, b) => ko(a.name, b.name));
     const al = (ix.alt[d] || []).map(u => ({ u, s: ix.S[u.s], name: (ix.S[u.s] || {}).name || '?' })).concat(standalone.map(l=>({u:{d,s:l.s,actualLeave:l.id},s:ix.S[l.s],name:(ix.S[l.s]||{}).name||'?'}))).sort((a, b) => ko(a.name, b.name));
-    return { lv, al, off: lv.length + al.length };
+    const lg = lv.filter(x => ((ix.long || {})[x.l.s + '|' + leaveKind(x.l) + '|' + d] || {}).n >= 5).length;
+    return { lv, al, off: lv.length + al.length - lg, lg };                // off = 상한과 견주는 인원 (장기휴무 제외) · lg = 장기휴무
   }
   // 토요일이 그 달 몇 주차인지 (대체휴무 색) : 그 달 표에 없으면 0
   function satWeek(ym, sat) { const i = monthSaturdays(ym).indexOf(sat); return i + 1; }
@@ -7185,9 +7190,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     const dgap = (a, b) => Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 864e5);
     const LTR = []; Object.values(LT).forEach(o => { o.ds.sort((p, q) => p.d < q.d ? -1 : 1); let run = []; o.ds.forEach(e => { if (run.length && (e.d === run[run.length - 1].d)) return; if (run.length && dgap(run[run.length - 1].d, e.d) > 4) { LTR.push({ x: o.x, kd: o.kd, ds: run }); run = []; } run.push(e); }); if (run.length) LTR.push({ x: o.x, kd: o.kd, ds: run }); });
     // v36.57 : 평일 5일 이상 이어지면 장기 → 달력 위 한 줄 · 짧은 병가 · 경조만 날짜 칸
-    const RUN = {}; { const G = {}; d.leaves.forEach(l => { const kd = l.st === '대체' ? '' : LC.leaveKind(l); if (!kd || kd === '대체' || isPend(l)) return; for (let x = l.d1; x <= l.d2; x = LC.addDays(x, 1)) if (LC.isWork(x, H)) (G[l.s + '|' + kd] = G[l.s + '|' + kd] || new Set()).add(x); });
-      Object.entries(G).forEach(([k, set]) => { const ds = [...set].sort(); let run = []; const end = () => { if (run.length) { const o = { a: run[0], b: run[run.length - 1], n: run.length }; run.forEach(x => (RUN[k + '|' + x] = o)); } run = []; };
-        ds.forEach(x => { if (run.length) { let t = LC.addDays(run[run.length - 1], 1); while (t < x && !LC.isWork(t, H)) t = LC.addDays(t, 1); if (t !== x) end(); } run.push(x); }); end(); }); }
+    const RUN = L.calIx.long;
     const runOf = (l, x) => RUN[l.s + '|' + LC.leaveKind(l) + '|' + x], isLong = (l, x) => (runOf(l, x) || {}).n >= 5;
     LTR.sort((p, q) => (p.ds[0].d < q.ds[0].d ? -1 : p.ds[0].d > q.ds[0].d ? 1 : 0) || lvGk(p.x.s) - lvGk(q.x.s));
     const long8 = LTR.length ? `<div class="lvlong"><span class="lb">병가 · 경조 등</span>${LTR.map((r, k) => { const a = r.ds[0].d, b = r.ds[r.ds.length - 1].d, st = stOf(r.ds[0].l), me = own && myStaff() && r.x.l.s === myStaff().id;
@@ -7210,7 +7213,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
         const c = LC.dayCell(L.calIx, dd), cap = d.all ? capOf(dd) : 0, over = cap && c.off > cap; if (over && !other) ov8++;
         const lv = c.lv.filter(x => pf(x.s) && !LC.leaveKind(x.l)).sort(lvSrt), sp = c.lv.filter(x => pf(x.s) && LC.leaveKind(x.l) && (one ? !isLong(x.l, dd) : LC.ymOf(dd) !== ym)).sort(lvSrt), nl = one ? c.lv.filter(x => LC.leaveKind(x.l) && isLong(x.l, dd)).length : 0, al = c.al.filter(x => pf(x.s)).sort(lvSrt);
         html += `<div class="lvd2${other ? ' other' : ''}${hol ? ' hol' : ''}${over ? ' over' : ''}${dd === A.S.today ? ' today' : dd < A.S.today ? ' past' : ''}" data-d="${dd}">
-          <div class="hd"><b class="dn">${md(dd)}</b>${hol ? `<span class="hn">${A.esc(hol)}</span>` : ''}${d.all && L.part ? (lv.length + al.length ? `<span class="n">휴무 ${lv.length + al.length}</span>` : '') : d.all && c.off ? `<span class="n${over ? ' red' : cap && c.off === cap ? ' full' : ''}"${over && d.canEdit ? ` data-ov="${dd}"` : ''} title="${[nl ? '장기휴무 ' + nl + '명 포함' : '', over && d.canEdit ? '누르면 토요 대체로 정리' : ''].filter(Boolean).join(' · ')}">휴무 ${c.off}${cap ? '/' + cap : ''}${over && d.canEdit ? ' ↺' : ''}</span>` : ''}</div>
+          <div class="hd"><b class="dn">${md(dd)}</b>${hol ? `<span class="hn">${A.esc(hol)}</span>` : ''}${d.all && L.part ? (lv.length + al.length ? `<span class="n">휴무 ${lv.length + al.length}</span>` : '') : d.all && c.off ? `<span class="n${over ? ' red' : cap && c.off === cap ? ' full' : ''}"${over && d.canEdit ? ` data-ov="${dd}"` : ''} title="${[nl ? '장기휴무 ' + nl + '명은 빼고 센 인원' : '', over && d.canEdit ? '누르면 토요 대체로 정리' : ''].filter(Boolean).join(' · ')}">휴무 ${c.off}${cap ? '/' + cap : ''}${over && d.canEdit ? ' ↺' : ''}</span>` : ''}</div>
           ${lv.length ? `<div class="wd9"><i class="yr">연차</i>${wkv ? `<div class="wl9">${lv.map(x => `<div>${chip8(x, own)}<span title="${A.esc(x.l.r || '')}">${A.esc(core8(x.l.r))}</span></div>`).join('')}</div>` : `<div class="rw8">${lv.map(x => chip8(x, own)).join('')}</div>`}</div>` : ''}${al.length ? `<div class="wd9"><i class="al">대체</i><div class="rw8">` : ''}${al.map(x => { const me = own && myStaff() && x.u.s === myStaff().id ? ' me8' : '', mg = isMgr(x.name) ? ' lv-manager' : '';
             if (x.u.actualLeave) return `<span class="sw c8 k-of${me}${mg}" data-l="${A.esc(x.u.actualLeave)}" title="${A.esc(x.name)} · 대체휴무">${A.esc(x.name)}<small>대체</small></span>`;
             const cv = conv[x.u.d + '|' + x.u.s]; return `<span class="sw c8 k-of ${wk8(x.u.d)}${me}${cv ? ' lvx' : ''}${mg}" data-u="${x.u.d}|${x.u.s}" title="${A.esc(`${x.name} · ${(x.s || {}).grp || ''} · ${mdw(x.u.d)} 토요근무의 대체휴무${cv ? ' (연차 신청에서 바꿈)' + (cv.r ? ' · ' + cv.r : '') : ''}`)}">${A.esc(x.name)}</span>`; }).join('')}${al.length ? '</div></div>' : ''}${sp.length ? `<div class="tx9">${[...new Set(sp.map(x => LC.leaveKind(x.l)))].map(kd => `<i>${kd}</i>` + sp.filter(x => LC.leaveKind(x.l) === kd).map(x => `<span data-l="${x.l.id}" class="sp9" title="${A.esc(`${x.s.name} · ${x.s.grp || ''} · ${kd}`)}">${A.esc(x.s.name)}</span>`).join('')).join('')}</div>` : ''}</div>`;
@@ -9923,7 +9926,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v36.57';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v36.58';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
