@@ -9947,7 +9947,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v36.71';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v36.72';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -23387,7 +23387,8 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     const lab = k => (OPT[k][2].find(o => o[0] === cur(k)) || OPT[k][2][0])[1];
     const ic = { gal: '<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m4 17 5-4 4 3 3-2 4 3"/>', err: '<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/>', res: '<path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v4h4"/>' };
     const svg = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ic[k]}</svg>`;
-    let pick = '';
+    let pick = '', adv = false;   // v36.72 : 설정 첫 화면은 NAS 한 줄 · 버튼 3개 · 접힌 고급 · 로그아웃
+    const back = () => { pick = pick === 'nas' ? 'nasm' : ''; };   // NAS 계정 → NAS 전송 → 설정
     const close = () => { el.remove(); };
     let nasMsg = '', nasBusy = false;   // v35.61 : NAS 전송
     const nasSt = () => { const r = q1Call('nasState'); if (!r) return null; try { return JSON.parse(r); } catch (e) { return null; } };
@@ -23401,6 +23402,11 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
         <button type="button" class="it" data-nasacc><span>NAS 계정</span><em${N.authBad ? ' style="color:#f59e0b"' : ''}>${!acc ? '입력 필요' : N.authBad ? '비밀번호 다시 입력' : esc(N.id) + ' · 연결됨'}</em></button>
         ${acc ? `<div class="it"><span>전송 상태${sub}</span>${st}</div><button type="button" class="it" data-nasnow><span>지금 보내기</span><em>${N.wait ? N.wait + '장' : ''}</em></button>` : ''}
         ${acc && bat === false ? '<button type="button" class="it" data-nasbat><span>백그라운드 전송 허용<small>절전 예외로 두면 앱을 꺼도 제때 올라가요</small></span><em>설정</em></button>' : ''}</div>`; };
+    const nasRow = () => { const N = nasSt(); if (!N) return ''; const acc = N.id && N.has;   // v36.72 : NAS 는 한 줄 (상태만) → 누르면 NAS 전송 화면
+      const em = !acc ? '<em class="w">계정 입력 필요</em>' : N.authBad ? '<em class="w">비밀번호 다시 입력</em>' : N.on ? `<em>켜짐${N.wait ? ' · 대기 ' + N.wait + '장' : ''}</em>` : '<em class="off">꺼짐</em>';
+      const sub = !acc ? '사진을 회사 NAS로 자동으로 올려요' : !N.on ? '눌러서 자동 업로드 켜기' : N.err && (!N.last || N.errT > N.last) ? '<span class="w">' + esc(N.err) + '</span>' : N.last ? '마지막 전송 ' + hmm(N.last) : '회사 와이파이에서 자동 전송';
+      return `<div class="q1s-g"><button type="button" class="it" data-nasm><span>NAS 전송<small>${sub}</small></span>${em}</button></div>`; };
+    const nasMain = () => `<div class="q1s-pk"><div class="q1s-sh"><div class="q1s-gb"></div><div class="q1s-hd"><div><b>NAS 전송</b><small>이 폰에서 찍은 사진을 회사 NAS로</small></div><button type="button" class="q1s-x" data-px aria-label="닫기">✕</button></div>${nasHtml().replace('<div class="q1s-gl">NAS 전송</div>', '')}<div class="q1s-hint"></div></div></div>`;
     const nasSheet = () => { const N = nasSt() || {};
       return `<div class="q1s-pk"><div class="q1s-sh"><div class="q1s-gb"></div><div class="q1s-hd"><div><b>NAS 계정</b><small>DS file 에서 쓰는 아이디 · 비밀번호</small></div><button type="button" class="q1s-x" data-px aria-label="닫기">✕</button></div>
         <div class="q1s-in"><label>NAS 주소 (고정)</label><div class="ro">${esc(N.host || '')}</div></div>
@@ -23409,29 +23415,33 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
         <button type="button" class="q1s-go" data-naslogin${nasBusy ? ' disabled' : ''}>${nasBusy ? '연결 확인 중…' : '연결 확인 후 저장'}</button>
         <div class="q1s-nm${nasMsg ? (nasMsg[0] === '✓' ? ' ok' : ' bad') : ''}">${esc(nasMsg || '비밀번호는 이 폰 안에만 암호화해서 저장돼요 · 회사 와이파이에서 확인')}</div>
         ${N.has ? '<button type="button" class="q1s-out" data-naslogout style="margin-bottom:6px">이 폰에서 NAS 계정 지우기</button>' : ''}</div></div>`; };
-    window.__q1nas = o => { nasBusy = false; nasMsg = o.ok ? '✓ ' + (o.msg || '연결됨') : (o.msg || '연결하지 못했어요'); if (o.ok) q1Snd('done'); else q1Snd('bad', true); if (el.isConnected) { if (o.ok) pick = ''; draw(); } };
+    window.__q1nas = o => { nasBusy = false; nasMsg = o.ok ? '✓ ' + (o.msg || '연결됨') : (o.msg || '연결하지 못했어요'); if (o.ok) q1Snd('done'); else q1Snd('bad', true); if (el.isConnected) { if (o.ok && pick === 'nas') pick = 'nasm'; draw(); } };
     const draw = () => { const fin = q1FinOn(), SV = q1Saved(), Q = S.q1, GN = Q ? q1G(Q) : q1GenOn();   // v35.76 : 맨 위 지금 모드 · 일반 촬영이면 사양 검수 전용 숨김
       const row = k => `<button type="button" class="it" data-p="${k}"><span>${OPT[k][0]}</span><em>${esc(lab(k))}</em></button>`;
       const main = `<div class="q1s-sh" data-sh><div class="q1s-gb" data-gb></div><div class="q1s-hd"><div><b>검수 설정</b><small>${esc(S.me.name || '')} · 지금 ${GN ? '일반' : '사양'} 모드 · 이 폰에만 저장</small></div><button type="button" class="q1s-x" data-x aria-label="닫기">✕</button></div>
-        <div class="q1s-gl">공통</div><div class="q1s-g">${row('q1auto')}</div>
-        ${GN ? '' : `<div class="q1s-gl q1s-sp">사양 검수 전용</div><div class="q1s-g">${row('q1card')}${row('q1gd')}<div class="it"><span>CMOS 사양표 배경 진하기</span><div class="q1s-sl"><input type="range" min="0" max="100" step="5" value="${q1OpVal()}" data-op><b id="q1vsop">${q1OpVal()}%</b></div></div><button type="button" class="it" data-fin><span>마감 때 최종 사양 확인</span><i class="q1s-sw${fin ? ' on' : ''}"></i></button></div>`}
-        ${(() => { const inv = false;   /* v36.24 : 조립QC 재고조사 메뉴 없앰 (사용자 12/18 · Inven 앱으로 대체) */ return inv || czsOk ? `<div class="q1s-gl">컴퓨존</div><div class="q1s-g">${czsOk ? row('q1czs') : ''}${inv ? '<button type="button" class="it" data-czinv><span>재고조사<small>아이웍스 · 추천조립 · 부품</small></span><em>열기</em></button>' : ''}</div>` : ''; })()}
-        ${nasHtml()}
+        ${nasRow()}
         <div class="q1s-qa"><button type="button" data-i="gal">${svg('gal')}사진 폴더</button>${GN ? '' : `<button type="button" data-i="err"${Q && Q.step === 'cmos' ? '' : ' class="off"'}>${svg('err')}오류 보내기</button>`}<button type="button" data-i="res"${SV ? '' : ' class="off"'}>${svg('res')}${SV ? '이어서 ' + esc(SV.order) : '이어서 하기'}</button></div>
-        <div class="q1s-hint"></div><button type="button" class="q1s-out" data-i="out">로그아웃</button>
+        <div class="q1s-hint"></div>
+        <button type="button" class="q1s-adv${adv ? ' on' : ''}" data-adv><span>고급 설정<small>${adv ? '바꿀 일이 거의 없는 항목이에요' : '자동 넘김 · 확인 카드 · 사양표 · 마감 확인' + (czsOk ? ' · 업로드 화면' : '')}</small></span><i>${adv ? '▴' : '▾'}</i></button>
+        ${adv ? `<div class="q1s-gl">공통</div><div class="q1s-g">${row('q1auto')}</div>
+        ${GN ? '' : `<div class="q1s-gl q1s-sp">사양 검수 전용</div><div class="q1s-g">${row('q1card')}${row('q1gd')}<div class="it"><span>CMOS 사양표 배경 진하기</span><div class="q1s-sl"><input type="range" min="0" max="100" step="5" value="${q1OpVal()}" data-op><b id="q1vsop">${q1OpVal()}%</b></div></div><button type="button" class="it" data-fin><span>마감 때 최종 사양 확인</span><i class="q1s-sw${fin ? ' on' : ''}"></i></button></div>`}
+        ${czsOk ? `<div class="q1s-gl">컴퓨존</div><div class="q1s-g">${row('q1czs')}</div>` : ''}` : ''}
+        <button type="button" class="q1s-out" data-i="out">로그아웃</button>
         <div class="q1s-v">조립QC · ${esc(APP_VER)}${q1Call('version') ? ' · 앱 ' + esc(q1Call('version')) : ''} · 흔들림 기준 엄격</div></div>`;
-      const pk = pick === 'nas' ? nasSheet() : pick ? `<div class="q1s-pk"><div class="q1s-sh"><div class="q1s-gb"></div><div class="q1s-hd"><div><b>${OPT[pick][0]}</b></div><button type="button" class="q1s-x" data-px aria-label="닫기">✕</button></div>${OPT[pick][2].map(([v, t, d]) => `<button type="button" class="q1s-op${cur(pick) === v ? ' on' : ''}" data-k="${pick}" data-v="${v}"><i></i><span>${t}<small>${d}</small></span></button>`).join('')}</div></div>` : '';
+      const pk = pick === 'nas' ? nasSheet() : pick === 'nasm' ? nasMain() : pick ? `<div class="q1s-pk"><div class="q1s-sh"><div class="q1s-gb"></div><div class="q1s-hd"><div><b>${OPT[pick][0]}</b></div><button type="button" class="q1s-x" data-px aria-label="닫기">✕</button></div>${OPT[pick][2].map(([v, t, d]) => `<button type="button" class="q1s-op${cur(pick) === v ? ' on' : ''}" data-k="${pick}" data-v="${v}"><i></i><span>${t}<small>${d}</small></span></button>`).join('')}</div></div>` : '';
       el.innerHTML = main + pk; };
     draw(); document.body.appendChild(el);
-    el._close = () => { if (pick) { pick = ''; draw(); } else close(); };   // 뒤로가기 : 선택 시트 → 설정 → 닫기
+    el._close = () => { if (pick) { back(); draw(); } else close(); };   // 뒤로가기 : 선택 시트 → 설정 → 닫기
     el.oninput = e => { const r = e.target.closest('[data-op]'); if (!r) return; try { localStorage.setItem(q1PK('q1op'), r.value); } catch (x) { } q1OpApply(); const b = el.querySelector('#q1vsop'); if (b) b.textContent = r.value + '%'; };
     { let y0 = null, sh = null; el.addEventListener('touchstart', e => { const g = e.target.closest('[data-gb],.q1s-hd'); if (!g) return; sh = g.closest('.q1s-sh'); y0 = e.touches[0].clientY; }, { passive: true });
       el.addEventListener('touchmove', e => { if (y0 == null || !sh) return; const d = Math.max(0, e.touches[0].clientY - y0); sh.style.transform = `translateY(${d}px)`; }, { passive: true });
       el.addEventListener('touchend', e => { if (y0 == null || !sh) return; const d = (e.changedTouches[0] || {}).clientY - y0; const s0 = sh; y0 = null; sh = null; if (d > 80) el._close(); else s0.style.transform = ''; }, { passive: true }); }   // 아래로 내려서 닫기
     el.onclick = e => { const t = e.target.closest('button');
-      if (!t) { if (e.target === el) close(); else if (e.target.classList.contains('q1s-pk')) { pick = ''; draw(); } return; }
+      if (!t) { if (e.target === el) close(); else if (e.target.classList.contains('q1s-pk')) { back(); draw(); } return; }
       if (t.hasAttribute('data-x')) return close();
-      if (t.hasAttribute('data-px')) { pick = ''; return draw(); }
+      if (t.hasAttribute('data-px')) { back(); return draw(); }
+      if (t.hasAttribute('data-adv')) { adv = !adv; q1Snd('pop', true); draw(); if (adv) { const g = el.querySelector('[data-adv]'); if (g && g.scrollIntoView) g.scrollIntoView({ block: 'start', behavior: 'smooth' }); } return; }
+      if (t.hasAttribute('data-nasm')) { pick = 'nasm'; nasMsg = ''; q1Snd('pop', true); return draw(); }
       if (t.hasAttribute('data-czinv')) { if (!czInvCan()) return; q1Snd('pop', true); q1Call('czInv'); return; }   // v36.01 : 컴퓨존 재고조사 (앱 안 · 덧대는 화면 cz_inv.js)
       if (t.dataset.p) { pick = t.dataset.p; q1Snd('pop', true); return draw(); }
       if (t.dataset.k) { if (t.dataset.k === 'q1czs') q1Call('czSkinSet', t.dataset.v);   /* v36.22 : 사진 업로드 화면은 폰(앱)에 저장 */
@@ -23439,12 +23449,12 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
       if (t.hasAttribute('data-fin')) { try { localStorage.setItem(q1PK('q1fin'), q1FinOn() ? '0' : '1'); } catch (x) { } return draw(); }
       if (t.hasAttribute('data-nason')) { const N = nasSt(); if (!N) return; if (!(N.id && N.has)) { pick = 'nas'; nasMsg = ''; return draw(); } q1Call('nasSetOn', !N.on); q1Snd('pop'); return draw(); }
       if (t.hasAttribute('data-nasacc')) { pick = 'nas'; nasMsg = ''; q1Snd('pop', true); return draw(); }
-      if (t.hasAttribute('data-nasnow')) { q1Call('nasNow'); q1Snd('pop'); const h = el.querySelector('.q1s-hint'); if (h) { h.textContent = '보내는 중이에요 · NAS에 닿으면 순서대로 올라가요'; h.classList.add('on'); clearTimeout(h._t); h._t = setTimeout(() => { h.classList.remove('on'); if (el.isConnected && !pick) draw(); }, 2600); } return; }
+      if (t.hasAttribute('data-nasnow')) { q1Call('nasNow'); q1Snd('pop'); const h = el.querySelector('.q1s-pk .q1s-hint') || el.querySelector('.q1s-hint'); if (h) { h.textContent = '보내는 중이에요 · NAS에 닿으면 순서대로 올라가요'; h.classList.add('on'); clearTimeout(h._t); h._t = setTimeout(() => { h.classList.remove('on'); if (el.isConnected && pick !== 'nas') draw(); }, 2600); } return; }
       if (t.hasAttribute('data-nasbat')) { q1Call('nasBattery'); return; }
       if (t.hasAttribute('data-naslogin')) { if (nasBusy) return; const id = (el.querySelector('#q1nid') || {}).value || '', pw = (el.querySelector('#q1npw') || {}).value || '';
         if (!id.trim() || !pw) { nasMsg = '아이디와 비밀번호를 넣어 주세요'; return draw(); }
         nasBusy = true; nasMsg = ''; draw(); q1Call('nasLogin', id.trim(), pw); return; }
-      if (t.hasAttribute('data-naslogout')) { q1Call('nasLogout'); nasMsg = ''; pick = ''; q1Snd('pop'); return draw(); }
+      if (t.hasAttribute('data-naslogout')) { q1Call('nasLogout'); nasMsg = ''; pick = 'nasm'; q1Snd('pop'); return draw(); }
       const i = t.dataset.i; if (!i) return;
       if (t.classList.contains('off')) { const h = el.querySelector('.q1s-hint'); if (h) { h.textContent = i === 'err' ? '오류 보내기는 CMOS 단계에서만 쓸 수 있어요' : '이어서 할 검수가 없어요 · 진행하다 멈춘 검수가 있을 때 눌러요'; h.classList.add('on'); clearTimeout(h._t); h._t = setTimeout(() => h.classList.remove('on'), 2600); } q1Snd('bad', true); return; }   // v35.56 : 흐린 버튼은 이유 안내
       el.remove();
@@ -27915,6 +27925,13 @@ html.q1v2 .q1c:has(.q1sbar) .q1lay,html.q1v2.q1fb .q1c:has(.q1sbar) .q1lay{paddi
 html[data-rot="1"].q1v2 .q1c:has(.q1sbar) .q1lay,html[data-rot="3"].q1v2 .q1c:has(.q1sbar) .q1lay{padding-bottom:14px!important}
 html.q1v2.q1fb .q1c:has(.q1sbar):after{height:calc(200px + var(--sab,0px))}
 .q1vs2 .q1s-x{width:40px;height:40px}
+/* v36.72 : 설정 정리 — 고급 접기 · NAS 한 줄 · 시트를 위 버튼보다 위에, 위 버튼 줄 아래까지만 */
+#q1vs.q1vs2{z-index:9000}
+.q1vs2 .q1s-sh{max-height:calc(100vh - 84px - var(--sat,0px))}
+.q1s-g .it em.w{color:#f59e0b}.q1s-g .it em.off{color:#a1a1aa}.q1s-g .it>span small .w{color:#f59e0b}
+.q1s-adv{display:flex;align-items:center;justify-content:space-between;gap:10px;width:calc(100% - 24px);margin:14px 12px 0;padding:13px 16px;border:0;border-radius:16px;background:#222226;color:#e4e4e7;font:600 14.5px/1.3 inherit;font-family:inherit;text-align:left}
+.q1s-adv small{display:block;font-size:11.5px;color:#71717a;font-weight:400;margin-top:3px}.q1s-adv i{font-style:normal;color:#71717a;font-size:16px;flex:none}
+.q1s-adv.on{border-radius:16px 16px 16px 16px;color:#60a5fa}
 </style>
 </body>
 </html>
