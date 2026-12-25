@@ -9947,7 +9947,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v36.75';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v36.76';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -22919,8 +22919,19 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
   const q1P = Q => { const P = {}; Q1K.forEach(k => { const x = Q.items[k]; if (x) P[k] = x.extra && x.extra.length ? Object.assign({}, x.it, { extraO: x.extra }) : x.it; }); if (Q.gone) P.gone = Q.gone; return P; };
   const q1Short = (s, n) => { s = String(s || ''); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
   // v35.52 : 조립QC 일반 촬영 모드 — 주문번호만 읽고 사양 대조 없이 촬영 (사람별 저장 · 주문번호 읽기 전에만 전환)
-  const q1GenOn = () => { if (!Q1V2) return false; try { return localStorage.getItem(q1PK('q1gen')) === '1'; } catch (e) { return false; } };
+  const q1GenOn = () => false;   // v36.76 : 조립QC 모드 하나로 (사양 / 일반 고르기 없앰) · 일반 촬영 흐름은 혼합 주문(사진만)에만 씀
   const q1G = Q => !!(Q1V2 && Q && !Q.practice && (Q.order ? Q.gen : q1GenOn()));
+  const q1CmWait = Q => !!(Q1V2 && Q && !Q.practice && !Q.gen && Q.step === 'free' && Q.E && Object.keys(Q.E).length && !Q.cmDone && !Q.result);   // v36.76 : 사진 단계 · 아직 CMOS 사진으로 대조 안 함
+  const Q1CMS = [/BIOS/i, /UEFI/i, /EZ\s*Mode|Advanced\s*Mode/i, /\bCPU\s*(Type|Name|Speed|정보)?\s*[:：]|Processor/i, /Memory\s*(Size|Info\w*|Speed)?\s*[:：]|Total\s*Memory|DRAM\s*(Freq|Status|Info)/i, /Storage\s*(Info|Config)|SATA\s*(Info|Config)/i, /Boot\s*(Priority|Menu|Option)/i, /System\s*(Date|Time|Info)/i, /Temperature|Voltage|°C|℃|\bRPM\b/i];   // v36.76 : CMOS 화면에만 나오는 말
+  const Q1CMW = [/NVMe/i, /M\.2_\d/i, /SATA\d?G?_?\d\s*[:：]?/i, /Language|\bEsc\b|\bF[1-9]\b/i];   // 보드 인쇄 · SSD 라벨에도 나올 수 있는 말
+  function q1CmosLike(Q, o) {   // v36.76 : 찍은 사진이 CMOS 화면인지 (주문서 · 본체 사진은 아님) — 본체 사진을 CMOS 로 잘못 보면 엉뚱한 확인 창이 뜨므로 깐깐하게
+    if (!o || !Array.isArray(o.lines) || !o.lines.length) return false;
+    const txt = q1Text(o.lines); if (txt.replace(/\s/g, '').length < 12 || q1DocLike(Q, txt)) return false;
+    const st = Q1CMS.filter(r => r.test(txt)).length, wk = Q1CMW.filter(r => r.test(txt)).length;
+    if (st >= 2) return true; if (!st && !wk) return false;
+    let R = {}; try { R = q1CmMatch(Q, txt) || {}; } catch (e) { }
+    const hit = Object.keys(Q.E || {}).filter(k => R[k] && (R[k].st === 'ok' || R[k].st === 'bad')), cm = hit.some(k => k === 'cpu' || k === 'mem');
+    return st >= 1 && (wk >= 1 || hit.length >= 1) || wk >= 1 && cm || wk >= 2 && hit.length >= 1; }
   const q1DocDone = Q => !!(Q.order && (q1G(Q) || ['cpu', 'mem', 'ssd'].every(k => Q.items[k] || (Q.nob && Q.nob[k]))));   // v32.22 : 미구매 표시한 부품은 없어도 됨
   const q1NobLab = k => k === 'mem' ? '메모리 미구매 · 테스트 메모리 (대조 안 함)' : (Q1_CAT[k] || k) + ' 미구매 · 고객 부품 (대조 안 함)';
 
@@ -23038,8 +23049,8 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
   function q1Intro(force) {
     try { if (!force && localStorage.getItem('q1intro') === '1') return; localStorage.setItem('q1intro', '1'); } catch (e) { }
     const P = [['1', '주문서 읽기', ['주문서에 카메라를 가까이 대세요', '주문번호 · CPU · 메모리 · 저장장치를 하나씩 비추기', '읽힌 곳에 초록 체크가 붙어요', '천천히 아래로 비추세요 · 미구매 부품은 그 칩을 길게 누르세요']],
-      ['2', 'CMOS 대조', ['사양 글자에 가까이 대면 자동 비교', '전부 일치하면 물러나서 화면 전체를 촬영', '주문번호는 사진에 같이 저장돼요', '다르면 빨간 표시 → 부품 확인']],
-      ['3', '본체 · 마감', ['본체를 찍고 [마감]', '초점: 화면 누르기', '확대: 오른쪽 위 1x 버튼 · 두 손가락']]];
+      ['2', '사진 촬영', ['CMOS 화면 한 장과 본체를 찍으세요', 'CMOS 사진은 주문서와 조용히 맞춰 봐요', '다르거나 안 보이는 사양만 [맞아요] · [달라요]로 물어봐요', '주문번호는 사진에 같이 저장돼요']],
+      ['3', '마감', ['[마감]을 누르면 끝', 'CMOS 사진이 없으면 한 번 알려 줘요', '본체가 섞인 주문은 사진만 받아요', '초점: 화면 누르기']]];
     let i = 0; const el = document.createElement('div'); el.className = 'q1intro';
     const draw = () => { el.innerHTML = `<div><div class="hd"><div class="n">${P[i][0]}</div><b>${P[i][1]}</b><small>${i + 1} / ${P.length}</small></div><ul>${P[i][2].map(s => `<li>${esc(s)}</li>`).join('')}</ul><div class="dots">${P.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div><div class="q1ask-b"><button type="button" data-x>${i ? '이전' : '건너뛰기'}</button><button type="button" class="primary" data-y>${i < P.length - 1 ? '다음' : '시작하기'}</button></div></div>`;
       el.querySelector('[data-x]').onclick = () => { if (i) { i--; draw(); } else el.remove(); };
@@ -23058,12 +23069,12 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     const kpi = (v, u, l, s2) => `<div><b>${v}<small>${u}</small></b><span>${l}</span><em>${s2}</em></div>`;
     main.innerHTML = head + `<div class="pgb q1adm">
       <div class="card q1kpi">${kpi(tN, '건', '검수', '최근 2주')}${kpi(tN ? Math.round(tOk * 100 / tN) : '—', tN ? '%' : '', '일치율', '사진이 주문서와 맞음 · ' + tOk + '건')}${kpi(tSk, '건', '직접 확인', '맞아요 · 미확인 진행')}${kpi(tRd, '건', '달라요', '최근 현장 기록 80개 중')}</div>
-      <div class="card"><h3>최근 2주</h3><p class="muted">직접 확인 = 사진에서 다르거나 못 읽어 검수자가 [맞아요]로 확인한 건 (v36.65까지는 저장장치 미확인 진행) · 다름 확인 후 진행 = 매니저 알림 간 건 (예전 방식)</p>
+      <div class="card"><h3>최근 2주</h3><p class="muted">직접 확인 = 사진에서 다르거나 못 읽어 검수자가 [맞아요]로 확인한 건 · v36.76부터 CMOS 사진 없이 마감한 건과 혼합 주문(사진만)도 여기에 셈 (v36.65까지는 저장장치 미확인 진행) · 다름 확인 후 진행 = 매니저 알림 간 건 (예전 방식)</p>
       <table class="list"><thead><tr><th>날짜</th><th>검수</th><th>확인됨</th><th>직접 확인</th><th>다름 확인 후 진행</th><th>자동 촬영</th><th>평균 시간</th></tr></thead><tbody>${(d.days || []).map(x => `<tr><td>${esc(x.d)}</td><td>${x.n}</td><td>${x.ok}</td><td>${x.skip || 0}</td><td>${x.bad ? `<b style="color:#b42318">● ${x.bad}</b>` : 0}</td><td>${pc(x.auto, x.n)}</td><td>${x.sec ? x.sec + '초' : '—'}</td></tr>`).join('') || '<tr><td colspan="7" class="muted">아직 기록이 없습니다</td></tr>'}</tbody></table></div>
       ${(d.vend || []).length || (d.insp || []).length ? `<div class="card"><h3>최근 30일 · 보드별 · 검수자별</h3><p class="muted">보드별 직접 확인 비율이 높으면 그 보드는 CMOS 사진에 사양이 잘 안 보이는 것 · 검수자별은 참고용</p><div style="display:flex;gap:18px;flex-wrap:wrap">
         <table class="list" style="flex:1;min-width:260px"><thead><tr><th>보드</th><th>검수</th><th>직접 확인</th><th>비율</th></tr></thead><tbody>${(d.vend || []).map(x => `<tr><td>${esc(x.v || '모름')}</td><td>${x.n}</td><td>${x.skip}</td><td>${pc(x.skip, x.n)}</td></tr>`).join('')}</tbody></table>
         <table class="list" style="flex:1;min-width:260px"><thead><tr><th>검수자</th><th>검수</th><th>직접 확인</th><th>다름 확인</th><th>직접 확인 · 다름 비율</th></tr></thead><tbody>${(d.insp || []).map(x => `<tr><td>${esc(x.by || '')}</td><td>${x.n}</td><td>${x.skip}</td><td>${x.bad}</td><td>${pc(x.skip + x.bad, x.n)}</td></tr>`).join('')}</tbody></table></div></div>` : ''}
-      <details class="card q1fold"><summary>최근 검수 50건 · 눌러서 펼치기</summary><p class="muted">다름 확인 후 진행(빨강)을 맨 위에 모아 보여 줍니다</p><table class="list"><thead><tr><th>시간</th><th>주문</th><th>결과</th><th>조립</th><th>검수</th><th>내용</th></tr></thead><tbody>${(d.recent || []).slice().sort((a, b) => (b.result === 'bad') - (a.result === 'bad')).map(x => `<tr><td>${esc(String(x.at || '').replace('T', ' ').slice(5, 16))}</td><td>${esc(x.order)}</td><td>${x.result === 'ok' ? '<b style="color:#15803d">확인됨</b>' : x.result === 'skip' ? '<b style="color:#6b7280">직접 확인</b>' : '<b style="color:#b42318">● 다름 확인 후 진행</b>'}</td><td>${esc(x.who || '—')}</td><td>${esc(x.by || '')}</td><td class="l">${esc(bad(x))}${(m => m ? [m.redo && m.redo.length ? ' [달라요 ' + m.redo.length + '회 뒤 다시 검수]' : '', m.tags && m.tags.chg && m.tags.chg.length ? ' [변경 ' + m.tags.chg.map(k => Q1_CAT[k] || k).join('·') + ']' : '', m.tags && m.tags.os ? ' [OS]' : '', m.tags && m.tags.st ? ' [안정화]' : '', m.vendor ? ' · ' + m.vendor : ''].join('') : '')(x.seen && x.seen.meta)}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">없음</td></tr>'}</tbody></table></details>
+      <details class="card q1fold"><summary>최근 검수 50건 · 눌러서 펼치기</summary><p class="muted">다름 확인 후 진행(빨강)을 맨 위에 모아 보여 줍니다</p><table class="list"><thead><tr><th>시간</th><th>주문</th><th>결과</th><th>조립</th><th>검수</th><th>내용</th></tr></thead><tbody>${(d.recent || []).slice().sort((a, b) => (b.result === 'bad') - (a.result === 'bad')).map(x => `<tr><td>${esc(String(x.at || '').replace('T', ' ').slice(5, 16))}</td><td>${esc(x.order)}</td><td>${x.result === 'ok' ? '<b style="color:#15803d">확인됨</b>' : x.result === 'skip' ? '<b style="color:#6b7280">' + (x.seen && x.seen.meta && x.seen.meta.mixed ? '혼합 · 사진만' : x.seen && x.seen.meta && x.seen.meta.nocm ? 'CMOS 없음' : '직접 확인') + '</b>' : '<b style="color:#b42318">● 다름 확인 후 진행</b>'}</td><td>${esc(x.who || '—')}</td><td>${esc(x.by || '')}</td><td class="l">${esc(bad(x))}${(m => m ? [m.redo && m.redo.length ? ' [달라요 ' + m.redo.length + '회 뒤 다시 검수]' : '', m.tags && m.tags.chg && m.tags.chg.length ? ' [변경 ' + m.tags.chg.map(k => Q1_CAT[k] || k).join('·') + ']' : '', m.tags && m.tags.os ? ' [OS]' : '', m.tags && m.tags.st ? ' [안정화]' : '', m.vendor ? ' · ' + m.vendor : ''].join('') : '')(x.seen && x.seen.meta)}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">없음</td></tr>'}</tbody></table></details>
       <details class="card q1fold"><summary>현장 기록 (인식 지연 · 오류 · 달라요) · 눌러서 펼치기</summary><table class="list"><thead><tr><th>시간</th><th>사람</th><th>종류</th><th>내용</th><th>앱</th></tr></thead><tbody>${(d.logs || []).map(x => `<tr><td>${esc(String(x.at || '').replace('T', ' ').slice(5, 16))}</td><td>${esc(x.who || '')}</td><td>${esc({ 'slow-doc': '주문서 지연', 'slow-cmos': 'CMOS 지연', forced: '불일치 진행', unread: '저장장치 미확인', 'diff-go': '다름 확인 진행', 'diff-redo': '달라요 · 다시 검수', 'cm-conf': '맞아요 · 직접 확인', 'save-rej': '저장 거절 (폰 보관)', 'cm-blank': 'CMOS 사진 글자 없음', 'cm-noshot': 'CMOS 사진 안 옴', cam: '카메라', js: '화면 오류', save: '저장' }[x.k] || x.k)}</td><td class="l">${esc(x.m || '')}</td><td>${esc(x.v || '')}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">없음</td></tr>'}</tbody></table></details></div>`;
   }
 
@@ -23080,7 +23091,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     return 'exit';
   };
   // v31.89 : 진행 상황을 폰에 저장 → 앱을 껐다 켜도 [이어서 하기] (하루 지나면 버림)
-  const Q1SAVE = ['step', 'ph', 'order', 'picN', 'items', 'tags', 'gone', 'chgOk', 'E', 'E2', 'cm', 'bad', 'w', 'cov', 'cshots', 'docShot', 'shots', 'result', 'saved', 'bodyN', 'bodyI', 'set', 'mb', 'vga', 'mbSee', 'vgaSee', 'gen'];
+  const Q1SAVE = ['cmDone', 'mixed', 'step', 'ph', 'order', 'picN', 'items', 'tags', 'gone', 'chgOk', 'E', 'E2', 'cm', 'bad', 'w', 'cov', 'cshots', 'docShot', 'shots', 'result', 'saved', 'bodyN', 'bodyI', 'set', 'mb', 'vga', 'mbSee', 'vgaSee', 'gen'];
   function q1Save() { try { const Q = S.q1; if (!Q || Q.practice || !Q.order || !['doc', 'cmos', 'cmp'].concat(Q1V2 ? ['free'] : []).includes(Q.step)) return; /* v33.54 : 조립QC 는 본체 촬영 단계도 저장 */ const o = { t: Date.now(), me: S.me && S.me.id }; Q1SAVE.forEach(k => { o[k] = Q[k]; }); if (o.step === 'cmp') o.step = 'cmos'; if (o.step === 'cmos') o.ph = 'fit'; localStorage.setItem('q1prog', JSON.stringify(o)); } catch (e) { } }
   function q1Saved() { try { const o = JSON.parse(localStorage.getItem('q1prog') || 'null'); if (!o || !o.order || Date.now() - o.t > 864e5 || (S.me && o.me && o.me !== S.me.id)) return null; return o; } catch (e) { return null; } }
   const q1Unsave = () => { try { localStorage.removeItem('q1prog'); } catch (e) { } };
@@ -23091,7 +23102,17 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     Q.bodyI = (Q.bodyI || 1) + 1; Q.cm = {}; Q.bad = {}; Q.w = {}; Q.cov = {}; Q.skipK = null; Q.conf = null; Q.cmBlank = 0; Q.unT0 = 0; Q.badAt = 0; Q.cshots = 0; Q.shotK = {}; Q.pgC = 0; Q.pgSig = ''; Q.shots = 0; Q.result = null; Q.saved = null; Q.ready = false; Q.cheered = 0; Q.forced = false; Q.autoShot = false; Q.partial = null; Q.altHit = {}; Q.busyShot = false; Q.fitC = 0; Q.msg = '';
     if (Q.vis) Object.keys(Q.vis).forEach(k => { if (k[0] === '@') delete Q.vis[k]; });
     Q.step = 'cmos'; Q.ph = 'guide'; Q.tCm = Date.now(); q1Snd('pop'); renderQc1(); }
-  function q1Close() { const Q = S.q1; if (Q.order && !Q.practice && !(q1More(Q))) S.q1.czLast = Q.order;   /* v35.63 : 마감한 주문 → 카메라 화면에 [조립완료 사진 업로드] */ if (Q.gen && Q.step === 'free') { const od = Q.order, n = Q.shots || 0; q1Unsave(); q1Reset(); renderQc1(); setTimeout(() => q1Cheer('✓ ' + od + ' · ' + n + '장 저장 · 마감'), 150); return; }   /* v35.52 : 일반 촬영 = 마감하면 끝 */ if (q1More(Q)) return q1NextBody(Q); const last = { order: Q.order, result: Q.result, shots: Q.shots }; q1Unsave(); q1Reset(); S.q1.last = last; renderQc1(); }
+  async function q1NoCmAsk(Q) {   // v36.76 : CMOS 사진 없이 마감 → 한 번 알림 · 그냥 마감하면 'CMOS 없음'으로 기록
+    if (Q.asking) return; Q.asking = true; q1Call('pause', true); q1Snd('bad', true);
+    const go = await q1Ask('<div class="q1v2rs"><h4><i>!</i>CMOS 사진이 없어요</h4><div class="bx"><div>주문<b class="o">' + esc(Q.order || '') + '</b></div><div>찍은 사진<b>' + (Q.shots || 0) + '장</b></div></div><small>CMOS 화면을 한 장 찍으면 주문서와 사양을 맞춰 봐요. 찍었는데도 이 창이 뜨면 화면 전체가 보이게 다시 찍거나 [그냥 마감]을 눌러 주세요.</small></div>', 'CMOS 찍기', false, '그냥 마감', 1);
+    Q.asking = false; if (S.q1 !== Q) return; q1Call('pause', false);
+    if (go) { q1Cheer('CMOS 화면을 찍어 주세요'); return q1Paint(); }
+    Q.nocm = 1; Q.skipK = Object.keys(Q.E || {}); Q.conf = null; q1Log('cm-none', Q.order + ' 사진 ' + (Q.shots || 0) + '장'); q1Finish(); q1Close(); }
+  function q1MixSave(Q) {   // v36.76 : 혼합 주문 = 사진만 · 기록은 남김 (직접 확인으로 셈 · 내용에 '혼합 주문 · 사진만')
+    try { const codes = {}; Q1K.forEach(k => { if (Q.items && Q.items[k]) codes[k] = { code: Q.items[k].it.code || '', n: Q.items[k].it.n || 1, reg: Q.items[k].reg }; });
+      const job = { order: Q.order, result: 'skip', expect: { codes }, seen: { meta: { mixed: 1, one: 1, photo: true, shots: Q.shots || 0, body: '1/1', sec: Q.t0 ? Math.round((Date.now() - Q.t0) / 1000) : 0 } }, appVer: q1Call('version') || '', t: Date.now() };
+      job.seen.meta.jt = job.t; q1QAdd(job); q1Send(job); } catch (e) { } }
+  function q1Close() { const Q = S.q1; if (q1CmWait(Q) && !Q.nocm) return q1NoCmAsk(Q); if (Q.mixed && Q.gen && Q.step === 'free' && Q.order && !Q.practice) q1MixSave(Q); if (Q.order && !Q.practice && !(q1More(Q))) S.q1.czLast = Q.order;   /* v35.63 : 마감한 주문 → 카메라 화면에 [조립완료 사진 업로드] */ if (Q.gen && Q.step === 'free') { const od = Q.order, n = Q.shots || 0; q1Unsave(); q1Reset(); renderQc1(); setTimeout(() => q1Cheer('✓ ' + od + ' · ' + n + '장 저장 · 마감'), 150); return; }   /* v35.52 : 일반 촬영 = 마감하면 끝 */ if (q1More(Q)) return q1NextBody(Q); const last = { order: Q.order, result: Q.result, shots: Q.shots }; q1Unsave(); q1Reset(); S.q1.last = last; renderQc1(); }
 
   // v32.19 : 왼쪽 수량 칸 '2개'를 코드와 같은 높이에서 찾아 수량으로 (기본 사양 메모리 2개 등 — 코드는 한 번만 찍힘)
   function q1QtyFix(lines, M) {
@@ -23421,8 +23442,8 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
       const main = `<div class="q1s-sh" data-sh><div class="q1s-gb" data-gb></div><div class="q1s-hd"><div><b>검수 설정</b><small>${esc(S.me.name || '')}</small></div><button type="button" class="q1s-x" data-x aria-label="닫기">✕</button></div>
         ${nasRow()}
         <div class="q1s-hint"></div>
-        <button type="button" class="q1s-adv${adv ? ' on' : ''}" data-adv><span>고급 설정<small>${adv ? '바꿀 일이 거의 없는 항목이에요' : (GN ? '자동 넘김' : '자동 넘김 · 확인 카드 · 주문번호 안내 · 마감 확인')}</small></span><i>${adv ? '▴' : '▾'}</i></button>
-        ${adv ? `<div class="q1s-g q1s-g1">${row('q1auto')}${GN ? '' : row('q1card') + row('q1gd') + `<button type="button" class="it" data-fin><span>마감 때 최종 사양 확인</span><i class="q1s-sw${fin ? ' on' : ''}"></i></button>`}</div>` : ''}   <!-- v36.74 : 제목 없이 한 묶음 · 지금 모드에 맞는 것만 · 사양표 진하기 88% · 업로드 화면 A 고정 -->
+        <button type="button" class="q1s-adv${adv ? ' on' : ''}" data-adv><span>고급 설정<small>${adv ? '바꿀 일이 거의 없는 항목이에요' : (GN ? '자동 넘김' : '자동 넘김 · 확인 카드 · 마감 확인')}</small></span><i>${adv ? '▴' : '▾'}</i></button>
+        ${adv ? `<div class="q1s-g q1s-g1">${row('q1auto')}${GN ? '' : row('q1card') + `<button type="button" class="it" data-fin><span>마감 때 최종 사양 확인</span><i class="q1s-sw${fin ? ' on' : ''}"></i></button>`}</div>` : ''}   <!-- v36.74 : 제목 없이 한 묶음 · 지금 모드에 맞는 것만 · 사양표 진하기 88% · 업로드 화면 A 고정 -->
         <button type="button" class="q1s-out" data-i="out">로그아웃</button>
         <div class="q1s-v">조립QC · ${esc(APP_VER)}${q1Call('version') ? ' · 앱 ' + esc(q1Call('version')) : ''} · 흔들림 기준 엄격</div></div>`;
       const pk = pick === 'nas' ? nasSheet() : pick === 'nasm' ? nasMain() : pick ? `<div class="q1s-pk"><div class="q1s-sh"><div class="q1s-gb"></div><div class="q1s-hd"><div><b>${OPT[pick][0]}</b></div><button type="button" class="q1s-x" data-px aria-label="닫기">✕</button></div>${OPT[pick][2].map(([v, t, d]) => `<button type="button" class="q1s-op${cur(pick) === v ? ' on' : ''}" data-k="${pick}" data-v="${v}"><i></i><span>${t}<small>${d}</small></span></button>`).join('')}</div></div>` : '';
@@ -23787,7 +23808,8 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     if (/^연습_/.test(o.tag || '')) { Q.pracShot = 0; q1Call('pause', false); q1Paint(); return; }
     if (o.saved) setTimeout(q1GvRefresh, 600);
     if (o.saved && o.uri && Q1V2 && Q.order && !Q.practice) { const u = o.uri, od = Q.order, nm = (S.me && S.me.name) || ''; setTimeout(() => q1Call('nasAdd', u, od, nm), 1500); }   // v35.61 : NAS 보낼 목록 (앱 1.0.7+ · 주문번호 도장 뒤에 · 흔들려 지운 사진은 앱이 건너뜀)
-    if (o.saved && typeof o.sharp === 'number' && (Q.step === 'free' || (Q.step === 'doc' && /^전표/.test(o.tag || ''))) && o.sharp < q1BlurMin()) {   // v33.36 : 흔들린 사진은 지우고 다시 찍게 함 (구버전 앱은 sharp 없음 → 건너뜀)
+    const cmL = o.saved && q1CmWait(Q) && q1CmosLike(Q, o);   // v36.76 : 사진 단계에서 찍힌 CMOS 화면
+    if (!cmL && o.saved && typeof o.sharp === 'number' && (Q.step === 'free' || (Q.step === 'doc' && /^전표/.test(o.tag || ''))) && o.sharp < q1BlurMin()) {   // v33.36 : 흔들린 사진은 지우고 다시 찍게 함 (구버전 앱은 sharp 없음 → 건너뜀)
       q1Log('blur', Q.step + ' ' + o.sharp.toFixed(1) + ' ' + (o.tag || '')); if (o.uri) q1Call('photoDelete', o.uri); q1Snd('bad'); q1Call('pause', false);
       q1Cheer('흔들렸어요 · 다시 찍어 주세요', true, true); q1Paint(); return; }
     if (/^전표/.test(o.tag || '') && Q.step === 'doc') {
@@ -23806,6 +23828,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
       const toCmos = () => { const PP = q1P(Q), PA = q1PAlt(PP); Q.E = q1Expect(PP); Q.E2 = q1Expect2(PP); Q.EA = PA ? q1Expect(PA) : null; Q.E2A = PA ? q1Expect2(PA) : null; Q.altHit = {}; if (Q.redo && Q.redo.order === Q.order && Q.redo.bodyI <= (Q.bodyN || 1)) Q.bodyI = Q.redo.bodyI; Q.redo = null; Q.conf = null; Q.cmBlank = 0; Q.bodyI = Q.bodyI || 1; Q.varDone = Q.varDone || { chg: 0, base: 0 }; Q.cm = {}; Q.bad = {}; Q.w = {}; Q.cov = {}; Q.skipK = null; Q.unT0 = 0; Q.badAt = 0; Q.cshots = 0; Q.shotK = {}; Q.pgC = 0;
         Object.keys(Q.man || {}).forEach(m => Object.keys(Q.E).forEach(k => { if (k === m || k.indexOf(m) === 0) delete Q.E[k]; }));   // 오류 보고한 부품 = 자동 대조 빼고 직접 확인
         if (!Object.keys(Q.E).length && !Object.keys(Q.man || {}).length) { Q.msg = '대조할 사양을 만들지 못했습니다 · 주문서를 다시 읽어 주세요'; Q.ph = 'read'; return renderQc1(); }
+        if (Q1V2 && !Q.practice) { Q.step = 'free'; Q.ph = ''; Q.cmDone = 0; Q.result = ''; Q.saved = null; Q.shots = 0; Q.nocm = 0; Q.tCm = Date.now(); Q.vendor = ''; q1Snd('pop'); renderQc1(); q1Save(); setTimeout(() => { if (S.q1 === Q) q1Cheer('주문 ' + Q.order + ' · CMOS 화면과 본체를 찍어 주세요'); }, 120); return; }   // v36.76 : 모드 하나 — 주문서 다음 바로 사진 단계 (CMOS 사진이 찍히면 조용히 대조)
         Q.step = 'cmos'; Q.ph = 'guide'; Q.cheered = 0; Q.fitC = 0; Q.tCm = Date.now(); Q.slowCm = 0; Q.autoShot = false; Q.vendor = ''; q1Snd('pop'); renderQc1(); };   // v32.78 : 주문번호 확인 + CMOS 세팅 안내 → [시작] 누르면 인식
       Q.busyShot = false; if (!Q.chgOk) return q1GoFit(Q, toCmos); return toCmos();
     }
@@ -23823,13 +23846,14 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
       { const ks0 = Object.keys(Q.E), nd = ks0.filter(k => !(Q.shotK || {})[k]); q1Stamp(o, nd.length ? nd : ks0, nd.length > 0 && nd.length < ks0.length); }
       return q1Finish();   // v31.93 : 비교 화면 없음 — 일치면 정상, [불일치로 진행]이면 불일치 기록 + 검수자·담당 매니저 알림
     }
+    if (cmL) { Q.shots++; q1Log('cm-auto', Q.order + ' 사진 ' + Q.shots + '장째'); return q1CmPhoto(o); }   // v36.76 : CMOS 사진 → 대조 (다 맞으면 조용히 저장 · 다르거나 안 보이면 그 항목만 확인 창)
     if (Q.step === 'free') { Q.shots++; q1Save(); if (!o.saved) Q.msg = '저장하지 못했습니다'; else if (Q1V2 && o.uri && Q.order) { try { q1Call('stamp', o.uri, JSON.stringify({ order: Q.order, items: [] })); } catch (e) { } } q1Paint(); }   // v33.45 : 조립QC 본체 사진도 주문번호
   };
 
   function q1GenGo(Q) {   // v35.52 : 일반 촬영 — 주문번호만 확인하고 바로 촬영 단계 (CMOS · 사양 카드 · 결과 기록 없음)
     if (Q.autoT) { clearTimeout(Q.autoT); Q.autoT = 0; }
     Q.gen = true; Q.bodyN = 1; Q.bodyI = 1; /* v36.36 : 일반 촬영은 본체 대수와 상관없이 [마감] 하나로 끝 */ Q.chgAsk = 0; Q.chgOk = 'gen'; Q.result = ''; Q.saved = true; Q.step = 'free'; Q.shots = 0; Q.E = null; q1Snd('pop'); renderQc1(); q1Save();
-    setTimeout(() => { if (S.q1 === Q) q1Cheer('주문 ' + Q.order + ' · 일반 촬영'); }, 120); }
+    setTimeout(() => { if (S.q1 === Q) q1Cheer('주문 ' + Q.order + (Q.mixed ? ' · 혼합 주문 · 사진만' : ' · 일반 촬영')); }, 120); }
   // v36.66 : 조립QC 사양 검수 — 찍은 CMOS 사진으로 대조 → 다르거나 못 읽은 항목은 찍은 사람에게만 확인 창 (막지 않음)
   const q1TryMap = () => { try { const m = JSON.parse(localStorage.getItem('q1try') || '{}') || {}; const now = Date.now(); Object.keys(m).forEach(k => { if (!m[k] || now - (m[k].t || 0) > 864e5) delete m[k]; }); return m; } catch (e) { return {}; } };
   const q1TryGet = od => { const m = q1TryMap(); return od && m[od] ? m[od].n || 0 : 0; };
@@ -23889,16 +23913,17 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
   async function q1Finish() {
     const Q = S.q1, ks = Object.keys(Q.E || {});
     const skK = Q.skipK || [], result = ks.length && ks.every(k => Q.cm[k] === 'ok') ? 'ok' : ks.length && !ks.some(k => Q.cm[k] === 'bad') && ks.every(k => Q.cm[k] === 'ok' || skK.includes(k)) ? 'skip' : 'bad';   // v35.66 : skip = 저장장치 미확인 진행
-    Q.result = result; Q.saved = null; Q.step = 'free'; Q.shots = 0; q1Unsave(); renderQc1();
-    if (result === 'ok') setTimeout(() => q1Cheer('사양 일치 · 저장'), 120); else if (result === 'skip') setTimeout(() => q1Cheer(Q1V2 ? '직접 확인 · 기록하고 진행' : '저장장치 미확인 · 기록하고 진행', false, true), 120);
-    if (q1CardMode() === 'cmos' && !Q.practice && (Q.bodyI || 1) === 1 && Q.chgOk !== 'unread') setTimeout(async () => {   // v33.39 : CMOS 다음에 사양 확인 카드
+    const mg = Q1V2 && !Q.practice && Q.step === 'free';   // v36.76 : 모드 하나 — 사진 단계에서 대조 (장수 유지 · 이어서 하기 유지)
+    Q.result = result; Q.saved = null; Q.cmDone = 1; if (mg) { q1Save(); q1Call('pause', false); } else { Q.step = 'free'; Q.shots = 0; q1Unsave(); } renderQc1();
+    if (Q.nocm) { } else if (result === 'ok') setTimeout(() => q1Cheer('사양 일치 · 저장'), 120); else if (result === 'skip') setTimeout(() => q1Cheer(Q1V2 ? '직접 확인 · 기록하고 진행' : '저장장치 미확인 · 기록하고 진행', false, true), 120);
+    if (q1CardMode() === 'cmos' && !Q.practice && !Q.nocm && (Q.bodyI || 1) === 1 && Q.chgOk !== 'unread') setTimeout(async () => {   // v33.39 : CMOS 다음에 사양 확인 카드
       if (S.q1 !== Q) return; q1Call('pause', true); Q.asking = true;
       await q1Ask(Q1V2 ? q1V2Card(Q) : '<div class="q1chk">👀 사양이 주문서와 같은지 확인하세요</div>' + q1SpecCard(Q), '맞음', false, '닫기');
       Q.asking = false; if (S.q1 === Q) q1Call('pause', false); }, 900);
     { const P = q1Part(Q); if (P) { const D = Q.varDone = Q.varDone || { chg: 0, base: 0 }, v = Object.keys(Q.altHit || {}).length ? 'base' : 'chg'; D[v]++; if (D[v] > P[v]) setTimeout(() => q1Cheer((v === 'chg' ? '변경' : '기본') + ' 사양이 주문서보다 많아요 · 확인하세요', true, true), 1300); } }   // v32.87
     const seen = {}; ks.forEach(k => { seen[k] = { st: Q.cm[k] || 'wait', seen: Q.bad[k] ? Q.bad[k].seen : '' }; if (Q.w[k] && Q.w[k].st) seen[k].w = { st: Q.w[k].st, seen: Q.w[k].seen || '' }; });
     const codes = {}; Q1K.forEach(k => { if (Q.items[k]) codes[k] = { code: Q.items[k].it.code || '', n: Q.items[k].it.n || 1, reg: Q.items[k].reg }; });
-    seen.meta = { body: (Q.bodyI || 1) + '/' + (Q.bodyN || 1), alt: Object.keys(Q.altHit || {}), man: Object.keys(Q.man || {}), nob: Object.keys(Q.nob || {}).filter(k => Q.nob[k]), chgOk: Q.chgOk || '', tags: { os: !!(Q.tags && Q.tags.os), st: !!(Q.tags && Q.tags.st), chg: Q1K.filter(k => Q.items[k] && q1Chg(Q.items[k].it)).concat(Object.keys(Q.gone || {}).map(k => k + '빠짐')) }, vendor: Q.vendor || '', mb: Q.mb ? { br: Q.mb.br, c: Q.mb.c || '', see: Q.mbSee && Q.mbSee.st ? Q.mbSee.v : '' } : null, vga: Q.vga ? { fam: Q.vga.fam, c: Q.vga.c || '', see: Q.vgaSee && Q.vgaSee.st ? Q.vgaSee.v : '' } : null, auto: !!Q.autoShot, forced: !!Q.forced && !Q.skipK, skip: skK, conf: Q.conf || null, photo: !!Q1V2, try: q1TryGet(Q.order) + 1, sec: Q.t0 ? Math.round((Date.now() - Q.t0) / 1000) : 0, docSec: Q.tDoc && Q.t0 ? Math.round((Q.tDoc - Q.t0) / 1000) : 0 };
+    seen.meta = { body: (Q.bodyI || 1) + '/' + (Q.bodyN || 1), alt: Object.keys(Q.altHit || {}), man: Object.keys(Q.man || {}), nob: Object.keys(Q.nob || {}).filter(k => Q.nob[k]), chgOk: Q.chgOk || '', tags: { os: !!(Q.tags && Q.tags.os), st: !!(Q.tags && Q.tags.st), chg: Q1K.filter(k => Q.items[k] && q1Chg(Q.items[k].it)).concat(Object.keys(Q.gone || {}).map(k => k + '빠짐')) }, vendor: Q.vendor || '', mb: Q.mb ? { br: Q.mb.br, c: Q.mb.c || '', see: Q.mbSee && Q.mbSee.st ? Q.mbSee.v : '' } : null, vga: Q.vga ? { fam: Q.vga.fam, c: Q.vga.c || '', see: Q.vgaSee && Q.vgaSee.st ? Q.vgaSee.v : '' } : null, auto: !!Q.autoShot, forced: !!Q.forced && !Q.skipK, skip: skK, conf: Q.conf || null, photo: !!Q1V2, one: mg ? 1 : 0, nocm: Q.nocm ? 1 : 0, shots: Q.shots || 0, try: q1TryGet(Q.order) + 1, sec: Q.t0 ? Math.round((Date.now() - Q.t0) / 1000) : 0, docSec: Q.tDoc && Q.t0 ? Math.round((Q.tDoc - Q.t0) / 1000) : 0 };
     { const H = q1TryHist(Q.order); if (H.length) seen.meta.redo = H; }   // v36.66 : 앞서 [달라요]로 다시 한 기록도 이 검수 기록에 같이 (현장 기록은 60일 뒤 지워짐)
     const job = { order: Q.order, result, expect: Object.assign({}, Q.E, { codes, x: Q.E2 }), seen, appVer: q1Call('version') || '', t: Date.now() };
     seen.meta.jt = job.t; q1QAdd(job);   // v36.66 : 보내기 전에 폰 보관함에 먼저 (보내는 중에 앱이 꺼져도 남음)
@@ -23962,7 +23987,8 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     if (Q.step === 'doc') return Q.ph === 'fit' ? ['1', '주문서 사진', '주문번호를 틀에 맞춘 뒤 셔터를 눌러 찍으세요'] : ['1', '주문서 읽기', Q1V2 && q1DocShown(Q) && !q1DocEnd(Q) ? '다 읽었어요 · 주문서 끝까지 비추거나 셔터를 누르세요' : '주문번호 · CPU · 메모리 · 저장장치'];
     if (Q.step === 'cmos' && Q1V2 && !Q.practice) return ['2', 'CMOS 사진', 'CMOS 화면 전체가 보이게 찍어 주세요 · 찍은 사진으로 대조해요'];   // v36.66
     if (Q.step === 'cmos') return ['2', 'CMOS 대조', Q.fitHint || (q1AllOk(Q) ? '뒤로 물러나 화면 전체가 보이게 · 찍으세요' : '사양 글자에 한 뼘 거리로 가까이 대세요')];
-    if (Q.step === 'free' && Q.gen) return ['일', '일반 촬영', (Q.shots || 0) ? '' : '자유롭게 찍고 [마감]을 누르세요'];
+    if (Q.step === 'free' && Q.gen) return ['일', Q.mixed ? '혼합 주문 · 사진만' : '일반 촬영', (Q.shots || 0) ? '' : '자유롭게 찍고 [마감]을 누르세요'];
+    if (q1CmWait(Q)) return ['2', '사진 촬영', 'CMOS 화면 한 장과 본체를 찍고 [마감]'];   // v36.76
     if (Q.step === 'free') { const T = Q.tags || {}; return ['3', '본체 촬영', T.os && T.st ? 'OS 설치 · 안정화 확인 후 [마감]' : T.os ? '윈도우 설치 확인 후 [마감]' : T.st ? '안정화 진행 확인 후 [마감]' : '자유롭게 찍고 [마감]을 누르세요']; }
     return ['', '', ''];
   }
@@ -24083,6 +24109,8 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
       h += q1TagPills(Q, pill);
     } else if (Q.step === 'free' && Q.gen) {   // v35.52 : 일반 촬영 — 결과 없이 주문번호 · 장수만
       h += pill('gen', '사진 ' + (Q.shots || 0) + '장');   // v35.59 : 주문번호는 위 줄에만
+    } else if (q1CmWait(Q)) {   // v36.76 : 아직 CMOS 사진 전
+      h += pill('wt', 'CMOS 사진 기다리는 중') + pill('', '사진 ' + (Q.shots || 0) + '장');
     } else if (Q.step === 'free') {
       h += pill(Q.result === 'ok' ? 'ok' : Q.result === 'skip' ? 'un' : 'bad', (Q.result === 'ok' ? '✓ 일치 · ' : Q.result === 'skip' ? (Q1V2 ? '직접 확인 · ' : '? 미확인 진행 · ') : '✕ 다름 확인 후 진행 · ') + esc(Q.order)) + pill(Q.saved === false || Q.saved === 'rej' ? 'bad' : '', Q.saved === true ? '저장됨' : Q.saved === false ? '저장 실패' : Q.saved === 'rej' ? '저장 거절 · 폰 보관' : Q.saved === 'login' ? '로그인 후 전송' : Q.saved === 'queued' ? '폰에 보관 · 자동 전송' : '저장 중…') + (Q1V2 ? (Q1_SEQ && (Q.bodyN || 1) > 1 ? pill('', '본체 ' + (Q.bodyI || 1) + '/' + Q.bodyN + '대') : '') + pill('', '사진 ' + (Q.shots || 0) + '장') + (Q.vgaSee && Q.vgaSee.st ? pill(Q.vgaSee.st === 'ok' ? 'ok' : 'bad', (Q.vgaSee.st === 'ok' ? '그래픽 ✓ ' : '그래픽 ✕ ') + esc(Q1_FAM[Q.vgaSee.v] || Q.vgaSee.v)) : '') : pill('', '본체 ' + Q.shots + '장')) + q1TagPills(Q, pill);   // v33.54 : 조립QC — 사진 장수와 본체 대수를 나눠 표시
     }
@@ -24146,9 +24174,9 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     q1Call('pause', true); q1Snd('bad'); try { q1Log('mixed', (Q.order || '?') + ' 본체 ' + sets.map(x => x.o.c).join(',') + ' · CPU ' + cpus.map(x => x.o.code).join(',')); } catch (e) { }
     const cpuOf = o => { const m = String(q1Full(o) || '').match(/(\d{4,5}X3D|\d{4,5}(?:GT|GE|XT|KF|K|F|G|X|T)?|울트라\s*\d\s*\d{3}[A-Z]{0,2})/i); return m ? m[1] : q1Short(o.name || q1Full(o), 14); };
     const rows = (sets.length >= 2 ? sets.map(x => qsetShort(x.o)) : cpus.map(x => 'CPU ' + cpuOf(x.o))).map((t, i) => `<div class="q1mxw-pc"><b>본체 ${i + 1}</b><span>${esc(t)}</span></div>`).join('');
-    const yes = await q1Ask(`<div class="q1mxw"><h4><i>!</i>조립QC로 진행하지 않는 주문</h4><div class="o">주문 ${esc(Q.order || '')}</div>${rows}<p>서로 다른 본체가 섞인 주문(웍스 · 추천 · 일반 조합)은 <u>조립QC 앱으로 진행하지 않습니다.</u></p><p class="big">기본 카메라로 진행하세요.</p><small>잘못 감지된 것 같으면 [다시 읽기]</small></div>`, '확인 · 처음으로', false, '다시 읽기');
+    const yes = await q1Ask(`<div class="q1mxw"><h4><i>!</i>본체가 섞인 주문이에요</h4><div class="o">주문 ${esc(Q.order || '')}</div>${rows}<p>이 주문은 사양 대조 없이 <u>사진만 받아요.</u></p><p>다음 주문부터는 원래대로 검수해요.</p><small>잘못 감지된 것 같으면 [다시 읽기]</small></div>`, '사진만 찍기', false, '다시 읽기');   // v36.76 : 막지 않고 이 주문만 사진만
     if (S.q1 !== Q) return;
-    if (yes) { q1Unsave(); const last = Q.last; q1Reset(); S.q1.last = last; S.q1.msg = '혼합 주문 ' + (Q.order || '') + ' · 기본 카메라로 진행하세요'; return renderQc1(); }
+    if (yes) { Q.mixed = 1; Q.gen = true; q1Call('pause', false); if (Q.order) return q1GenGo(Q); Q.msg = '혼합 주문 · 주문번호를 비춰 주세요'; return renderQc1(); }
     const b = $('[data-q1="docreset"]'); if (b) b.click(); else { q1Call('pause', false); }
   }
   function q1GuideHtml(Q) {   // v32.78 : 주문번호 확인 + CMOS 세팅 안내
@@ -24172,11 +24200,11 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
   // v35.53 : 조립QC 카메라 화면 — 삼성 기본 카메라 느낌 (위 검정 막대 · 배율 알약 · 아래 모드 탭) · 기능은 그대로
   function q1SbText(Q) {
     const od = Q.order ? esc(Q.order) : '', g = q1G(Q), dot = `<i class="${g ? 'g' : ''}"></i>`;
-    const dd = Q1V2 && !Q.practice ? '<b class="dd">▾</b>' : '';   // v36.69 : 위 가운데 = 모드 고르기 (아래 탭 없앰)
+    const dd = '';   // v36.76 : 모드 고르기 없앰 (위 가운데 = 주문번호)
     const tx = t => '<span class="t">' + t + '</span>';   // v36.70 : 글자가 길면 글자만 … (▾는 늘 보이게)
-    if (Q.step === 'doc') return dot + tx(Q1V2 && !Q.practice ? (od ? (g ? '일반' : '사양') + ' · ' + od : '모드 : ' + (g ? '일반' : '사양')) : (od ? '주문 ' + od : (g ? '일반 촬영' : '사양 검수'))) + dd;
+    if (Q.step === 'doc') return dot + tx(Q1V2 && !Q.practice ? (od ? '주문 ' + od : '조립 QC') : (od ? '주문 ' + od : (g ? '일반 촬영' : '사양 검수'))) + dd;
     if (Q.step === 'cmos') return dot + tx('CMOS · ' + od) + dd;
-    if (Q.step === 'free') return dot + tx((g ? '일반 촬영 · ' : '본체 촬영 · ') + od) + dd;
+    if (Q.step === 'free') return dot + tx((Q.mixed ? '혼합 · 사진만 · ' : g ? '일반 촬영 · ' : q1CmWait(Q) ? '사진 · ' : Q.result === 'ok' ? 'CMOS ✓ · ' : '본체 촬영 · ') + od) + dd;
     return ''; }
   const q1ZoomInfo = () => { try { const z = JSON.parse(q1Call('zoomInfo') || '{}'); return z && z.max ? z : null; } catch (e) { return null; } };
   function q1ZoomTo(Q, v) {   // 새 앱 = 배율 직접 (0.6 · 1 · 2 · 3) · 예전 앱 = 확대 비율로 비슷하게
@@ -24188,7 +24216,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
   function q1SamHtml(Q) {
     const z = q1ZoomInfo(), L = (z && z.min < 0.95 ? [0.6] : []).concat([1, 2, 3]), cur = Q.zr || 1; setTimeout(q1PfPos, 0); setTimeout(q1PfPos, 900);
     const fl = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>`;
-    return `<div class="q1sbar"><button type="button" class="q1tor${Q.torch ? ' on' : ''}" data-q1="torch" aria-label="플래시">${fl}</button>${q1RtOk() ? `<button type="button" class="q1rt" data-q1="ratio" aria-label="사진 비율">${Q1_RT[q1Rt()]}</button>` : ''}<div class="q1sbt" id="q1sbt" data-q1="mode" role="button">${q1SbText(Q)}</div></div><div class="q1bbar"></div>${typeof (q1B() || {}).setFit === 'function' && Q.step !== 'cmos' ? '<div class="q1pf" id="q1pf"><i></i><i></i><i></i><i></i></div>' : ''}
+    return `<div class="q1sbar"><button type="button" class="q1tor${Q.torch ? ' on' : ''}" data-q1="torch" aria-label="플래시">${fl}</button>${q1RtOk() ? `<button type="button" class="q1rt" data-q1="ratio" aria-label="사진 비율">${Q1_RT[q1Rt()]}</button>` : ''}<div class="q1sbt" id="q1sbt">${q1SbText(Q)}</div></div><div class="q1bbar"></div>${typeof (q1B() || {}).setFit === 'function' && Q.step !== 'cmos' ? '<div class="q1pf" id="q1pf"><i></i><i></i><i></i><i></i></div>' : ''}
       ${Q1V2 ? '' : `<div class="q1zp">`}${Q1V2 ? '' : L.map(v => `<button type="button" data-q1="zr" data-v="${v}" class="${v === cur ? 'on' : ''}">${v < 1 ? '.6' : v}</button>`).join('') + '</div>'}`; }   // v36.74 : 조립QC 배율 버튼 없앰 · 늘 1배
   async function renderQc1() {
     if (!APPCAM && S.me && ['관리자', '팀장'].includes(S.me.role)) return q1Admin();

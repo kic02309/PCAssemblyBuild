@@ -2,7 +2,7 @@
 // 사진 대조 · 확인 창 · 달라요 → 주문서부터 · 저장 거절/로그인 풀림/인터넷 끊김 보관 · 중복 저장 막기 · 여러 대 주문 · 셔터 살리기
 const { JSDOM, VirtualConsole, ResourceLoader } = require('jsdom'); const fs = require('fs');
 let html = fs.readFileSync(require('path').resolve(__dirname, '..', '..', 'index.html'), 'utf8').replace(/<script[^>]*src=[^>]*><\/script>/g, '');
-html = html.replace("if (/[?&]qtest=1/.test(location.search)) window.__q1t", "window.__q1x = { S, renderQc1, q1Reset, get q1DocEnd() { return q1DocEnd; }, get q1Flush() { return q1Flush; }, get q1Q() { return q1Q; } }; if (/[?&]qtest=1/.test(location.search)) window.__q1t");
+html = html.replace("if (/[?&]qtest=1/.test(location.search)) window.__q1t", "window.__q1x = { S, renderQc1, q1Reset, get q1DocEnd() { return q1DocEnd; }, get q1Flush() { return q1Flush; }, get q1Q() { return q1Q; }, get q1MixAsk() { return q1MixAsk; } }; if (/[?&]qtest=1/.test(location.search)) window.__q1t");
 const vc = new VirtualConsole(); const errs = []; vc.on('jsdomError', e => errs.push(String(e.message || e).slice(0, 300)));
 const calls = [], posts = []; let SRV = b => ({ ok: true, rows: [] }); const setSrv = f => { SRV = f; };
 const dom = new JSDOM(html, { url: 'https://example.test/index.html?ui=2', runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc, resources: new ResourceLoader({ userAgent: 'Mozilla/5.0 PCABCam/1.0.18 PCABQC/1' }),
@@ -102,7 +102,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   chk('redo kept', S.q1.redo && S.q1.redo.bodyI === 2, JSON.stringify(S.q1.redo));
   Object.assign(S.q1, { step: 'doc', ph: 'read', order: '29281269', bodyN: 2, chgOk: 'ok', items: { cpu: { it: { code: '1', name: '인텔 코어 i5-14400F', cap: '' } }, ssd: { it: { code: '2', name: 'SSD 512GB', cap: '512GB' } } } });
   cam({ k: 'shot', tag: '전표_29281269|29281269-1', saved: false, lines: [] }); await sleep(100);
-  chk('continue at body 2', S.q1.step === 'cmos' && S.q1.bodyI === 2 && !S.q1.redo, S.q1.step + ' ' + S.q1.bodyI);
+  chk('continue at body 2', S.q1.step === 'free' && S.q1.bodyI === 2 && !S.q1.redo, S.q1.step + ' ' + S.q1.bodyI);
   // 14) 달라요 history goes into the later save
   posts.length = 0; Object.assign(S.q1, { ph: 'fit', E: { cpu: '14400F', mem: 32, ssd: ['512GB'] } }); okShot('u12'); await sleep(400);
   const sv2 = posts.find(p => p.op === 'save1'); chk('redo history in save', sv2 && sv2.seen.meta.redo && sv2.seen.meta.redo.length === 1 && sv2.seen.meta.try === 2, JSON.stringify(sv2 && sv2.seen.meta));
@@ -120,7 +120,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   // 18) back from CMOS then forward clears per-attempt state
   Q = setup(); Object.assign(S.q1, { conf: { ssd: 'unread' }, cmBlank: 1, step: 'doc', ph: 'read', chgOk: 'ok', items: { cpu: { it: { code: '1', name: '인텔 코어 i5-14400F' } } } });
   cam({ k: 'shot', tag: '전표_29281269|29281269-1', saved: false, lines: [] }); await sleep(100);
-  chk('state cleared on re-entry', S.q1.step === 'cmos' && !S.q1.conf && !S.q1.cmBlank, JSON.stringify({ s: S.q1.step, c: S.q1.conf, b: S.q1.cmBlank }));
+  chk('state cleared on re-entry', S.q1.step === 'free' && !S.q1.conf && !S.q1.cmBlank, JSON.stringify({ s: S.q1.step, c: S.q1.conf, b: S.q1.cmBlank }));
 
   // 19) shot never comes back (app backgrounded) -> shutter revived after 10s
   Q = setup(); calls.length = 0; w.document.querySelector('#q1sh').click(); chk('busy after tap', S.q1.busyShot === true);
@@ -131,5 +131,47 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   setSrv(b => b.op === 'save1' ? { ok: false, msg: '로그인이 만료되었습니다' } : { ok: true, rows: [] });
   Q = setup(); okShot('u16'); await sleep(500);
   chk('expired -> kept in queue', job().length === 1, job().length);
+
+  // v36.76 : 모드 하나 — 주문서 다음 바로 사진 단계 · CMOS 사진이면 조용히 대조 · CMOS 없이 마감하면 한 번 묻기 · 혼합 주문은 사진만
+  w.localStorage.removeItem('q1queue'); S.token = 'x'; S.view = 'qc1'; setSrv(b => ({ ok: true, rows: [] }));
+  const one = () => { X.q1Reset(); Object.assign(S.q1, { step: 'doc', ph: 'read', order: '29281270', chgOk: 'ok', items: { cpu: { it: { code: '1', name: '인텔 코어 i5-14400F' } } }, t0: Date.now() }); X.renderQc1(); cam({ k: 'shot', tag: '전표_29281270|29281270-1', saved: false, lines: [] }); return S.q1; };
+  Q = one(); await sleep(150);
+  chk('one: doc -> photo step', S.q1.step === 'free' && S.q1.E && !S.q1.cmDone && !S.q1.result, S.q1.step + ' ' + JSON.stringify(S.q1.E));
+  chk('one: no mode picker', !w.document.querySelector('[data-q1="mode"]') && /주문 29281270|사진/.test(w.document.querySelector('#q1sbt').textContent), w.document.querySelector('#q1sbt').textContent);
+  posts.length = 0; cam({ k: 'shot', tag: '본체_29281270|29281270-2', saved: true, uri: 'b1', sharp: 90, lines: L(['CPU_FAN1', 'ASUS', 'TUF GAMING']) }); await sleep(120);
+  chk('one: body photo -> no compare', S.q1.shots === 1 && !S.q1.cmDone && !ask() && !posts.some(p => p.op === 'save1'), JSON.stringify({ n: S.q1.shots, c: S.q1.cmDone }));
+  cam({ k: 'shot', tag: '본체_29281270|29281270-3', saved: true, uri: 'b2', sharp: 5, lines: L(['UEFI BIOS Utility - EZ Mode', 'CPU: Intel Core i5-14400F', 'Total Memory: 32768 MB']) }); await sleep(400);
+  const so = posts.find(p => p.op === 'save1');
+  chk('one: CMOS photo -> silent ok save', S.q1.step === 'free' && S.q1.cmDone && S.q1.result === 'ok' && !ask() && so && so.result === 'ok' && so.seen.meta.one === 1 && S.q1.shots === 2, JSON.stringify({ r: S.q1.result, n: S.q1.shots, m: so && so.seen.meta }));
+  chk('one: CMOS photo not blur-deleted', !calls.some(c => c[0] === 'photoDelete' && c[1] === 'b2'));
+  posts.length = 0; cam({ k: 'shot', tag: '본체_29281270|29281270-4', saved: true, uri: 'b3', sharp: 90, lines: L(['UEFI BIOS Utility - EZ Mode', 'CPU: Intel Core i5-14400F']) }); await sleep(150);
+  chk('one: 2nd CMOS after done = just a photo', S.q1.shots === 3 && !ask() && !posts.some(p => p.op === 'save1'));
+  w.document.querySelector('[data-q1="close"]').click(); await sleep(200);
+  chk('one: close after CMOS -> no prompt, reset', S.q1.step !== 'free' && !ask(), S.q1.step);
+  // no CMOS photo -> prompt once
+  Q = one(); await sleep(150); posts.length = 0;
+  w.document.querySelector('[data-q1="close"]').click(); await sleep(150); a = ask();
+  chk('nocm: prompt', a && /CMOS 사진이 없어요/.test(a.textContent) && a.querySelector('[data-y]').textContent === 'CMOS 찍기' && a.querySelector('[data-x]').textContent === '그냥 마감', a && a.textContent.slice(0, 120));
+  a.querySelector('[data-y]').click(); await sleep(100);
+  chk('nocm: CMOS 찍기 -> stay', S.q1.step === 'free' && S.q1.order === '29281270' && !ask());
+  w.document.querySelector('[data-q1="close"]').click(); await sleep(150); ask().querySelector('[data-x]').click(); await sleep(400);
+  const sn = posts.find(p => p.op === 'save1');
+  chk('nocm: 그냥 마감 -> skip + nocm saved, reset', sn && sn.result === 'skip' && sn.seen.meta.nocm === 1 && S.q1.step !== 'free', JSON.stringify(sn && sn.seen.meta) + ' ' + S.q1.step);
+  // mismatch in photo step -> popup -> 맞아요 -> skip, stays in photo step
+  Q = one(); await sleep(150); posts.length = 0;
+  cam({ k: 'shot', tag: '본체_29281270|29281270-2', saved: true, uri: 'b4', lines: L(['UEFI BIOS Utility - EZ Mode', 'CPU: Intel Core i5-14600K', 'Total Memory: 32768 MB']) }); await sleep(120); a = ask();
+  chk('one: mismatch popup', a && a.querySelector('[data-x]') && a.querySelector('[data-x]').textContent === '달라요', a && a.textContent.slice(0, 120));
+  a && a.querySelector('[data-y]').click(); await sleep(400);
+  chk('one: 맞아요 -> skip, photo step', S.q1.step === 'free' && S.q1.result === 'skip' && posts.some(p => p.op === 'save1' && p.result === 'skip'), S.q1.step + ' ' + S.q1.result);
+  // mixed order -> photos only, record saved
+  X.q1Reset(); Object.assign(S.q1, { step: 'doc', ph: 'read', order: '29281271', items: {}, t0: Date.now() }); X.renderQc1(); posts.length = 0;
+  X.q1MixAsk(S.q1, [{ o: { c: '1', k: 'A' }, n: 2 }, { o: { c: '2', k: 'B' }, n: 2 }], []); await sleep(100); a = ask();
+  chk('mixed: popup', a && /섞인 주문/.test(a.textContent) && a.querySelector('[data-y]').textContent === '사진만 찍기', a && a.textContent.slice(0, 120));
+  a && a.querySelector('[data-y]').click(); await sleep(150);
+  chk('mixed: photo step', S.q1.step === 'free' && S.q1.gen && S.q1.mixed && S.q1.order === '29281271', S.q1.step + ' ' + S.q1.gen + ' ' + S.q1.mixed);
+  cam({ k: 'shot', tag: '본체_29281271|29281271-1', saved: true, uri: 'm1', sharp: 90, lines: L(['x']) }); await sleep(80);
+  w.document.querySelector('[data-q1="close"]').click(); await sleep(400);
+  const sm = posts.find(p => p.op === 'save1');
+  chk('mixed: close -> skip + mixed saved, next order normal', sm && sm.result === 'skip' && sm.seen.meta.mixed === 1 && sm.seen.meta.shots === 1 && !S.q1.gen && !S.q1.mixed, JSON.stringify(sm && sm.seen.meta));
   console.log(`\nflow ${pass}/${pass + fail}` + (errs.length ? ' errs ' + JSON.stringify(errs.slice(0, 3)) : '')); process.exit(fail ? 1 : 0);
 })();
