@@ -219,7 +219,7 @@ const chk = (sc, n, c, info) => { rows.push([sc, n, !!c]); if (c) pass++; else {
     if (sw) { sw.click(); await sleep(80); sw = w.document.querySelector('[data-nochk]'); }
     chk('검수 끄기', '누르면 사용 안 함 (주황)', sw && sw.classList.contains('off') && /사용 안 함 · 주문번호만 읽고 사진만 찍어요/.test(sw.textContent) && !sw.querySelector('.q1s-sw.on'));
     closeSet(); await sleep(50); X.renderQc1(); await sleep(150);
-    chk('검수 끄기', '위 가운데 "사양 검수 안 함" · 주황', /사양 검수 안 함/.test((w.document.querySelector('#q1sbt') || {}).textContent || '') && w.document.documentElement.classList.contains('q1gen'), (w.document.querySelector('#q1sbt') || {}).textContent);
+    chk('검수 끄기', '위 가운데는 "조립 QC" 그대로 · 주황 음영 (q1gen)', /조립 QC/.test((w.document.querySelector('#q1sbt') || {}).textContent || '') && w.document.documentElement.classList.contains('q1gen'), (w.document.querySelector('#q1sbt') || {}).textContent);
     const Q = S.q1; calls.length = 0; posts.length = 0;
     for (let i = 0; i < 2; i++) { cam({ k: 'live', w: 1000, h: 1000, lines: far(SHEET).lines, codes: [['29281500', 0, 0, 1, 1]] }); await sleep(60); }
     chk('검수 끄기', '주문번호만 읽음 (부품 안 읽음)', Q.order === '29281500' && !Object.keys(Q.items || {}).length && Q.gen, Q.order + ' ' + JSON.stringify(Object.keys(Q.items || {})));
@@ -233,18 +233,18 @@ const chk = (sc, n, c, info) => { rows.push([sc, n, !!c]); if (c) pass++; else {
     w.document.querySelector('[data-q1="close"]').click(); await sleep(400);
     const lg = posts.filter(p => p.op === 'log1').flatMap(p => p.items || []);
     chk('검수 끄기', '마감 = 검수 기록 없음 · 현장 기록 "검수 끄기 · 주문 · 1장"', !posts.some(p => p.op === 'save1') && lg.some(i => i.k === 'nochk' && /29281500 · 1장/.test(i.m)), JSON.stringify(lg.map(i => i.k + ':' + i.m)).slice(0, 200));
-    chk('검수 끄기', '다음 주문도 사양 검수 안 함 상태', S.q1.step === 'doc' && /사양 검수 안 함/.test((w.document.querySelector('#q1sbt') || {}).textContent || ''));
+    chk('검수 끄기', '다음 주문도 주황 (사진만)', S.q1.step === 'doc' && w.document.documentElement.classList.contains('q1gen'));
     // 검수 도중 (주문번호 읽은 뒤) 끄기 → 그 주문은 그대로, 마감 뒤부터
     const Q2 = S.q1; for (let i = 0; i < 2; i++) { cam({ k: 'live', w: 1000, h: 1000, lines: far(['x']).lines, codes: [['29281501', 0, 0, 1, 1]] }); await sleep(60); }
     sw = await openSet(); sw && sw.click(); await sleep(80); closeSet();
     chk('검수 도중 바꾸기', '주문번호 읽은 뒤 끄면 이 주문은 그대로', Q2.order === '29281501' && Q2.gen === true && X.q1AutoOn !== undefined && w.localStorage.getItem(Object.keys(w.localStorage).find(k => /q1nochk/.test(k))) === '0', Q2.order + ' gen=' + Q2.gen);
     X.q1Reset(); S.q1.step = 'doc'; S.q1.ph = 'read'; X.renderQc1(); await sleep(150);
-    chk('검수 도중 바꾸기', '다음 주문부터 사양 검수로', !/사양 검수 안 함/.test((w.document.querySelector('#q1sbt') || {}).textContent || '') && !w.document.documentElement.classList.contains('q1gen'));
+    chk('검수 도중 바꾸기', '다음 주문부터 사양 검수로 (파랑)', !w.document.documentElement.classList.contains('q1gen'));
     // 주문번호 읽기 전에 켜면 바로
     sw = await openSet(); sw && sw.click(); await sleep(80); closeSet(); X.renderQc1(); await sleep(150);
-    chk('검수 도중 바꾸기', '주문번호 읽기 전 켜면 바로 사양 검수 안 함', /사양 검수 안 함/.test((w.document.querySelector('#q1sbt') || {}).textContent || ''));
+    chk('검수 도중 바꾸기', '주문번호 읽기 전 끄면 바로 주황', w.document.documentElement.classList.contains('q1gen'));
     sw = await openSet(); sw && sw.click(); await sleep(80); closeSet(); X.renderQc1(); await sleep(50);
-    chk('검수 도중 바꾸기', '다시 끄면 바로 사양 검수', !/사양 검수 안 함/.test((w.document.querySelector('#q1sbt') || {}).textContent || '')); }
+    chk('검수 도중 바꾸기', '다시 켜면 바로 파랑', !w.document.documentElement.classList.contains('q1gen')); }
   // S17 기록 이름 · 대기 숨김 (관리 화면 글자표)
   const src = fs.readFileSync(path.resolve(D, '..', '..', 'index.html'), 'utf8');
   chk('현장 기록', '새 기록 한글 이름', ["'cm-auto': 'CMOS 사진 대조'", "'cm-none': 'CMOS 없이 마감'", "'doc-close': '가까이 대고 다시 읽음'"].every(x => src.includes(x)));
