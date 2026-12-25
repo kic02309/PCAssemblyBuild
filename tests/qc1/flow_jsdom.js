@@ -35,7 +35,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   // 4) mismatch -> popup -> 맞아요
   Q = setup(); posts.length = 0;
   cam({ k: 'shot', tag: 'CMOS_29281269|29281269_CMOS-1', saved: true, uri: 'u2', lines: L(['CPU: Intel Core i5-14400F', 'Total Memory: 32768 MB', 'M.2_1: Samsung SSD 931.5GB']) });
-  await sleep(100); let a = ask(); chk('popup shown', a && /사양이 맞는지/.test(a.textContent) && /1 TB/.test(a.textContent), a && a.textContent.slice(0, 200));
+  await sleep(100); let a = ask(); chk('popup shown', a && /사양이 달라요/.test(a.textContent) && /1 TB/.test(a.textContent), a && a.textContent.slice(0, 200));
   chk('buttons', a && a.querySelector('[data-x]').textContent === '달라요' && a.querySelector('[data-y]').textContent === '맞아요');
   chk('vibrate', calls.filter(c => c[0] === 'vibrate').length >= 1);
   a.querySelector('[data-y]').click(); await sleep(300);
@@ -110,7 +110,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   Q = setup(); cam({ k: 'shot', tag: 'CMOS_x|x-1', saved: true, uri: 'u13', msg: 'decode fail' }); await sleep(80);
   chk('no text 1st -> retake', S.q1.step === 'cmos' && !ask());
   cam({ k: 'shot', tag: 'CMOS_x|x-2', saved: true, uri: 'u14', lines: [] }); await sleep(80); a = ask();
-  chk('no text 2nd -> ask', a && /직접 확인/.test(a.textContent), a && a.textContent.slice(0, 80)); a && a.querySelector('[data-y]').click(); await sleep(200);
+  chk('no text 2nd -> ask', a && /못 읽었어요/.test(a.textContent), a && a.textContent.slice(0, 80)); a && a.querySelector('[data-y]').click(); await sleep(200);
   // 16) Windows screen, not CMOS -> warn once
   Q = setup(); cam({ k: 'shot', tag: 'CMOS_x|x-1', saved: true, uri: 'u15', lines: L(['휴지통 바탕화면 문서 다운로드 사진 음악 동영상', 'Microsoft Edge 파일 탐색기 설정 시작']) }); await sleep(80);
   chk('non-CMOS warn', S.q1.step === 'cmos' && !ask());
