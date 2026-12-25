@@ -173,5 +173,42 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   w.document.querySelector('[data-q1="close"]').click(); await sleep(400);
   const sm = posts.find(p => p.op === 'save1');
   chk('mixed: close -> skip + mixed saved, next order normal', sm && sm.result === 'skip' && sm.seen.meta.mixed === 1 && sm.seen.meta.shots === 1 && !S.q1.gen && !S.q1.mixed, JSON.stringify(sm && sm.seen.meta));
+
+  // v36.77 : 중간 방법 (주문번호 + 5초 → [다음]) · 못 읽은 부품은 CMOS에서 물음 · 사진 단계 다시 읽기 · 처리 중 마감 막기
+  const part = (items, ago) => { X.q1Reset(); Object.assign(S.q1, { step: 'doc', ph: 'read', order: '29281272', ordAt: Date.now() - ago, chgOk: 'ok', items, t0: Date.now() }); X.renderQc1(); return S.q1; };
+  Q = part({ cpu: { it: { code: '1', name: '인텔 코어 i5-14400F' } } }, 1000); w.document.querySelector('#q1sh').click(); await sleep(80);
+  chk('part: before 5s blocked', S.q1.step === 'doc' && S.q1.ph === 'read' && !S.q1.miss, S.q1.ph + ' ' + JSON.stringify(S.q1.miss));
+  Q = part({ cpu: { it: { code: '1', name: '인텔 코어 i5-14400F' } } }, 6000); X.renderQc1(); await sleep(50);
+  chk('part: tip says missing', /메모리 · 저장장치 못 읽음/.test(S.q1._tip || ''), S.q1._tip);
+  w.document.querySelector('#q1sh').click(); await sleep(80);
+  chk('part: after 5s next opens, miss set', JSON.stringify(S.q1.miss) === '["mem","ssd"]', JSON.stringify(S.q1.miss) + ' ' + S.q1.ph);
+  S.q1.ph = 'fit'; cam({ k: 'shot', tag: '전표_29281272|29281272-1', saved: false, lines: [] }); await sleep(150);
+  chk('part: photo step with E cpu', S.q1.step === 'free' && S.q1.E && S.q1.E.cpu && JSON.stringify(S.q1.miss) === '["mem","ssd"]', S.q1.step + ' ' + JSON.stringify(S.q1.E));
+  posts.length = 0; cam({ k: 'shot', tag: '본체_29281272|29281272-2', saved: true, uri: 'p1', lines: L(['UEFI BIOS Utility - EZ Mode', 'CPU: Intel Core i5-14400F', 'Total Memory: 32768 MB', 'M.2_1: Samsung SSD 476.9GB']) }); await sleep(150); a = ask();
+  chk('part: CMOS asks missing', a && /주문서에서 못 읽은 사양/.test(a.textContent) && /32768 MB/.test(a.textContent) && /476\.9GB/.test(a.textContent), a && a.textContent.slice(0, 200));
+  a && a.querySelector('[data-y]').click(); await sleep(400);
+  const sp = posts.find(p => p.op === 'save1');
+  chk('part: 맞아요 -> skip + miss + nodoc', sp && sp.result === 'skip' && JSON.stringify(sp.seen.meta.miss) === '["mem","ssd"]' && sp.seen.meta.conf && sp.seen.meta.conf.mem === 'nodoc', JSON.stringify(sp && sp.seen.meta));
+  // only order read -> empty E still goes on and asks all
+  Q = part({}, 6000); w.document.querySelector('#q1sh').click(); await sleep(50); S.q1.ph = 'fit'; cam({ k: 'shot', tag: '전표_29281272|29281272-1', saved: false, lines: [] }); await sleep(150);
+  chk('part0: photo step', S.q1.step === 'free' && (S.q1.miss || []).length === 3, S.q1.step + ' ' + JSON.stringify(S.q1.miss) + ' ' + S.q1.msg);
+  cam({ k: 'shot', tag: '본체_29281272|29281272-2', saved: true, uri: 'p2', lines: L(['UEFI BIOS Utility - EZ Mode', 'CPU: Intel Core i5-14400F', 'Total Memory: 32768 MB']) }); await sleep(150); a = ask();
+  chk('part0: asks', a && /주문서에서 못 읽은/.test(a.textContent), a && a.textContent.slice(0, 120));
+  a && a.querySelector('[data-x]').click(); await sleep(100); a = ask(); a && a.querySelector('[data-y]').click(); await sleep(200);
+  chk('part0: 달라요 -> doc', S.q1.step === 'doc' && !S.q1.order, S.q1.step);
+  // 다시 읽기 in photo step
+  Q = one(); await sleep(150); posts.length = 0;
+  let ra = w.document.querySelector('[data-q1="docagain"]'); chk('again: button shown before CMOS', !!ra);
+  ra.click(); await sleep(150); chk('again: no photos -> straight back, no save', S.q1.step === 'doc' && !S.q1.order && !posts.some(p => p.op === 'save1'), S.q1.step);
+  Q = one(); await sleep(150); cam({ k: 'shot', tag: '본체_29281270|29281270-2', saved: true, uri: 'g1', sharp: 90, lines: L(['x']) }); await sleep(80);
+  chk('again: back key asks', w.__appBack() === 'stay'); await sleep(80); a = ask();
+  chk('again: confirm', a && /주문서부터 다시 읽을까요/.test(a.textContent), a && a.textContent.slice(0, 80));
+  a && a.querySelector('[data-x]').click(); await sleep(80); chk('again: 취소 stays', S.q1.step === 'free' && S.q1.order === '29281270');
+  // pending shot blocks close
+  posts.length = 0; w.document.querySelector('#q1sh').click(); w.document.querySelector('[data-q1="close"]').click(); await sleep(100);
+  chk('pend: close blocked while photo pending', !ask() && S.q1.step === 'free', ask() && ask().textContent.slice(0, 60));
+  cam({ k: 'shot', tag: '본체_29281270|29281270-3', saved: true, uri: 'g2', lines: L(['UEFI BIOS Utility - EZ Mode', 'CPU: Intel Core i5-14400F', 'Total Memory: 32768 MB']) }); await sleep(400);
+  w.document.querySelector('[data-q1="close"]').click(); await sleep(300);
+  chk('pend: one record only', posts.filter(p => p.op === 'save1').length === 1 && S.q1.step !== 'free', posts.filter(p => p.op === 'save1').length + ' ' + S.q1.step);
   console.log(`\nflow ${pass}/${pass + fail}` + (errs.length ? ' errs ' + JSON.stringify(errs.slice(0, 3)) : '')); process.exit(fail ? 1 : 0);
 })();
