@@ -23056,14 +23056,17 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     if (S.view !== 'qc1') return;
     const pc = (a, b) => b ? Math.round(a * 100 / b) + '%' : '—';
     const bad = x => Object.keys(x.seen || {}).filter(k => k !== 'meta' && x.seen[k] && x.seen[k].st !== 'ok').map(k => (Q1_CAT[k] || k) + ' ' + (x.seen[k].seen || '못 찾음')).join(' · ');
-    main.innerHTML = head + `<div class="pgb">
-      <div class="card"><h3>최근 2주</h3><p class="muted">자동 촬영률이 높을수록 인식이 잘 되는 것 · 미확인 진행 = 저장장치를 못 읽어 넘긴 건 · 다름 확인 후 진행 = 사양이 달라 매니저에게 알림 간 건</p>
-      <table class="list"><thead><tr><th>날짜</th><th>검수</th><th>확인됨</th><th>미확인 · 직접 확인 진행</th><th>다름 확인 후 진행</th><th>자동 촬영</th><th>평균 시간</th></tr></thead><tbody>${(d.days || []).map(x => `<tr><td>${esc(x.d)}</td><td>${x.n}</td><td>${x.ok}</td><td>${x.skip || 0}</td><td>${x.bad ? `<b style="color:#b42318">● ${x.bad}</b>` : 0}</td><td>${pc(x.auto, x.n)}</td><td>${x.sec ? x.sec + '초' : '—'}</td></tr>`).join('') || '<tr><td colspan="7" class="muted">아직 기록이 없습니다</td></tr>'}</tbody></table></div>
-      ${(d.vend || []).length || (d.insp || []).length ? `<div class="card"><h3>최근 30일 · 저장장치 못 읽음</h3><p class="muted">보드 제조사별 미확인 비율 (높으면 그 보드는 저장장치가 CMOS에 잘 안 보임) · 사람별 넘김은 참고용</p><div style="display:flex;gap:18px;flex-wrap:wrap">
-        <table class="list" style="flex:1;min-width:260px"><thead><tr><th>보드</th><th>검수</th><th>미확인</th><th>비율</th></tr></thead><tbody>${(d.vend || []).map(x => `<tr><td>${esc(x.v || '모름')}</td><td>${x.n}</td><td>${x.skip}</td><td>${pc(x.skip, x.n)}</td></tr>`).join('')}</tbody></table>
-        <table class="list" style="flex:1;min-width:260px"><thead><tr><th>검수자</th><th>검수</th><th>미확인 진행</th><th>다름 확인</th><th>넘김 비율</th></tr></thead><tbody>${(d.insp || []).map(x => `<tr><td>${esc(x.by || '')}</td><td>${x.n}</td><td>${x.skip}</td><td>${x.bad}</td><td>${pc(x.skip + x.bad, x.n)}</td></tr>`).join('')}</tbody></table></div></div>` : ''}
-      <div class="card"><h3>최근 검수 50건</h3><p class="muted">다름 확인 후 진행(빨강)을 맨 위에 모아 보여 줍니다</p><table class="list"><thead><tr><th>시간</th><th>주문</th><th>결과</th><th>조립</th><th>검수</th><th>내용</th></tr></thead><tbody>${(d.recent || []).slice().sort((a, b) => (b.result === 'bad') - (a.result === 'bad')).map(x => `<tr><td>${esc(String(x.at || '').replace('T', ' ').slice(5, 16))}</td><td>${esc(x.order)}</td><td>${x.result === 'ok' ? '<b style="color:#15803d">확인됨</b>' : x.result === 'skip' ? '<b style="color:#6b7280">? 미확인 진행</b>' : '<b style="color:#b42318">● 다름 확인 후 진행</b>'}</td><td>${esc(x.who || '—')}</td><td>${esc(x.by || '')}</td><td>${esc(bad(x))}${(m => m ? [m.tags && m.tags.chg && m.tags.chg.length ? ' [변경 ' + m.tags.chg.map(k => Q1_CAT[k] || k).join('·') + ']' : '', m.tags && m.tags.os ? ' [OS]' : '', m.tags && m.tags.st ? ' [안정화]' : '', m.vendor ? ' · ' + m.vendor : ''].join('') : '')(x.seen && x.seen.meta)}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">없음</td></tr>'}</tbody></table></div>
-      <div class="card"><h3>현장 기록 (인식 지연 · 오류)</h3><table class="list"><thead><tr><th>시간</th><th>사람</th><th>종류</th><th>내용</th><th>앱</th></tr></thead><tbody>${(d.logs || []).map(x => `<tr><td>${esc(String(x.at || '').replace('T', ' ').slice(5, 16))}</td><td>${esc(x.who || '')}</td><td>${esc({ 'slow-doc': '주문서 지연', 'slow-cmos': 'CMOS 지연', forced: '불일치 진행', unread: '저장장치 미확인', 'diff-go': '다름 확인 진행', 'diff-redo': '달라요 · 다시 검수', 'cm-conf': '맞아요 · 직접 확인', 'save-rej': '저장 거절 (폰 보관)', 'cm-blank': 'CMOS 사진 글자 없음', 'cm-noshot': 'CMOS 사진 안 옴', cam: '카메라', js: '화면 오류', save: '저장' }[x.k] || x.k)}</td><td>${esc(x.m || '')}</td><td>${esc(x.v || '')}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">없음</td></tr>'}</tbody></table></div></div>`;
+    const D2 = d.days || [], tN = D2.reduce((a, x) => a + (x.n || 0), 0), tOk = D2.reduce((a, x) => a + (x.ok || 0), 0), tSk = D2.reduce((a, x) => a + (x.skip || 0), 0), tRd = (d.logs || []).filter(x => x.k === 'diff-redo').length;   // v36.66 : 맨 위 큰 숫자 4개
+    const kpi = (v, u, l, s2) => `<div><b>${v}<small>${u}</small></b><span>${l}</span><em>${s2}</em></div>`;
+    main.innerHTML = head + `<div class="pgb q1adm">
+      <div class="card q1kpi">${kpi(tN, '건', '검수', '최근 2주')}${kpi(tN ? Math.round(tOk * 100 / tN) : '—', tN ? '%' : '', '일치율', '사진이 주문서와 맞음 · ' + tOk + '건')}${kpi(tSk, '건', '직접 확인', '맞아요 · 미확인 진행')}${kpi(tRd, '건', '달라요', '최근 현장 기록 80개 중')}</div>
+      <div class="card"><h3>최근 2주</h3><p class="muted">직접 확인 = 사진에서 다르거나 못 읽어 검수자가 [맞아요]로 확인한 건 (v36.65까지는 저장장치 미확인 진행) · 다름 확인 후 진행 = 매니저 알림 간 건 (예전 방식)</p>
+      <table class="list"><thead><tr><th>날짜</th><th>검수</th><th>확인됨</th><th>직접 확인</th><th>다름 확인 후 진행</th><th>자동 촬영</th><th>평균 시간</th></tr></thead><tbody>${(d.days || []).map(x => `<tr><td>${esc(x.d)}</td><td>${x.n}</td><td>${x.ok}</td><td>${x.skip || 0}</td><td>${x.bad ? `<b style="color:#b42318">● ${x.bad}</b>` : 0}</td><td>${pc(x.auto, x.n)}</td><td>${x.sec ? x.sec + '초' : '—'}</td></tr>`).join('') || '<tr><td colspan="7" class="muted">아직 기록이 없습니다</td></tr>'}</tbody></table></div>
+      ${(d.vend || []).length || (d.insp || []).length ? `<div class="card"><h3>최근 30일 · 보드별 · 검수자별</h3><p class="muted">보드별 직접 확인 비율이 높으면 그 보드는 CMOS 사진에 사양이 잘 안 보이는 것 · 검수자별은 참고용</p><div style="display:flex;gap:18px;flex-wrap:wrap">
+        <table class="list" style="flex:1;min-width:260px"><thead><tr><th>보드</th><th>검수</th><th>직접 확인</th><th>비율</th></tr></thead><tbody>${(d.vend || []).map(x => `<tr><td>${esc(x.v || '모름')}</td><td>${x.n}</td><td>${x.skip}</td><td>${pc(x.skip, x.n)}</td></tr>`).join('')}</tbody></table>
+        <table class="list" style="flex:1;min-width:260px"><thead><tr><th>검수자</th><th>검수</th><th>직접 확인</th><th>다름 확인</th><th>직접 확인 · 다름 비율</th></tr></thead><tbody>${(d.insp || []).map(x => `<tr><td>${esc(x.by || '')}</td><td>${x.n}</td><td>${x.skip}</td><td>${x.bad}</td><td>${pc(x.skip + x.bad, x.n)}</td></tr>`).join('')}</tbody></table></div></div>` : ''}
+      <details class="card q1fold"><summary>최근 검수 50건 · 눌러서 펼치기</summary><p class="muted">다름 확인 후 진행(빨강)을 맨 위에 모아 보여 줍니다</p><table class="list"><thead><tr><th>시간</th><th>주문</th><th>결과</th><th>조립</th><th>검수</th><th>내용</th></tr></thead><tbody>${(d.recent || []).slice().sort((a, b) => (b.result === 'bad') - (a.result === 'bad')).map(x => `<tr><td>${esc(String(x.at || '').replace('T', ' ').slice(5, 16))}</td><td>${esc(x.order)}</td><td>${x.result === 'ok' ? '<b style="color:#15803d">확인됨</b>' : x.result === 'skip' ? '<b style="color:#6b7280">직접 확인</b>' : '<b style="color:#b42318">● 다름 확인 후 진행</b>'}</td><td>${esc(x.who || '—')}</td><td>${esc(x.by || '')}</td><td class="l">${esc(bad(x))}${(m => m ? [m.redo && m.redo.length ? ' [달라요 ' + m.redo.length + '회 뒤 다시 검수]' : '', m.tags && m.tags.chg && m.tags.chg.length ? ' [변경 ' + m.tags.chg.map(k => Q1_CAT[k] || k).join('·') + ']' : '', m.tags && m.tags.os ? ' [OS]' : '', m.tags && m.tags.st ? ' [안정화]' : '', m.vendor ? ' · ' + m.vendor : ''].join('') : '')(x.seen && x.seen.meta)}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">없음</td></tr>'}</tbody></table></details>
+      <details class="card q1fold"><summary>현장 기록 (인식 지연 · 오류 · 달라요) · 눌러서 펼치기</summary><table class="list"><thead><tr><th>시간</th><th>사람</th><th>종류</th><th>내용</th><th>앱</th></tr></thead><tbody>${(d.logs || []).map(x => `<tr><td>${esc(String(x.at || '').replace('T', ' ').slice(5, 16))}</td><td>${esc(x.who || '')}</td><td>${esc({ 'slow-doc': '주문서 지연', 'slow-cmos': 'CMOS 지연', forced: '불일치 진행', unread: '저장장치 미확인', 'diff-go': '다름 확인 진행', 'diff-redo': '달라요 · 다시 검수', 'cm-conf': '맞아요 · 직접 확인', 'save-rej': '저장 거절 (폰 보관)', 'cm-blank': 'CMOS 사진 글자 없음', 'cm-noshot': 'CMOS 사진 안 옴', cam: '카메라', js: '화면 오류', save: '저장' }[x.k] || x.k)}</td><td class="l">${esc(x.m || '')}</td><td>${esc(x.v || '')}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">없음</td></tr>'}</tbody></table></details></div>`;
   }
 
   window.__appBack = () => {
@@ -27856,6 +27859,246 @@ html[data-theme=dark] .lvs3 .lvov{background:#3a1d1d;color:#f4a9a4}html[data-the
 .pmx .qc-tags{display:flex;gap:6px;margin-top:6px}.pmx .qc-tags span{font-size:13px;font-weight:900;border-radius:8px;padding:3px 10px;color:#fff}
 .pmx .qc-tags .os{background:#2563eb}.pmx .qc-tags .st{background:#7c3aed}
 .pmx .qc-ck3.v2 .rf .tg{font-style:normal;font-size:11.5px;font-weight:800;color:#334155;background:#fff;border:1.5px solid #94a3b8;border-radius:5px;padding:0 5px;margin-left:5px;vertical-align:1px}
+</style>
+<style id="qc1-v3666">
+/* v36.66 : 조립QC 앱 화면 글자 크기 4단계 정리 (11 · 13 · 15 · 18px) — 조립QC 앱(html.q1v2) 안에서만, 다른 화면 영향 없음 */
+html.q1v2.q1v2 .q1-chip{font-size:15px}
+html.q1v2.q1v2 .q1-acts button,html.q1v2.q1v2 .q1-acts button:hover,html.q1v2.q1v2 .q1-acts button:focus{font-size:15px}
+html.q1v2.q1v2 .q1-ord{font-size:15px}
+html.q1v2.q1v2 .q1-tag{font-size:13px}
+html.q1v2.q1v2 .q1-r1 b{font-size:15px}
+html.q1v2.q1v2 .q1-done .sm{font-size:13px}
+html.q1v2.q1v2 .q1c{font-size:15px}
+html.q1v2.q1v2 .q1c-top #q1tt i{font-size:15px}
+html.q1v2.q1v2 .q1c-top #q1tt b{font-size:15px}
+html.q1v2.q1v2 .q1c-top #q1tt small{font-size:13px}
+html.q1v2.q1v2 .q1c-top #q1tt{font-size:15px}
+html.q1v2.q1v2 .q1tip{font-size:18px}
+html.q1v2.q1v2 .q1tt small{font-size:13px}
+html.q1v2.q1v2 .q1zm{font-size:13px}
+html.q1v2.q1v2 .q1c .q1big{font-size:18px !important}
+html.q1v2.q1v2 .q1of i{font-size:13px}
+html.q1v2.q1v2 .q1cf i{font-size:13px}
+html.q1v2.q1v2 .q1g .md.set small{font-size:11px}
+html.q1v2.q1v2 .q1g .md.set i{font-size:13px}
+html.q1v2.q1v2 .q1g .md{font-size:11px}
+html.q1v2.q1v2 .q1g .sec{font-size:11px}
+html.q1v2.q1v2 .q1g .tx small{font-size:11px}
+html.q1v2.q1v2 .q1g .tx div{font-size:11px}
+html.q1v2.q1v2 .q1g .tx .mk{font-size:11px}
+html.q1v2.q1v2 .q1g .tx i{font-size:11px}
+html.q1v2.q1v2 .q1g .ik b{font-size:11px}
+html.q1v2.q1v2 .q1g .qq b{font-size:13px}
+html.q1v2.q1v2 .q1g .qq i{font-size:11px}
+html.q1v2.q1v2 .q1g .cd{font-size:13px}
+html.q1v2.q1v2 .q1g .pkt{font-size:11px}
+html.q1v2.q1v2 .q1g .pk{font-size:11px}
+html.q1v2.q1v2 .q1g .rp{font-size:11px}
+html.q1v2.q1v2 .q1g .sum{font-size:15px}
+html.q1v2.q1v2 .q1g .sum small{font-size:13px}
+html.q1v2.q1v2 .q1g .ttl{font-size:15px}
+html.q1v2.q1v2 .q1spec .sec{font-size:11px}
+html.q1v2.q1v2 .q1spec .pr{font-size:13px}
+html.q1v2.q1v2 .q1spec .pr em{font-size:11px}
+html.q1v2.q1v2 .q1spec .pr em i{font-size:11px}
+html.q1v2.q1v2 .q1spec .pr span{font-size:11px}
+html.q1v2.q1v2 .q1spec .pr span small{font-size:11px}
+html.q1v2.q1v2 .q1spec .sn{font-size:11px}
+html.q1v2.q1v2 .q1spec .od b{font-size:18px}
+html.q1v2.q1v2 .q1spec .pr b{font-size:13px}
+html.q1v2.q1v2 .q1spec .sum i{font-size:18px}
+html.q1v2.q1v2 .q1prac .pr .cd{font-size:11px}
+html.q1v2.q1v2 .q1prac .pr .qn{font-size:13px}
+html.q1v2.q1v2 .q1c .q1p-msg{font-size:13px}
+html.q1v2.q1v2 .q1sm{font-size:13px}
+html.q1v2.q1v2 .q1cap{font-size:11px}
+html.q1v2.q1v2 .q1c .q1cheer.info b{font-size:15px}
+html.q1v2.q1v2 .q1c .q1ask .t{font-size:18px}
+html.q1v2.q1v2 .q1c .q1ask-b button{font-size:15px}
+html.q1v2.q1v2 .q1p-msg{font-size:13px}
+html.q1v2.q1v2 .q1-vs2{font-size:13px}
+html.q1v2.q1v2 .q1gd-t{font-size:18px}
+html.q1v2.q1v2 .q1gd-go{font-size:18px}
+html.q1v2.q1v2 .q1cr-s{font-size:11px !important}
+html.q1v2.q1v2 .q1cr-v{font-size:13px !important}
+html.q1v2.q1v2 .q1cr-k{font-size:15px !important}
+html.q1v2.q1v2 .q1m b{font-size:13px}
+html.q1v2.q1v2 .q1m.nv b{font-size:11px !important}
+html.q1v2.q1v2 .q1m.nv b em{font-size:11px}
+html.q1v2.q1v2 .q1navd{font-size:13px}
+html.q1v2.q1v2 .q1mini{font-size:13px !important}
+html.q1v2.q1v2 .q1m.lk b{font-size:11px}
+html.q1v2.q1v2 .q1mm b{font-size:15px}
+html.q1v2.q1v2 .q1mm button{font-size:15px}
+html.q1v2.q1v2 .q1rr small{font-size:13px}
+html.q1v2.q1v2 .q1gd-b{font-size:15px}
+html.q1v2.q1v2 .q1g .it.r2 .cd{font-size:11px !important}
+html.q1v2.q1v2[data-rot="1"] .q1cl .q1cr-v,html.q1v2.q1v2[data-rot="3"] .q1cl .q1cr-v{font-size:13px}
+html.q1v2.q1v2 .q1cr.bad em{font-size:13px !important}
+html.q1v2.q1v2 .q1chk{font-size:15px}
+html.q1v2.q1v2 .q1c .q1navd{font-size:18px}
+html.q1v2.q1v2 .q1ask .q1pcm{font-size:15px}
+html.q1v2.q1v2 .q1st i{font-size:11px}
+html.q1v2.q1v2 .q1st-o{font-size:11px}
+html.q1v2.q1v2 .q1st em{font-size:11px}
+html.q1v2.q1v2 .q1x-t{font-size:11px}
+html.q1v2.q1v2 .q1x small{font-size:11px}
+html.q1v2.q1v2 .q1x-w{font-size:11px}
+html.q1v2.q1v2 .q1x-k{font-size:11px}
+html.q1v2.q1v2 .q1bp h4{font-size:18px}
+html.q1v2.q1v2 .q1bp p{font-size:18px}
+html.q1v2.q1v2 .q1bp p small{font-size:13px}
+html.q1v2.q1v2 .q1bp p.s2{font-size:13px}
+html.q1v2.q1v2 .q1gl-h{font-size:15px}
+html.q1v2.q1v2 .q1gl-g small{font-size:11px}
+html.q1v2.q1v2 .q1gl-f{font-size:13px}
+html.q1v2.q1v2 .q1gl-f button{font-size:15px}
+html.q1v2.q1v2 .q1mx-ctl span{font-size:13px}
+html.q1v2.q1v2 .q1mx-ctl button{font-size:15px}
+html.q1v2.q1v2 .q1mx-ln{font-size:13px}
+html.q1v2.q1v2 .q1mx-card small{font-size:11px}
+html.q1v2.q1v2 .q1mx-card .r{font-size:13px}
+html.q1v2.q1v2 .q1mx-card .r span{font-size:11px}
+html.q1v2.q1v2 .q1mx-card .r em{font-size:11px}
+html.q1v2.q1v2 .q1mx-card .bt i{font-size:15px}
+html.q1v2.q1v2 .q1mx-bios{font-size:11px}
+html.q1v2.q1v2 .q1mx-err em{font-size:11px}
+html.q1v2.q1v2 .q1mx-toast{font-size:15px}
+html.q1v2.q1v2 .q1n-h p{font-size:13px}
+html.q1v2.q1v2 .q1n-prog b{font-size:15px}
+html.q1v2.q1v2 .q1n-prog span{font-size:11px}
+html.q1v2.q1v2 .q1n-go{font-size:18px}
+html.q1v2.q1v2 .q1n-r i{font-size:15px}
+html.q1v2.q1v2 .q1n-r u{font-size:18px}
+html.q1v2.q1v2 .q1n-l{font-size:13px}
+html.q1v2.q1v2 .q1n-f i{font-size:11px}
+html.q1v2.q1v2 .q1n-f em{font-size:11px}
+html.q1v2.q1v2 .q1n-nt{font-size:11px}
+html.q1v2.q1v2 .q1-seg button{font-size:11px}
+html.q1v2.q1v2 .q1-mini button{font-size:13px}
+html.q1v2.q1v2 .q1-set small{font-size:11px}
+html.q1v2.q1v2 .q1gl-e{font-size:15px}
+html.q1v2.q1v2 .q1g .tx.sm div{font-size:11px !important}
+html.q1v2.q1v2 .q1g .tx.xs div{font-size:11px !important}
+html.q1v2.q1v2 .q1cd small{font-size:15px}
+html.q1v2.q1v2 .q1-resume span{font-size:13px}
+html.q1v2.q1v2 .q1-resume button{font-size:15px}
+html.q1v2.q1v2 .q1ask .t{font-size:15px}
+html.q1v2.q1v2 .q1ask p{font-size:15px}
+html.q1v2.q1v2 .q1ask .cr{font-size:15px}
+html.q1v2.q1v2 .q1prac .t small{font-size:13px}
+html.q1v2.q1v2 .q1prac .pr{font-size:13px}
+html.q1v2.q1v2 .q1prac .pr[data-k=order] span{font-size:18px}
+html.q1v2.q1v2 .q1ask small{font-size:13px}
+html.q1v2.q1v2 .q1al-top b{font-size:18px}
+html.q1v2.q1v2 .q1al-top small{font-size:13px}
+html.q1v2.q1v2 .q1al-o{font-size:15px}
+html.q1v2.q1v2 .q1al-t{font-size:13px}
+html.q1v2.q1v2 .q1al-w{font-size:13px}
+html.q1v2.q1v2 .q1al-tb{font-size:15px}
+html.q1v2.q1v2 .q1al-tb th{font-size:13px}
+html.q1v2.q1v2 .q1al-tb tr.why td{font-size:13px}
+html.q1v2.q1v2 .q1al-n{font-size:13px}
+html.q1v2.q1v2 .q1al-ok{font-size:15px}
+html.q1v2.q1v2 .q1c-top .me.zm{font-size:13px}
+html.q1v2.q1v2 .q1-upd span{font-size:13px}
+html.q1v2.q1v2 .q1intro .n{font-size:18px}
+html.q1v2.q1v2 .q1intro .hd b{font-size:18px}
+html.q1v2.q1v2 .q1intro .hd small{font-size:13px}
+html.q1v2.q1v2 .q1intro li{font-size:15px}
+html.q1v2.q1v2 .q1-flow span{font-size:13px}
+html.q1v2.q1v2 .q1-verdict{font-size:15px}
+html.q1v2.q1v2 .q1-vs b{font-size:15px}
+html.q1v2.q1v2 .q1-vh b{font-size:15px}
+html.q1v2.q1v2 .q1-vb .sd b{font-size:18px}
+html.q1v2.q1v2 .q1-vb i{font-size:18px}
+html.q1v2.q1v2 .q1-vb .cm.wait b{font-size:15px}
+html.q1v2.q1v2 .q1-pn{font-size:13px}
+html.q1v2.q1v2 .q1-menu .nm{font-size:15px}
+html.q1v2.q1v2 .q1-menu .sub{font-size:13px}
+html.q1v2.q1v2 .q1v2g{font-size:18px}
+html.q1v2.q1v2 .q1v2r .x{font-size:13px}
+html.q1v2.q1v2.q1v2 .q1c .q1p span{font-size:11px}
+html.q1v2.q1v2.q1v2 .q1m.nv b{font-size:13px !important}
+html.q1v2.q1v2.q1v2 .q1tip.on{font-size:15px !important}
+html.q1v2.q1v2.q1v2 .q1v2st.gen .fin{font-size:15px !important}
+html.q1v2.q1v2.q1v2 .q1gm button{font-size:15px}
+html.q1v2.q1v2.q1v2 .q1bp p{font-size:15px !important}
+html.q1v2.q1v2.q1v2 .q1bp p.s2{font-size:13px !important}
+html.q1v2.q1v2 .q1bp-b button{font-size:15px}
+html.q1v2.q1v2 .q1v2c .r>span{font-size:11px}
+html.q1v2.q1v2 .q1v2c .fn{font-size:11px}
+html.q1v2.q1v2 .q1mxw h4{font-size:18px}
+html.q1v2.q1v2 .q1mxw .o{font-size:13px}
+html.q1v2.q1v2 .q1mxw p{font-size:13px}
+html.q1v2.q1v2 .q1mxw small{font-size:11px}
+html.q1v2.q1v2 .q1gl2 .q1gl-h b{font-size:18px}
+html.q1v2.q1v2 .q1gl2 .q1gl-d b{font-size:15px}
+html.q1v2.q1v2 .q1gl2 .q1gl-d span{font-size:11px}
+html.q1v2.q1v2 .q1gl-c small{font-size:11px}
+html.q1v2.q1v2 .q1gl-bar span{font-size:15px}
+html.q1v2.q1v2 .q1gl-cf b{font-size:18px}
+html.q1v2.q1v2 .q1s-hint{font-size:13px}
+html.q1v2.q1v2 .q1ck .r>b{font-size:15px}
+html.q1v2.q1v2 .q1ck .r em b{font-size:15px}
+html.q1v2.q1v2 .q1ck .r em u{font-size:15px}
+html.q1v2.q1v2.q1v2 .q1ask:has(.q1ck) .q1ask-b button{font-size:18px}
+html.q1v2.q1v2 .q1ckn .ic{font-size:18px}
+html.q1v2.q1v2 .q1s-hd b{font-size:18px}
+html.q1v2.q1v2 .q1s-hd small{font-size:11px}
+html.q1v2.q1v2 .q1s-gl{font-size:13px}
+html.q1v2.q1v2 .q1s-g .it em{font-size:13px}
+html.q1v2.q1v2 .q1s-g .it em:after{font-size:18px}
+html.q1v2.q1v2 .q1s-sl b{font-size:13px}
+html.q1v2.q1v2 .q1s-v{font-size:11px}
+html.q1v2.q1v2 .q1s-g .it>span small{font-size:11px}
+html.q1v2.q1v2 .q1s-nm{font-size:13px}
+html.q1v2.q1v2 .q1gl-c .nas{font-size:13px}
+html.q1v2.q1v2 .q1gl-nas{font-size:11px}
+html.q1v2.q1v2 .q1s-op small{font-size:13px}
+html.q1v2.q1v2 .q1sbt{font-size:15px}
+html.q1v2.q1v2 .q1rt{font-size:13px}
+html.q1v2.q1v2 .q1idle .a{font-size:18px}
+html.q1v2.q1v2 .q1zp button{font-size:11px}
+html.q1v2.q1v2 .q1zp button.on:after{font-size:11px}
+html.q1v2.q1v2.q1v2 .q1v2st button{font-size:13px}
+html.q1v2.q1v2 .q1v2st.gen .fin{font-size:15px}
+html.q1v2.q1v2 .q1v2rs h4{font-size:18px}
+html.q1v2.q1v2 .q1v2rs small{font-size:11px}
+html.q1v2.q1v2.q1v2 .q1ask:has(.q1v2rs) .q1ask-b button{font-size:15px}
+html.q1v2.q1v2 .q1v2bn{font-size:13px}
+html.q1v2.q1v2 .q1vs-i button small{font-size:11px}
+html.q1v2.q1v2.q1v2 .q1x-t{font-size:11px}
+html.q1v2.q1v2.q1v2 .q1bp3 h4{font-size:13px !important}
+html.q1v2.q1v2.q1v2 .q1bp3 h4 i{font-size:13px}
+html.q1v2.q1v2 .q1bp3 .q{font-size:11px}
+html.q1v2.q1v2.q1v2 .q1bp3 .q1bp-b button{font-size:13px}
+html.q1v2.q1v2.q1v2 .q1bp3 .q1bp-b button small{font-size:11px}
+html.q1v2.q1v2 .q1vs2 .q1s-mdt small{font-size:13px}
+html.q1v2.q1v2 .q1vs2 .q1s-mdt b{font-size:18px}
+html.q1v2.q1v2 .q1vs2 .q1s-mdh{font-size:11px}
+html.q1v2.q1v2 .q1v2bd{font-size:11px}
+html.q1v2.q1v2 .q1vs-p{font-size:15px}
+html.q1v2.q1v2 .q1vs-l{font-size:13px}
+html.q1v2.q1v2 .q1vs-t{font-size:15px}
+html.q1v2.q1v2 .q1vs-i button{font-size:13px}
+html.q1v2.q1v2 .q1vs-i button i{font-size:18px}
+html.q1v2.q1v2 .q1vs-v{font-size:11px}
+/* ① CMOS 사양표 — 값 14px · 이름 11px */
+html.q1v2.q1v2.q1v2 .q1x em{font-size:14px!important}html.q1v2.q1v2.q1v2 .q1x small,html.q1v2.q1v2.q1v2 .q1x-t{font-size:11px!important}html.q1v2.q1v2.q1v2 .q1x-k{width:18px;height:18px;font-size:11px}html.q1v2.q1v2.q1v2 .q1st{font-size:13px}html.q1v2.q1v2.q1v2 .q1st-o,html.q1v2.q1v2.q1v2 .q1st em{font-size:11px}
+/* ② 누르는 곳 48px 이상 */
+html.q1v2.q1v2.q1v2 .q1v2st button{height:48px!important;font-size:13px!important}html.q1v2.q1v2.q1v2 .q1v2st.gen .fin{height:104px!important;font-size:15px!important}
+html.q1v2.q1v2.q1v2 .q1zp button{width:48px;height:48px;font-size:13px}html.q1v2.q1v2.q1v2 .q1v2g{width:48px;height:48px}
+html.q1v2.q1v2.q1v2 .q1gm button{font-size:15px!important;padding:14px 8px 18px!important;min-height:48px}
+/* ③ 주문서 칩 13px · 진한 배경 */
+html.q1v2.q1v2.q1v2 .q1c .q1p span{font-size:13px!important;padding:5px 12px!important;background:rgba(10,13,18,.82)!important}
+/* ④ 안내 = 어두운 유리 한 가지 */
+html.q1v2.q1v2.q1v2 .q1c .q1p-msg,html.q1v2.q1v2.q1v2 .q1p-msg{background:rgba(22,25,31,.88)!important;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);color:#ffd27a!important;border-radius:14px!important;padding:7px 14px!important;font-size:13px!important;box-shadow:0 4px 14px rgba(0,0,0,.25)!important}
+html.q1v2.q1v2.q1v2 .q1c .q1cheer.info{background:rgba(22,25,31,.88)!important;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}html.q1v2.q1v2.q1v2 .q1c .q1cheer.info b{color:#fff!important}
+html.q1v2.q1v2.q1v2 .q1c .q1cheer b{background:rgba(22,25,31,.88)!important;color:#fff!important}
+/* ⑥ 1차 검수 현황 (PC) — 큰 숫자 4개 · 가운데 정렬 · 접기 */
+.q1kpi{display:flex;text-align:center;padding:14px 6px!important}.q1kpi>div{flex:1;padding:2px 6px}.q1kpi>div+div{border-left:1px solid var(--line2,#e5e7eb)}.q1kpi b{display:block;font-size:30px;font-weight:800;line-height:1.15}.q1kpi b small{font-size:13px;font-weight:600;margin-left:2px;opacity:.6}.q1kpi span{display:block;font-size:13px;font-weight:700;margin-top:3px}.q1kpi em{display:block;font-style:normal;font-size:11px;opacity:.6;margin-top:1px}
+.q1adm .list th,.q1adm .list td{text-align:center}.q1adm .list td.l{text-align:left;white-space:normal}.q1adm .q1fold>summary{cursor:pointer;font-weight:700;font-size:14px;padding:2px 0;list-style-position:inside}.q1adm .q1fold[open]>summary{margin-bottom:8px}
 </style>
 </body>
 </html>
