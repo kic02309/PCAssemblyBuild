@@ -208,6 +208,43 @@ const chk = (sc, n, c, info) => { rows.push([sc, n, !!c]); if (c) pass++; else {
     chk('CMOS CPU 줄바꿈', '같은 줄 14400F 는 여전히 다름', r2 && r2.cpu && r2.cpu.st === 'bad', JSON.stringify(r2)); }
   // N10 관리 화면 기록 글자
   chk('미구매 기록', '최근 검수에 [미구매 …] 표시', fs.readFileSync(path.resolve(D, '..', '..', 'index.html'), 'utf8').includes("' [미구매 ' + m.nob.map("));
+
+  // ── 검수 끄기 (v36.80) ──
+  { w.localStorage.removeItem('q1nochk'); Object.keys(w.localStorage).filter(k => /q1nochk/.test(k)).forEach(k => w.localStorage.removeItem(k));
+    X.q1Reset(); S.q1.step = 'doc'; S.q1.ph = 'read'; X.renderQc1(); await sleep(50);
+    const openSet = async () => { const g = w.document.querySelector('[data-q1="v2set"]'); g && g.click(); await sleep(80); return w.document.querySelector('[data-nochk]'); };
+    const closeSet = () => { w.document.querySelectorAll('.q1s, .q1s-wrap, [data-sh]').forEach(e => { const r = e.closest('.q1s') || e; r.remove && r.remove(); }); };
+    let sw = await openSet();
+    chk('검수 끄기', '설정 맨 위 큰 스위치 · 기본 꺼짐', sw && !sw.classList.contains('on') && /검수 끄기/.test(sw.textContent) && /꺼짐/.test(sw.textContent), sw && sw.outerHTML.slice(0, 160));
+    if (sw) { sw.click(); await sleep(80); sw = w.document.querySelector('[data-nochk]'); }
+    chk('검수 끄기', '누르면 켜짐', sw && sw.classList.contains('on') && /켜짐/.test(sw.textContent));
+    closeSet(); await sleep(50); X.renderQc1(); await sleep(150);
+    chk('검수 끄기', '위 가운데 "검수 꺼짐" · 주황', /검수 꺼짐/.test((w.document.querySelector('#q1sbt') || {}).textContent || '') && w.document.documentElement.classList.contains('q1gen'), (w.document.querySelector('#q1sbt') || {}).textContent);
+    const Q = S.q1; calls.length = 0; posts.length = 0;
+    for (let i = 0; i < 2; i++) { cam({ k: 'live', w: 1000, h: 1000, lines: far(SHEET).lines, codes: [['29281500', 0, 0, 1, 1]] }); await sleep(60); }
+    chk('검수 끄기', '주문번호만 읽음 (부품 안 읽음)', Q.order === '29281500' && !Object.keys(Q.items || {}).length && Q.gen, Q.order + ' ' + JSON.stringify(Object.keys(Q.items || {})));
+    await sleep(1300); X.renderQc1(); await sleep(50);
+    const docShot = calls.find(c => c[0] === 'shot' && /^전표_29281500/.test(c[2] || ''));
+    chk('검수 끄기', '0.8초 뒤 바로 사진으로 (사양 카드 · 미구매 질문 없음)', !ask() && (S.q1.step === 'free' || docShot), S.q1.step + ' ' + JSON.stringify(calls.filter(c => c[0] === 'shot')) + ' ask=' + (ask() && ask().textContent.slice(0, 40)));
+    if (S.q1.step !== 'free' && docShot) { cam({ k: 'shot', tag: docShot[2], saved: false, lines: [] }); await sleep(150); }
+    chk('검수 끄기', '사진 단계 · 대조 없음', S.q1.step === 'free' && S.q1.gen && !S.q1.E, S.q1.step + ' ' + JSON.stringify(S.q1.E));
+    cam({ k: 'shot', tag: '본체_29281500|29281500-1', saved: true, uri: 'g1', sharp: 90, lines: L(['UEFI BIOS Utility - EZ Mode', 'CPU: Intel Core i5-14600K', 'Total Memory: 32768 MB']) }); await sleep(1800);
+    chk('검수 끄기', 'CMOS 사진도 그냥 저장 (확인 창 없음) · NAS 전송', !ask() && S.q1.shots === 1 && calls.some(c => c[0] === 'nasAdd' && c[1] === 'g1' && c[2] === '29281500'), JSON.stringify({ n: S.q1.shots, a: !!ask() }));
+    w.document.querySelector('[data-q1="close"]').click(); await sleep(400);
+    const lg = posts.filter(p => p.op === 'log1').flatMap(p => p.items || []);
+    chk('검수 끄기', '마감 = 검수 기록 없음 · 현장 기록 "검수 끄기 · 주문 · 1장"', !posts.some(p => p.op === 'save1') && lg.some(i => i.k === 'nochk' && /29281500 · 1장/.test(i.m)), JSON.stringify(lg.map(i => i.k + ':' + i.m)).slice(0, 200));
+    chk('검수 끄기', '다음 주문도 검수 꺼짐 상태', S.q1.step === 'doc' && /검수 꺼짐/.test((w.document.querySelector('#q1sbt') || {}).textContent || ''));
+    // 검수 도중 (주문번호 읽은 뒤) 끄기 → 그 주문은 그대로, 마감 뒤부터
+    const Q2 = S.q1; for (let i = 0; i < 2; i++) { cam({ k: 'live', w: 1000, h: 1000, lines: far(['x']).lines, codes: [['29281501', 0, 0, 1, 1]] }); await sleep(60); }
+    sw = await openSet(); sw && sw.click(); await sleep(80); closeSet();
+    chk('검수 도중 바꾸기', '주문번호 읽은 뒤 끄면 이 주문은 그대로', Q2.order === '29281501' && Q2.gen === true && X.q1AutoOn !== undefined && w.localStorage.getItem(Object.keys(w.localStorage).find(k => /q1nochk/.test(k))) === '0', Q2.order + ' gen=' + Q2.gen);
+    X.q1Reset(); S.q1.step = 'doc'; S.q1.ph = 'read'; X.renderQc1(); await sleep(150);
+    chk('검수 도중 바꾸기', '다음 주문부터 사양 검수로', !/검수 꺼짐/.test((w.document.querySelector('#q1sbt') || {}).textContent || '') && !w.document.documentElement.classList.contains('q1gen'));
+    // 주문번호 읽기 전에 켜면 바로
+    sw = await openSet(); sw && sw.click(); await sleep(80); closeSet(); X.renderQc1(); await sleep(150);
+    chk('검수 도중 바꾸기', '주문번호 읽기 전 켜면 바로 검수 꺼짐', /검수 꺼짐/.test((w.document.querySelector('#q1sbt') || {}).textContent || ''));
+    sw = await openSet(); sw && sw.click(); await sleep(80); closeSet(); X.renderQc1(); await sleep(50);
+    chk('검수 도중 바꾸기', '다시 끄면 바로 사양 검수', !/검수 꺼짐/.test((w.document.querySelector('#q1sbt') || {}).textContent || '')); }
   // S17 기록 이름 · 대기 숨김 (관리 화면 글자표)
   const src = fs.readFileSync(path.resolve(D, '..', '..', 'index.html'), 'utf8');
   chk('현장 기록', '새 기록 한글 이름', ["'cm-auto': 'CMOS 사진 대조'", "'cm-none': 'CMOS 없이 마감'", "'doc-close': '가까이 대고 다시 읽음'"].every(x => src.includes(x)));
