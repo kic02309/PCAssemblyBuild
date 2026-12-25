@@ -3,7 +3,7 @@
 const { JSDOM, VirtualConsole, ResourceLoader } = require('jsdom'); const fs = require('fs'); const path = require('path');
 const D = __dirname, parts = JSON.parse(fs.readFileSync(path.join(D, 'parts.json'), 'utf8'));
 let html = fs.readFileSync(path.resolve(D, '..', '..', 'index.html'), 'utf8').replace(/<script[^>]*src=[^>]*><\/script>/g, '');
-const G = ['q1DocRead', 'q1CloseUp', 'q1ReadList', 'q1OcrNum', 'q1CmosLike', 'q1FreeTag', 'q1AutoOn', 'q1PracToCmos', 'qcpSet', 'qcParse', 'q1TitleHtml', 'q1Hud', 'q1DocDone'];
+const G = ['c1Match', 'q1NobAsk', 'q1PracCard', 'q1DocRead', 'q1CloseUp', 'q1ReadList', 'q1OcrNum', 'q1CmosLike', 'q1FreeTag', 'q1AutoOn', 'q1PracToCmos', 'qcpSet', 'qcParse', 'q1TitleHtml', 'q1Hud', 'q1DocDone'];
 html = html.replace("if (/[?&]qtest=1/.test(location.search)) window.__q1t", "window.__q1x = { S, renderQc1, q1Reset, " + G.map(g => `get ${g}() { return typeof ${g} === 'function' ? ${g} : null; }`).join(', ') + " }; if (/[?&]qtest=1/.test(location.search)) window.__q1t");
 const vc = new VirtualConsole(); const errs = []; vc.on('jsdomError', e => errs.push(String(e.message || e).slice(0, 300)));
 const calls = [], posts = [];
@@ -137,6 +137,76 @@ const chk = (sc, n, c, info) => { rows.push([sc, n, !!c]); if (c) pass++; else {
     chk('실제 주문서 오인식', `72장 중 같은 결과 ${same}장`, same === cases.length, bad.slice(0, 3).join(' ;; ')); }
   // S19 옛 앱 (화면 크기 정보 없음) — 가까이 읽기만 꺼지고 나머지는 그대로
   chk('옛 앱 1.0.5', '크기 정보 없으면 가까이 판단 안 함', X.q1CloseUp({ lines: [['1개 [메모리] 1087288', 0, 0, 900, 60]] }, {}) === false);
+
+  // ── 미구매 주문 (v36.78) ──
+  const NOSSD = SHEET.filter(l => !/\[SSD\]/.test(l)), NOBOTH = NOSSD.filter(l => !/\[메모리\]/.test(l));
+  const card = async () => { let a = null; for (let i = 0; i < 8 && !(a = ask()); i++) await sleep(80); if (a && /사양 확인/.test(a.textContent)) { const t = a.textContent; a.querySelector('[data-y]').click(); await sleep(100); return t; } return ''; };
+  const endRead = (Q, sheet) => { for (let i = 0; i < 3; i++) X.q1DocRead(far(sheet)); Q.endT = Date.now() - 4000; X.q1DocRead(far(sheet)); };
+  // N1 저장장치 미구매 — 주문서 끝까지 읽으면 물음 → 미구매 맞음
+  Q = doc({ order: '29281400', ordAt: Date.now() - 9000 }); endRead(Q, NOSSD); await sleep(80); a = ask();
+  chk('미구매 저장장치', '주문서 끝에서 미구매인지 물음', a && /저장장치가 없습니다/.test(a.textContent) && !/메모리 ·/.test(a.textContent), a && a.textContent.slice(0, 80));
+  a && a.querySelector('[data-y]').click(); await sleep(80);
+  chk('미구매 저장장치', '미구매 표시 · 주문서 읽기 끝', Q.nob && Q.nob.ssd && X.q1DocDone(Q), JSON.stringify(Q.nob));
+  chk('미구매 저장장치', '읽은 목록에 "저장장치 미구매"', /저장장치 <b>미구매/.test(X.q1ReadList(Q)));
+  chk('미구매 저장장치', '자동으로 안 넘어감', S.q1.step === 'doc');
+  w.document.querySelector('#q1sh').click(); const cd1 = await card(); chk('미구매 저장장치', '사양 확인 카드에 미구매 표시', /미구매/.test(cd1), cd1.slice(-160)); S.q1.ph = 'fit'; cam({ k: 'shot', tag: '전표_29281400|29281400-1', saved: false, lines: [] }); await sleep(150);
+  chk('미구매 저장장치', '사진 단계 · 대조값에 저장장치 없음 · 못 읽음 아님', S.q1.step === 'free' && S.q1.E && !S.q1.E.ssd && !(S.q1.miss || []).length, S.q1.step + ' ' + JSON.stringify(S.q1.E) + ' ' + JSON.stringify(S.q1.miss));
+  posts.length = 0; cam({ k: 'shot', tag: '본체_x', saved: true, uri: 'n1', lines: L(['UEFI BIOS Utility - EZ Mode', 'CPU: Intel Core i5-14400', 'Total Memory: 8192 MB']) }); await sleep(400);
+  let sv = posts.find(p => p.op === 'save1');
+  chk('미구매 저장장치', 'CMOS 맞음 · 확인 창 없음 · 기록에 미구매', !ask() && sv && sv.result === 'ok' && JSON.stringify(sv.seen.meta.nob) === '["ssd"]', JSON.stringify(sv && { r: sv.result, nob: sv.seen.meta.nob, miss: sv.seen.meta.miss }) + ' ask=' + (ask() && ask().textContent.slice(0, 160)) + ' st=' + S.q1.step + ' E=' + JSON.stringify(S.q1.E));
+  // N2 메모리 미구매 — CMOS 에 테스트 메모리(다른 용량)가 보여도 안 물음
+  Q = doc({ order: '29281401', ordAt: Date.now() - 9000 }); endRead(Q, SHEET.filter(l => !/\[메모리\]/.test(l))); await sleep(80); a = ask();
+  chk('미구매 메모리', '메모리 미구매 물음', a && /메모리가 없습니다/.test(a.textContent)); a && a.querySelector('[data-y]').click(); await sleep(80);
+  w.document.querySelector('#q1sh').click(); await card(); S.q1.ph = 'fit'; cam({ k: 'shot', tag: '전표_29281401|29281401-1', saved: false, lines: [] }); await sleep(150);
+  posts.length = 0; cam({ k: 'shot', tag: '본체_x', saved: true, uri: 'n2', lines: L(['UEFI BIOS Utility - EZ Mode', 'CPU: Intel Core i5-14400', 'Total Memory: 32768 MB', 'M.2_1: PATRIOT P300 238.5GB']) }); await sleep(400);
+  sv = posts.find(p => p.op === 'save1');
+  chk('미구매 메모리', '테스트 메모리 32GB 보여도 맞음 처리', !ask() && sv && sv.result === 'ok' && JSON.stringify(sv.seen.meta.nob) === '["mem"]', JSON.stringify(sv && { r: sv.result, nob: sv.seen.meta.nob }) + ' ask=' + (ask() && ask().textContent.slice(0, 60)));
+  // N3 메모리 · 저장장치 둘 다 미구매
+  Q = doc({ order: '29281402', ordAt: Date.now() - 9000 }); endRead(Q, NOBOTH); await sleep(80); a = ask();
+  chk('미구매 둘 다', '한 번에 "메모리 · 저장장치" 물음', a && /메모리 · 저장장치가 없습니다/.test(a.textContent), a && a.textContent.slice(0, 80));
+  a && a.querySelector('[data-y]').click(); await sleep(80);
+  chk('미구매 둘 다', '둘 다 미구매 · 읽기 끝', Q.nob && Q.nob.mem && Q.nob.ssd && X.q1DocDone(Q));
+  // N4 '다시 읽기' → 5초 [다음] = 못 읽음으로 진행 (CMOS 에서 물음) · 다시 안 물음
+  Q = doc({ order: '29281403', ordAt: Date.now() - 9000 }); endRead(Q, NOSSD); await sleep(80); a = ask(); a && a.querySelector('[data-x]').click(); await sleep(80);
+  w.document.querySelector('#q1sh').click(); await card();
+  chk('미구매 아님(다시 읽기)', '[다음] = 못 읽은 저장장치로 진행 · 또 안 물음', !ask() && JSON.stringify(S.q1.miss) === '["ssd"]', JSON.stringify(S.q1.miss) + ' ' + (ask() && ask().textContent.slice(0, 40)));
+  // N5 끝까지 본 뒤 자동 질문 전에 [다음] → 미구매 질문 먼저 → 맞음이면 바로 다음
+  Q = doc({ order: '29281404', ordAt: Date.now() - 9000 }); for (let i = 0; i < 3; i++) X.q1DocRead(far(NOSSD)); for (let i = 0; i < 6; i++) { X.renderQc1(); await sleep(150); }
+  chk('[다음] 먼저 누름', '아직 자동 질문 전', !ask() && (Q.endN || 0) >= 1);
+  w.document.querySelector('#q1sh').click(); await sleep(80); a = ask();
+  chk('[다음] 먼저 누름', '미구매 질문 먼저', a && /저장장치가 없습니다/.test(a.textContent)); calls.length = 0; a && a.querySelector('[data-y]').click(); await sleep(300); const cd5 = await card();
+  chk('[다음] 먼저 누름', '미구매 맞음 → 바로 다음 (못 읽음 아님)', (cd5 || calls.some(c => c[0] === 'shot' && /^전표_29281404/.test(c[2] || ''))) && Q.nob && Q.nob.ssd && !(Q.miss || []).length, JSON.stringify(Q.miss) + ' ' + JSON.stringify(calls.slice(-3)));
+  // N6 끝까지 안 봤으면 질문 없이 5초 방법
+  Q = doc({ order: '29281405', ordAt: Date.now() - 9000 }); for (let i = 0; i < 3; i++) X.q1DocRead(far(NOSSD.slice(0, -1)));
+  w.document.querySelector('#q1sh').click(); await card();
+  chk('끝까지 안 봄', '질문 없이 못 읽음으로 진행', !ask() && JSON.stringify(S.q1.miss) === '["ssd"]', JSON.stringify(S.q1.miss));
+  // N7 칩 길게 누르기
+  Q = doc({ order: '29281406', ordAt: Date.now() - 9000 }); for (let i = 0; i < 3; i++) X.q1DocRead(far(NOSSD.slice(0, -1))); X.renderQc1(); await sleep(50);
+  let chip = w.document.querySelector('[data-nb="ssd"]');
+  chk('칩 길게 누르기', '못 읽은 저장장치 칩 있음', !!chip);
+  const hold = async () => { const c = w.document.querySelector('[data-nb="ssd"]'); c.dispatchEvent(new w.Event('pointerdown', { bubbles: true })); await sleep(750); w.document.dispatchEvent(new w.Event('pointerup', { bubbles: true })); };
+  if (chip) { await hold(); chk('칩 길게 누르기', '길게 = 미구매', Q.nob && Q.nob.ssd && X.q1DocDone(Q)); X.renderQc1(); await sleep(30); await hold(); chk('칩 길게 누르기', '다시 길게 = 취소', Q.nob && !Q.nob.ssd); }
+  chip = w.document.querySelector('[data-nb="ssd"]'); if (chip) { chip.dispatchEvent(new w.Event('pointerdown', { bubbles: true })); await sleep(200); w.document.dispatchEvent(new w.Event('pointerup', { bubbles: true })); await sleep(600); }
+  chk('칩 길게 누르기', '짧게 누르면 그대로', !(Q.nob && Q.nob.ssd));
+  // N8 미구매 표시 뒤 그 부품이 읽혀도 대조는 함 (잘못 누른 경우)
+  Q = doc({ order: '29281407', ordAt: Date.now() - 9000, nob: { ssd: true } }); for (let i = 0; i < 3; i++) X.q1DocRead(far(SHEET));
+  w.document.querySelector('#q1sh').click(); await card(); S.q1.ph = 'fit'; cam({ k: 'shot', tag: '전표_29281407|29281407-1', saved: false, lines: [] }); await sleep(150); await card(); await sleep(150);
+  chk('미구매 잘못 누름', '읽힌 저장장치는 대조값에 들어감', S.q1.E && S.q1.E.ssd, JSON.stringify(S.q1.E) + ' ' + S.q1.step + ' ' + S.q1.ph + ' ' + S.q1.msg + ' ' + JSON.stringify(Object.keys(S.q1.items)) + ' ask=' + (ask() && ask().textContent.slice(0, 80)));
+  // N9 연습 모드
+  X.q1Reset(); Object.assign(S.q1, { step: 'doc', ph: 'read', practice: true, order: '29281408', nob: { ssd: true }, items: { cpu: { it: { code: '1108511', name: '코어 i5-14400' }, reg: true }, mem: { it: { code: '1087286', name: '삼성 DDR4', cap: '8GB' }, reg: true } }, t0: Date.now() }); X.renderQc1();
+  X.q1PracCard(S.q1); await sleep(80); a = ask();
+  chk('연습 미구매', '연습 결과 카드에 미구매 표시', a && /미구매/.test(a.textContent), a && a.textContent.slice(0, 120));
+  if (a) { const y = a.querySelector('[data-y]'); y && y.click(); await sleep(80); }
+  X.q1PracToCmos(S.q1); await sleep(50);
+  chk('연습 미구매', '연습 대조값에 저장장치 없음', S.q1.E && !S.q1.E.ssd, JSON.stringify(S.q1.E));
+  // N11 CPU 줄 끝 다음 줄 글자를 모델 끝 글자로 붙여 읽지 않음 (14400 + 'Total…' ≠ 14400T)
+  { const R = w.__q1t ? null : null; const Qx = { E: { cpu: '14400' }, E2: {} };
+    const r1 = X.q1CmosLike ? (() => { try { return X.c1Match('CPU: Intel Core i5-14400\nTotal Memory: 8192 MB', { cpu: '14400' }, {}); } catch (e) { return { err: String(e) }; } })() : null;
+    chk('CMOS CPU 줄바꿈', '14400 다음 줄 Total → 14400 맞음', r1 && r1.cpu && r1.cpu.st === 'ok', JSON.stringify(r1));
+    const r2 = (() => { try { return X.c1Match('CPU: Intel Core i5-14400F\nTotal Memory: 8192 MB', { cpu: '14400' }, {}); } catch (e) { return { err: String(e) }; } })();
+    chk('CMOS CPU 줄바꿈', '같은 줄 14400F 는 여전히 다름', r2 && r2.cpu && r2.cpu.st === 'bad', JSON.stringify(r2)); }
+  // N10 관리 화면 기록 글자
+  chk('미구매 기록', '최근 검수에 [미구매 …] 표시', fs.readFileSync(path.resolve(D, '..', '..', 'index.html'), 'utf8').includes("' [미구매 ' + m.nob.map("));
   // S17 기록 이름 · 대기 숨김 (관리 화면 글자표)
   const src = fs.readFileSync(path.resolve(D, '..', '..', 'index.html'), 'utf8');
   chk('현장 기록', '새 기록 한글 이름', ["'cm-auto': 'CMOS 사진 대조'", "'cm-none': 'CMOS 없이 마감'", "'doc-close': '가까이 대고 다시 읽음'"].every(x => src.includes(x)));
