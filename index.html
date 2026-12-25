@@ -9951,7 +9951,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v36.69';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v36.70';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -23369,15 +23369,23 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     if (!yes) { q1Unsave(); q1Call('pause', false); return; }
     q1Snd('pop'); Q1SAVE.forEach(k => { if (SV[k] !== undefined) Q[k] = SV[k]; }); if (Q.step === 'doc' && Q.ph === 'fit') Q.ph = 'read';
     Q.items = Q.items || {}; Q.cm = Q.cm || {}; Q.bad = Q.bad || {}; Q.w = Q.w || {}; Q.cov = Q.cov || {}; Q.E2 = Q.E2 || {}; Q.msg = '이어서 합니다 · 주문 ' + Q.order; q1Call('pause', false); renderQc1(); }
+  async function q1ModeSet(on) {   // v36.70 : 모드 바꾸기 한 곳 (위 고르기 · 설정 같이 씀) · 검수 도중이면 확인 한 번 → 주문서부터 다시
+    const Q = S.q1; if (!Q1V2 || !Q || Q.practice || on === q1G(Q)) return;
+    if (Q.order || Q.step !== 'doc' || Q.fix) {
+      if (Q.asking || Q.busyShot) return; Q.asking = true; q1Call('pause', true);
+      const yes = await q1Ask('<div class="q1v2rs"><h4><i>↺</i>진행 중인 검수가 사라져요</h4><div class="bx"><div>' + (on ? '일반' : '사양') + ' 모드로 바꾸면 주문서부터 다시 시작해요</div></div></div>', '바꿀게요', false, '취소', 1);
+      Q.asking = false; if (S.q1 !== Q) return; if (!yes) { q1Call('pause', false); return; }
+      try { localStorage.setItem(q1PK('q1gen'), on ? '1' : '0'); } catch (e) { } q1Unsave(); q1Reset(); q1Snd('pop'); return renderQc1(); }
+    try { localStorage.setItem(q1PK('q1gen'), on ? '1' : '0'); } catch (e) { } Q.gen = on; q1Snd('pop'); Q.vis = {}; Q.allCheer = 0; Q.tShownAt = 0; Q.items = {}; Q.cand = {}; renderQc1(); }
   function q1V2Set() {   // v35.55 : 조립QC 설정 — 삼성 설정 화면처럼 (아래 시트 · 한 줄 목록 · 항목 누르면 선택 시트 · ✕ / 뒤로가기 / 바깥 / 아래로 내리기로 닫기) · 항목 · 사람별 저장은 그대로
     const old = $('#q1vs'); if (old) old.remove();
     const el = document.createElement('div'); el.id = 'q1vs'; el.className = 'q1vs q1vs2';
     const get = (k, d) => { try { return localStorage.getItem(q1PK(k)) || d; } catch (e) { return d; } };
     const OPT = {
       q1bad: ['사양 불일치일 때', 'stop', [['stop', '진행 불가', '점검 요망 · 맞을 때까지 다음 단계로 못 감'], ['go', '오류 보내고 계속', '불일치로 기록 · 담당 매니저에게 알림']]],
-      q1auto: ['주문번호·주문서 인식 후', () => q1AutoOn() ? 'auto' : 'tap', [['auto', '2초 뒤 자동', '다 읽으면 잠시 뒤 다음 단계로'], ['tap', '직접 [다음]', '셔터를 눌러야 넘어감']]],
-      q1card: ['사양 확인 카드', 'doc', [['doc', '주문서 다음', '주문서를 읽은 직후 한 번 확인'], ['cmos', 'CMOS 다음', 'CMOS 대조가 끝난 뒤 확인'], ['off', '안 보임', '카드 없이 바로 진행']]],
-      q1gd: ['CMOS 전 주문번호 안내', 'auto', [['auto', '3초 뒤 자동', '안내를 보여주고 3초 뒤 시작'], ['tap', '직접 시작', '[시작]을 눌러야 대조 시작'], ['skip', '안 보임', '안내 없이 바로 대조']]],
+      q1auto: ['주문서 다 읽은 뒤', () => q1AutoOn() ? 'auto' : 'tap', [['auto', '끝까지 읽으면 자동', '주문서 끝(운송료 · 1/1)까지 읽으면 2초 뒤 다음 단계로'], ['tap', '직접 [다음]', '셔터를 눌러야 넘어감']]],
+      q1card: ['사양 확인 카드', 'doc', [['doc', '주문서 다음', '주문서를 읽은 직후 한 번 확인'], ['cmos', 'CMOS 다음', 'CMOS 사진 확인이 끝난 뒤 확인'], ['off', '안 보임', '카드 없이 바로 진행']]],
+      q1gd: ['CMOS 전 주문번호 안내', 'auto', [['auto', '3초 뒤 자동', '안내를 보여주고 3초 뒤 시작'], ['tap', '직접 시작', '[시작]을 눌러야 CMOS 촬영 시작'], ['skip', '안 보임', '안내 없이 바로 CMOS 촬영']]],
       q1czs: ['사진 업로드 화면', () => q1Call('czSkinGet') || 'A', [['A', 'A · 어두운 톤', '재고조사와 같은 색 · 숫자 칸 3개 + 주문 카드'], ['B', 'B · 흰색', '남은 · 완료 나눠 보기 · 밑줄 구분'], ['C', 'C · 한 건씩', '다음 올릴 주문을 크게 · 등록 후 다음 주문으로'], ['off', '컴퓨존 원래 화면', '덧대지 않고 그대로']]] };   // v36.22 : 컴퓨존 사진 업로드 덧대기 (앱 1.0.17+)
     const czsOk = typeof (q1B() || {}).czSkinSet === 'function';
     const cur = k => { const d = OPT[k][1]; return get(k, typeof d === 'function' ? d() : d); };
@@ -23410,9 +23418,9 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     const draw = () => { const fin = q1FinOn(), SV = q1Saved(), Q = S.q1, GN = Q ? q1G(Q) : q1GenOn(), mLock = !Q || !!(Q.order || Q.step !== 'doc' || Q.fix || Q.practice);   // v35.76 : 맨 위 지금 모드 · 일반 촬영이면 사양 검수 전용 숨김
       const row = k => `<button type="button" class="it" data-p="${k}"><span>${OPT[k][0]}</span><em>${esc(lab(k))}</em></button>`;
       const main = `<div class="q1s-sh" data-sh><div class="q1s-gb" data-gb></div><div class="q1s-hd"><div><b>검수 설정</b><small>${esc(S.me.name || '')} · 이 폰에만 저장</small></div><button type="button" class="q1s-x" data-x aria-label="닫기">✕</button></div>
-        <div class="q1s-md${GN ? ' gen' : ''}"><div class="q1s-mdt"><small>지금 모드</small><b>${GN ? '일반 촬영' : '사양 검수'}</b></div><div class="q1s-seg${mLock ? ' lk' : ''}"><button type="button" data-gm="0" class="${GN ? '' : 'on'}">사양 검수</button><button type="button" data-gm="1" class="${GN ? 'on' : ''}">일반 촬영</button></div><small class="q1s-mdh">${mLock ? '🔒 주문번호를 읽은 뒤에는 바꿀 수 없어요 · 마감 후 다음 주문부터' : GN ? '주문번호만 읽고 자유롭게 촬영 · 사양 대조 없음' : '주문서 ↔ CMOS 사양 대조 · 결과 기록'}</small></div>
+        <div class="q1s-md${GN ? ' gen' : ''}"><div class="q1s-mdt"><small>지금 모드</small><b>${GN ? '일반 촬영' : '사양 검수'}</b></div><div class="q1s-seg${Q && Q.practice ? ' lk' : ''}"><button type="button" data-gm="0" class="${GN ? '' : 'on'}">사양 검수</button><button type="button" data-gm="1" class="${GN ? 'on' : ''}">일반 촬영</button></div><small class="q1s-mdh">${Q && Q.practice ? '연습 중에는 바꿀 수 없어요' : mLock ? '검수 중에 바꾸면 주문서부터 다시 시작해요' : GN ? '주문번호만 읽고 자유롭게 촬영 · 사양 대조 없음' : '주문서 ↔ CMOS 사진 대조 · 결과 기록'}</small></div>
         <div class="q1s-gl">공통</div><div class="q1s-g">${row('q1auto')}</div>
-        ${GN ? '' : `<div class="q1s-gl q1s-sp">사양 검수 전용</div><div class="q1s-g">${row('q1card')}${row('q1gd')}<div class="it"><span>CMOS 사양표 바탕</span><div class="q1s-sl"><input type="range" min="0" max="100" step="5" value="${q1OpVal()}" data-op><b id="q1vsop">${q1OpVal()}%</b></div></div><button type="button" class="it" data-fin><span>마감 때 최종 사양 확인</span><i class="q1s-sw${fin ? ' on' : ''}"></i></button></div>`}
+        ${GN ? '' : `<div class="q1s-gl q1s-sp">사양 검수 전용</div><div class="q1s-g">${row('q1card')}${row('q1gd')}<div class="it"><span>CMOS 사양표 배경 진하기</span><div class="q1s-sl"><input type="range" min="0" max="100" step="5" value="${q1OpVal()}" data-op><b id="q1vsop">${q1OpVal()}%</b></div></div><button type="button" class="it" data-fin><span>마감 때 최종 사양 확인</span><i class="q1s-sw${fin ? ' on' : ''}"></i></button></div>`}
         ${(() => { const inv = false;   /* v36.24 : 조립QC 재고조사 메뉴 없앰 (사용자 12/18 · Inven 앱으로 대체) */ return inv || czsOk ? `<div class="q1s-gl">컴퓨존</div><div class="q1s-g">${czsOk ? row('q1czs') : ''}${inv ? '<button type="button" class="it" data-czinv><span>재고조사<small>아이웍스 · 추천조립 · 부품</small></span><em>열기</em></button>' : ''}</div>` : ''; })()}
         ${nasHtml()}
         <div class="q1s-qa"><button type="button" data-i="gal">${svg('gal')}사진 폴더</button>${GN ? '' : `<button type="button" data-i="err"${Q && Q.step === 'cmos' ? '' : ' class="off"'}>${svg('err')}오류 보내기</button>`}<button type="button" data-i="res"${SV ? '' : ' class="off"'}>${svg('res')}${SV ? '이어서 ' + esc(SV.order) : '이어서 하기'}</button></div>
@@ -23429,7 +23437,8 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     el.onclick = e => { const t = e.target.closest('button');
       if (!t) { if (e.target === el) close(); else if (e.target.classList.contains('q1s-pk')) { pick = ''; draw(); } return; }
       if (t.hasAttribute('data-x')) return close();
-      if (t.dataset.gm) { const Q = S.q1, on = t.dataset.gm === '1'; if (!Q || Q.order || Q.step !== 'doc' || Q.fix || Q.practice) { q1Snd('bad', true); const h = el.querySelector('.q1s-mdh'); if (h) { h.classList.remove('shake'); void h.offsetWidth; h.classList.add('shake'); } return; }   // v35.76 : 설정에서도 모드 전환 (주문번호 읽기 전만)
+      if (t.dataset.gm) { const Q = S.q1, on = t.dataset.gm === '1'; if (Q && !Q.practice && on !== q1G(Q)) { close(); q1ModeSet(on); return; }   // v36.70 : 위 모드 고르기와 같게 (검수 중이면 확인 후 주문서부터)
+        if (!Q || Q.order || Q.step !== 'doc' || Q.fix || Q.practice) { q1Snd('bad', true); const h = el.querySelector('.q1s-mdh'); if (h) { h.classList.remove('shake'); void h.offsetWidth; h.classList.add('shake'); } return; }   // v35.76 : 설정에서도 모드 전환 (주문번호 읽기 전만)
         const b = document.querySelector('[data-q1="gm"][data-v="' + (on ? '1' : '0') + '"]'); if (b) b.click(); else { try { localStorage.setItem(q1PK('q1gen'), on ? '1' : '0'); } catch (x) { } Q.gen = on; renderQc1(); } return draw(); }
       if (t.hasAttribute('data-px')) { pick = ''; return draw(); }
       if (t.hasAttribute('data-czinv')) { if (!czInvCan()) return; q1Snd('pop', true); q1Call('czInv'); return; }   // v36.01 : 컴퓨존 재고조사 (앱 안 · 덧대는 화면 cz_inv.js)
@@ -23446,7 +23455,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
         nasBusy = true; nasMsg = ''; draw(); q1Call('nasLogin', id.trim(), pw); return; }
       if (t.hasAttribute('data-naslogout')) { q1Call('nasLogout'); nasMsg = ''; pick = ''; q1Snd('pop'); return draw(); }
       const i = t.dataset.i; if (!i) return;
-      if (t.classList.contains('off')) { const h = el.querySelector('.q1s-hint'); if (h) { h.textContent = i === 'err' ? '오류 보내기는 CMOS 대조 중에만 쓸 수 있어요' : '이어서 할 검수가 없어요 · 진행하다 멈춘 검수가 있을 때 눌러요'; h.classList.add('on'); clearTimeout(h._t); h._t = setTimeout(() => h.classList.remove('on'), 2600); } q1Snd('bad', true); return; }   // v35.56 : 흐린 버튼은 이유 안내
+      if (t.classList.contains('off')) { const h = el.querySelector('.q1s-hint'); if (h) { h.textContent = i === 'err' ? '오류 보내기는 CMOS 단계에서만 쓸 수 있어요' : '이어서 할 검수가 없어요 · 진행하다 멈춘 검수가 있을 때 눌러요'; h.classList.add('on'); clearTimeout(h._t); h._t = setTimeout(() => h.classList.remove('on'), 2600); } q1Snd('bad', true); return; }   // v35.56 : 흐린 버튼은 이유 안내
       el.remove();
       if (i === 'gal') return q1Gallery();
       if (i === 'err') return window.q1Do('cmerr');
@@ -23458,7 +23467,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     const draw = () => { const cm = q1CardMode(), fin = q1FinOn();
       host.innerHTML = `<div class="q1n-sh"><button type="button" data-b>‹</button><h1>설정</h1></div>
         <div class="q1n-l">사양 확인 카드 (주문서 사양 점검 화면)</div>
-        <div class="q1n-g">${[['doc', '주문서 다음', '주문서를 읽은 직후 한 번 확인'], ['cmos', 'CMOS 다음', 'CMOS 대조가 끝난 뒤 확인'], ['off', '안 나옴', '카드 없이 바로 진행']].map(([v, t, d]) => `<button type="button" class="q1n-r" data-c="${v}"><span class="q1n-rd ${cm === v ? 'on' : ''}"></span><b>${t}<small>${d}</small></b></button>`).join('')}</div>
+        <div class="q1n-g">${[['doc', '주문서 다음', '주문서를 읽은 직후 한 번 확인'], ['cmos', 'CMOS 다음', 'CMOS 사진 확인이 끝난 뒤 확인'], ['off', '안 나옴', '카드 없이 바로 진행']].map(([v, t, d]) => `<button type="button" class="q1n-r" data-c="${v}"><span class="q1n-rd ${cm === v ? 'on' : ''}"></span><b>${t}<small>${d}</small></b></button>`).join('')}</div>
         <div class="q1n-l">마감</div>
         <div class="q1n-g"><button type="button" class="q1n-r" data-f><b>최종 사양 확인 보기<small>변경·추가·빠짐이 있는 주문만 마감 때 한 번 표시</small></b><span class="q1n-sw ${fin ? 'on' : ''}"></span></button></div>
         <p class="q1n-nt">이 설정은 이 폰에만 저장됩니다.</p>`;
@@ -24166,9 +24175,10 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
   function q1SbText(Q) {
     const od = Q.order ? esc(Q.order) : '', g = q1G(Q), dot = `<i class="${g ? 'g' : ''}"></i>`;
     const dd = Q1V2 && !Q.practice ? '<b class="dd">▾</b>' : '';   // v36.69 : 위 가운데 = 모드 고르기 (아래 탭 없앰)
-    if (Q.step === 'doc') return dot + (Q1V2 && !Q.practice ? '모드 : ' + (g ? '일반' : '사양') + (od ? ' · ' + od : '') : (od ? '주문 ' + od : (g ? '일반 촬영' : '사양 검수'))) + dd;
-    if (Q.step === 'cmos') return dot + 'CMOS · ' + od + dd;
-    if (Q.step === 'free') return dot + (g ? '일반 촬영 · ' : '본체 촬영 · ') + od + dd;
+    const tx = t => '<span class="t">' + t + '</span>';   // v36.70 : 글자가 길면 글자만 … (▾는 늘 보이게)
+    if (Q.step === 'doc') return dot + tx(Q1V2 && !Q.practice ? (od ? (g ? '일반' : '사양') + ' · ' + od : '모드 : ' + (g ? '일반' : '사양')) : (od ? '주문 ' + od : (g ? '일반 촬영' : '사양 검수'))) + dd;
+    if (Q.step === 'cmos') return dot + tx('CMOS · ' + od) + dd;
+    if (Q.step === 'free') return dot + tx((g ? '일반 촬영 · ' : '본체 촬영 · ') + od) + dd;
     return ''; }
   const q1ZoomInfo = () => { try { const z = JSON.parse(q1Call('zoomInfo') || '{}'); return z && z.max ? z : null; } catch (e) { return null; } };
   function q1ZoomTo(Q, v) {   // 새 앱 = 배율 직접 (0.6 · 1 · 2 · 3) · 예전 앱 = 확대 비율로 비슷하게
@@ -24282,13 +24292,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
         if (!Q1V2 || Q.practice) return; const o = $('.q1mdp'); if (o) { o.remove(); return; }
         const cur = q1G(Q), d = document.createElement('div'); d.className = 'q1mdp';
         d.innerHTML = `<button type="button" data-v="0" class="${cur ? '' : 'on'}">사양</button><button type="button" data-v="1" class="${cur ? 'on g' : ''}">일반</button>`;
-        d.querySelectorAll('button').forEach(x => x.onclick = async e => { e.stopPropagation(); d.remove(); const on = x.dataset.v === '1'; if (on === q1G(Q)) return;
-          if (Q.order || Q.step !== 'doc' || Q.fix) {
-            if (Q.asking || Q.busyShot) return; Q.asking = true; q1Call('pause', true);
-            const yes = await q1Ask('<div class="q1v2rs"><h4><i>↺</i>진행 중인 검수가 사라져요</h4><div class="bx"><div>모드를 바꾸면 주문서부터 다시 시작해요</div></div></div>', '바꿀게요', false, '취소', 1);
-            Q.asking = false; if (S.q1 !== Q) return; if (!yes) { q1Call('pause', false); return; }
-            try { localStorage.setItem(q1PK('q1gen'), on ? '1' : '0'); } catch (e2) { } q1Unsave(); q1Reset(); q1Snd('pop'); return renderQc1(); }
-          try { localStorage.setItem(q1PK('q1gen'), on ? '1' : '0'); } catch (e2) { } Q.gen = on; q1Snd('pop'); Q.vis = {}; Q.allCheer = 0; Q.tShownAt = 0; Q.items = {}; Q.cand = {}; renderQc1(); });
+        d.querySelectorAll('button').forEach(x => x.onclick = e => { e.stopPropagation(); d.remove(); q1ModeSet(x.dataset.v === '1'); });
         (b.closest('.q1c') || document.body).appendChild(d); setTimeout(() => { if (d.isConnected) d.remove(); }, 4000); return; }
       if (a === 'spec') { if (!Q.order || Q.asking) return; Q.asking = true; q1Call('pause', true); await q1Ask(q1V2Card(Q).replace('class="q1v2c"', 'class="q1v2c q1v2only"'), '닫기', false, '', 1); Q.asking = false; if (S.q1 === Q) q1Call('pause', false); return; }   // v33.48 : 언제든 사양표 보기
       if (a === 'cardm') { try { localStorage.setItem('q1card', b.dataset.v); } catch (e) { } return renderQc1(); }   // v33.39
@@ -27904,6 +27908,22 @@ html.q1v2.q1v2.q1v2 .q1sh.nx i{color:#0f172a}html.q1v2.q1v2.q1v2 .q1sh.nx:not(.r
 /* ⑥ 1차 검수 현황 (PC) — 큰 숫자 4개 · 가운데 정렬 · 접기 */
 .q1kpi{display:flex;text-align:center;padding:14px 6px!important}.q1kpi>div{flex:1;padding:2px 6px}.q1kpi>div+div{border-left:1px solid var(--line2,#e5e7eb)}.q1kpi b{display:block;font-size:30px;font-weight:800;line-height:1.15}.q1kpi b small{font-size:13px;font-weight:600;margin-left:2px;opacity:.6}.q1kpi span{display:block;font-size:13px;font-weight:700;margin-top:3px}.q1kpi em{display:block;font-style:normal;font-size:11px;opacity:.6;margin-top:1px}
 .q1adm .list th,.q1adm .list td{text-align:center}.q1adm .list td.l{text-align:left;white-space:normal}.q1adm .q1fold>summary{cursor:pointer;font-weight:700;font-size:14px;padding:2px 0;list-style-position:inside}.q1adm .q1fold[open]>summary{margin-bottom:8px}
+/* v36.70 : 위 버튼 4개 같은 어두운 유리 (밝은 바닥에서도 보임) · 아래 줄 더 내림 — 맨 끝에 둬서 9:16 규칙보다 우선 */
+html.q1v2 .q1tor,html.q1v2 .q1tor:focus,html.q1v2 .q1tor:active{background:rgba(16,18,22,.5)!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+html.q1v2 .q1rt{height:36px;bottom:9px;left:62px;min-width:52px;padding:0 10px;border:0;border-radius:18px;background:rgba(16,18,22,.5);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);font-size:13.5px;line-height:36px;text-shadow:none}
+html.q1v2 .q1sbar~.q1v2g,html.q1v2 .q1v2g,html.q1v2 .q1c:has(.q1sbar) .q1v2g{background:rgba(16,18,22,.5)!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);text-shadow:none!important}
+html.q1v2 .q1sbt{height:40px;padding:0 14px 0 12px;border-radius:20px;background:rgba(16,18,22,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);text-shadow:none!important;font-size:14.5px;gap:7px;max-width:calc(100% - 240px);overflow:visible}
+html.q1v2 .q1sbt .t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.q1v2 .q1sbt i{flex:none}html.q1v2 .q1sbt .dd{flex:none;font-size:14px;margin-left:0;opacity:.9;line-height:1}
+html.q1v2 .q1sbt:active{background:rgba(16,18,22,.75)}
+.q1mdp{top:calc(58px + var(--sat,0px))}
+html.q1v2 .q1c:has(.q1sbar) .q1bar,html.q1v2.q1fb .q1c:has(.q1sbar) .q1bar{bottom:calc(24px + var(--sab,0px))!important}
+html.q1v2 .q1zp,html.q1v2.q1fb .q1zp{bottom:calc(120px + var(--sab,0px))!important}
+html.q1v2 .q1c:has(.q1sbar) .q1v2r,html.q1v2.q1fb .q1c:has(.q1sbar) .q1v2r{bottom:calc(176px + var(--sab,0px))!important}
+html.q1v2 .q1c:has(.q1sbar) .q1lay,html.q1v2.q1fb .q1c:has(.q1sbar) .q1lay{padding-bottom:calc(186px + var(--sab,0px))!important}
+html[data-rot="1"].q1v2 .q1c:has(.q1sbar) .q1lay,html[data-rot="3"].q1v2 .q1c:has(.q1sbar) .q1lay{padding-bottom:14px!important}
+html.q1v2.q1fb .q1c:has(.q1sbar):after{height:calc(200px + var(--sab,0px))}
+.q1vs2 .q1s-x{width:40px;height:40px}
 </style>
 </body>
 </html>
