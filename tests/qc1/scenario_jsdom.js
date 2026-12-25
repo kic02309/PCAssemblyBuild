@@ -145,6 +145,7 @@ const chk = (sc, n, c, info) => { rows.push([sc, n, !!c]); if (c) pass++; else {
   // N1 저장장치 미구매 — 주문서 끝까지 읽으면 물음 → 미구매 맞음
   Q = doc({ order: '29281400', ordAt: Date.now() - 9000 }); endRead(Q, NOSSD); await sleep(80); a = ask();
   chk('미구매 저장장치', '주문서 끝에서 미구매인지 물음', a && /저장장치가 없습니다/.test(a.textContent) && !/메모리 ·/.test(a.textContent), a && a.textContent.slice(0, 80));
+  chk('미구매 저장장치', '창은 한 줄 + [맞아요] [아니에요]', a && a.querySelector('[data-y]').textContent === '맞아요' && a.querySelector('[data-x]').textContent === '아니에요' && !/고객이 따로/.test(a.textContent), a && a.textContent);
   a && a.querySelector('[data-y]').click(); await sleep(80);
   chk('미구매 저장장치', '미구매 표시 · 주문서 읽기 끝', Q.nob && Q.nob.ssd && X.q1DocDone(Q), JSON.stringify(Q.nob));
   chk('미구매 저장장치', '읽은 목록에 "저장장치 미구매"', /저장장치 <b>미구매/.test(X.q1ReadList(Q)));
