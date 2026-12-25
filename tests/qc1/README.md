@@ -10,3 +10,8 @@
 
 v33.66부터 앱이 서버 기록에 주문서 글자(`doc-txt`)와 CMOS 일치 글자(`cm-txt`)를 남깁니다. 이 실제 글자로 사례를 계속 늘립니다.
 이상한 값은 `sanity` 기록으로 남습니다 (예: 메모리 용량 ÷ 개수가 말이 안 될 때 → 개수 확인을 빼고 기록).
+
+브라우저(playwright)가 없을 때: `npm i jsdom@24` 뒤
+
+    node tests/qc1/run_jsdom.js     # 위 사례 묶음
+    node tests/qc1/flow_jsdom.js    # v36.66 사양 검수 흐름 (사진 대조 · 확인 창 · 저장 보관)

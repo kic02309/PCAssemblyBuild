@@ -23063,7 +23063,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
         <table class="list" style="flex:1;min-width:260px"><thead><tr><th>보드</th><th>검수</th><th>미확인</th><th>비율</th></tr></thead><tbody>${(d.vend || []).map(x => `<tr><td>${esc(x.v || '모름')}</td><td>${x.n}</td><td>${x.skip}</td><td>${pc(x.skip, x.n)}</td></tr>`).join('')}</tbody></table>
         <table class="list" style="flex:1;min-width:260px"><thead><tr><th>검수자</th><th>검수</th><th>미확인 진행</th><th>다름 확인</th><th>넘김 비율</th></tr></thead><tbody>${(d.insp || []).map(x => `<tr><td>${esc(x.by || '')}</td><td>${x.n}</td><td>${x.skip}</td><td>${x.bad}</td><td>${pc(x.skip + x.bad, x.n)}</td></tr>`).join('')}</tbody></table></div></div>` : ''}
       <div class="card"><h3>최근 검수 50건</h3><p class="muted">다름 확인 후 진행(빨강)을 맨 위에 모아 보여 줍니다</p><table class="list"><thead><tr><th>시간</th><th>주문</th><th>결과</th><th>조립</th><th>검수</th><th>내용</th></tr></thead><tbody>${(d.recent || []).slice().sort((a, b) => (b.result === 'bad') - (a.result === 'bad')).map(x => `<tr><td>${esc(String(x.at || '').replace('T', ' ').slice(5, 16))}</td><td>${esc(x.order)}</td><td>${x.result === 'ok' ? '<b style="color:#15803d">확인됨</b>' : x.result === 'skip' ? '<b style="color:#6b7280">? 미확인 진행</b>' : '<b style="color:#b42318">● 다름 확인 후 진행</b>'}</td><td>${esc(x.who || '—')}</td><td>${esc(x.by || '')}</td><td>${esc(bad(x))}${(m => m ? [m.tags && m.tags.chg && m.tags.chg.length ? ' [변경 ' + m.tags.chg.map(k => Q1_CAT[k] || k).join('·') + ']' : '', m.tags && m.tags.os ? ' [OS]' : '', m.tags && m.tags.st ? ' [안정화]' : '', m.vendor ? ' · ' + m.vendor : ''].join('') : '')(x.seen && x.seen.meta)}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">없음</td></tr>'}</tbody></table></div>
-      <div class="card"><h3>현장 기록 (인식 지연 · 오류)</h3><table class="list"><thead><tr><th>시간</th><th>사람</th><th>종류</th><th>내용</th><th>앱</th></tr></thead><tbody>${(d.logs || []).map(x => `<tr><td>${esc(String(x.at || '').replace('T', ' ').slice(5, 16))}</td><td>${esc(x.who || '')}</td><td>${esc({ 'slow-doc': '주문서 지연', 'slow-cmos': 'CMOS 지연', forced: '불일치 진행', unread: '저장장치 미확인', 'diff-go': '다름 확인 진행', 'diff-redo': '달라요 · 다시 검수', cam: '카메라', js: '화면 오류', save: '저장' }[x.k] || x.k)}</td><td>${esc(x.m || '')}</td><td>${esc(x.v || '')}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">없음</td></tr>'}</tbody></table></div></div>`;
+      <div class="card"><h3>현장 기록 (인식 지연 · 오류)</h3><table class="list"><thead><tr><th>시간</th><th>사람</th><th>종류</th><th>내용</th><th>앱</th></tr></thead><tbody>${(d.logs || []).map(x => `<tr><td>${esc(String(x.at || '').replace('T', ' ').slice(5, 16))}</td><td>${esc(x.who || '')}</td><td>${esc({ 'slow-doc': '주문서 지연', 'slow-cmos': 'CMOS 지연', forced: '불일치 진행', unread: '저장장치 미확인', 'diff-go': '다름 확인 진행', 'diff-redo': '달라요 · 다시 검수', 'cm-conf': '맞아요 · 직접 확인', 'save-rej': '저장 거절 (폰 보관)', 'cm-blank': 'CMOS 사진 글자 없음', 'cm-noshot': 'CMOS 사진 안 옴', cam: '카메라', js: '화면 오류', save: '저장' }[x.k] || x.k)}</td><td>${esc(x.m || '')}</td><td>${esc(x.v || '')}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">없음</td></tr>'}</tbody></table></div></div>`;
   }
 
   window.__appBack = () => {
@@ -23154,7 +23154,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
   // v32.04 : 전표 읽기 연습 모드 (관리자 본인만) — 결과 카드 → 맞음 / 틀림(항목 선택) → 글자만 서버 저장 · 틀림이면 사진은 폰에만
   // v33.30 : 연습 초기화 · CMOS 연습 (사진 저장 없음 · 결과는 현장 기록에 prac-cmos 로)
   function q1PracReset(Q) {
-    Q.chgAsk = 0; Q.order = ''; Q.ordC = null; Q.items = {}; Q.cand = {}; Q.mb = null; Q.vga = null; Q.mbSee = null; Q.vgaSee = null; Q.docL = null; Q.tags = null; Q.gone = null; Q.markN = 0; Q.tDone = 0; Q.bk = null; Q.set = null; Q.nob = null; Q.man = null; Q.endN = 0; Q.endT = 0; Q.nobAsked = 0; Q.seenC = null; Q.lastNew = 0; Q.noted = {}; Q.toFit = null; Q.vis = {}; Q.allCheer = 0; Q.t0 = Date.now(); Q.ph = 'read';
+    Q.chgAsk = 0; Q.order = ''; Q.ordC = null; Q.items = {}; Q.cand = {}; Q.mb = null; Q.vga = null; Q.mbSee = null; Q.vgaSee = null; Q.docL = null; Q.tags = null; Q.gone = null; Q.markN = 0; Q.tDone = 0; Q.bk = null; Q.set = null; Q.nob = null; Q.man = null; Q.endN = 0; Q.endT = 0; Q.nobAsked = 0; Q.seenC = null; Q.lastNew = 0; Q.noted = {}; Q.toFit = null; Q.vis = {}; Q.allCheer = 0; Q.tShownAt = 0; Q.t0 = Date.now(); Q.ph = 'read';
     Q.pracCm = 0; Q.pracEnd = 0; Q.E = null; Q.cm = {}; Q.bad = {}; Q.w = {}; Q.fitHint = ''; if (Q.step === 'cmos') Q.step = 'doc';
   }
   function q1PracToCmos(Q) {
@@ -23479,9 +23479,9 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     if (S.q1 !== Q) return;
     if (typeof yes === 'string' && yes.indexOf('rr:') === 0) {   // v32.87 : 그 항목만 다시 읽기 (읽은 건 그대로)
       const k = yes.slice(3); if (k === 'order') { Q.order = ''; Q.ordC = null; } else { delete Q.items[k]; if (Q.cand) delete Q.cand[k]; }
-      if (Q.vis) delete Q.vis[k]; Q.chgAsk = 0; Q.tDone = 0; Q.allCheer = 0; Q.ph = 'read'; Q.msg = (Q1_AB[k] || k) + ' 줄을 다시 비춰 주세요'; q1Log('reread', k); return renderQc1(); }
+      if (Q.vis) delete Q.vis[k]; Q.chgAsk = 0; Q.tDone = 0; Q.allCheer = 0; Q.tShownAt = 0; Q.ph = 'read'; Q.msg = (Q1_AB[k] || k) + ' 줄을 다시 비춰 주세요'; q1Log('reread', k); return renderQc1(); }
     if (yes) { Q.chgOk = Q.chgOk === 'report' ? 'report' : unread ? 'unread' : 'ok'; q1Log(unread ? 'chg-unread' : 'chg-ok', rows.length + '줄'); q1Snd('pop'); return go(); }
-    Q.chgAsk = 0; Q.items = {}; Q.cand = {}; Q.mb = null; Q.vga = null; Q.mbSee = null; Q.vgaSee = null; Q.docL = null; Q.gone = null; Q.goneC = null; Q.markN = 0; Q.tDone = 0; Q.bk = null; Q.set = null; Q.nob = null; Q.man = null; Q.endN = 0; Q.endT = 0; Q.nobAsked = 0; Q.seenC = null; Q.lastNew = 0; Q.noted = {}; Q.toFit = null; Q.vis = {}; Q.allCheer = 0; Q.msg = '음영 줄(변경 부품)을 가까이 비춰 다시 읽어 주세요'; renderQc1();
+    Q.chgAsk = 0; Q.items = {}; Q.cand = {}; Q.mb = null; Q.vga = null; Q.mbSee = null; Q.vgaSee = null; Q.docL = null; Q.gone = null; Q.goneC = null; Q.markN = 0; Q.tDone = 0; Q.bk = null; Q.set = null; Q.nob = null; Q.man = null; Q.endN = 0; Q.endT = 0; Q.nobAsked = 0; Q.seenC = null; Q.lastNew = 0; Q.noted = {}; Q.toFit = null; Q.vis = {}; Q.allCheer = 0; Q.tShownAt = 0; Q.msg = '음영 줄(변경 부품)을 가까이 비춰 다시 읽어 주세요'; renderQc1();
   }
   // 전표 : 틀 맞춰 찍기 — 틀 안에 주문번호 + 읽은 코드 2개 이상이 두 번 연속 보이면 전체가 들어온 것으로 보고 자동 촬영
   // v32.49 : 전표 사진 — 화면 가운데 '주문번호' 틀 안에 읽어 둔 주문번호가 두 번 연속 보이면 자동 촬영 (부품 코드 · 전표 전체는 안 봄)
@@ -23791,7 +23791,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
         if (notes.length) Q.msg = '주문서 전체 사진에서 반영 : ' + notes.join(' · ');
         setTimeout(() => q1Notices(Q), 300);
       }
-      const toCmos = () => { const PP = q1P(Q), PA = q1PAlt(PP); Q.E = q1Expect(PP); Q.E2 = q1Expect2(PP); Q.EA = PA ? q1Expect(PA) : null; Q.E2A = PA ? q1Expect2(PA) : null; Q.altHit = {}; Q.bodyI = Q.bodyI || 1; Q.varDone = Q.varDone || { chg: 0, base: 0 }; Q.cm = {}; Q.bad = {}; Q.w = {}; Q.cov = {}; Q.skipK = null; Q.unT0 = 0; Q.badAt = 0; Q.cshots = 0; Q.shotK = {}; Q.pgC = 0;
+      const toCmos = () => { const PP = q1P(Q), PA = q1PAlt(PP); Q.E = q1Expect(PP); Q.E2 = q1Expect2(PP); Q.EA = PA ? q1Expect(PA) : null; Q.E2A = PA ? q1Expect2(PA) : null; Q.altHit = {}; if (Q.redo && Q.redo.order === Q.order && Q.redo.bodyI <= (Q.bodyN || 1)) Q.bodyI = Q.redo.bodyI; Q.redo = null; Q.conf = null; Q.cmBlank = 0; Q.bodyI = Q.bodyI || 1; Q.varDone = Q.varDone || { chg: 0, base: 0 }; Q.cm = {}; Q.bad = {}; Q.w = {}; Q.cov = {}; Q.skipK = null; Q.unT0 = 0; Q.badAt = 0; Q.cshots = 0; Q.shotK = {}; Q.pgC = 0;
         Object.keys(Q.man || {}).forEach(m => Object.keys(Q.E).forEach(k => { if (k === m || k.indexOf(m) === 0) delete Q.E[k]; }));   // 오류 보고한 부품 = 자동 대조 빼고 직접 확인
         if (!Object.keys(Q.E).length && !Object.keys(Q.man || {}).length) { Q.msg = '대조할 사양을 만들지 못했습니다 · 주문서를 다시 읽어 주세요'; Q.ph = 'read'; return renderQc1(); }
         Q.step = 'cmos'; Q.ph = 'guide'; Q.cheered = 0; Q.fitC = 0; Q.tCm = Date.now(); Q.slowCm = 0; Q.autoShot = false; Q.vendor = ''; q1Snd('pop'); renderQc1(); };   // v32.78 : 주문번호 확인 + CMOS 세팅 안내 → [시작] 누르면 인식
@@ -23821,7 +23821,8 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
   // v36.66 : 조립QC 사양 검수 — 찍은 CMOS 사진으로 대조 → 다르거나 못 읽은 항목은 찍은 사람에게만 확인 창 (막지 않음)
   const q1TryMap = () => { try { const m = JSON.parse(localStorage.getItem('q1try') || '{}') || {}; const now = Date.now(); Object.keys(m).forEach(k => { if (!m[k] || now - (m[k].t || 0) > 864e5) delete m[k]; }); return m; } catch (e) { return {}; } };
   const q1TryGet = od => { const m = q1TryMap(); return od && m[od] ? m[od].n || 0 : 0; };
-  const q1TrySet = (od, n) => { try { const m = q1TryMap(); m[od] = { n, t: Date.now() }; localStorage.setItem('q1try', JSON.stringify(m)); } catch (e) { } };
+  const q1TrySet = (od, n, h) => { try { const m = q1TryMap(), H = ((m[od] || {}).h || []).concat(h ? [h] : []).slice(-5); m[od] = { n, t: Date.now(), h: H }; localStorage.setItem('q1try', JSON.stringify(m)); } catch (e) { } };
+  const q1TryHist = od => { const m = q1TryMap(); return od && m[od] ? m[od].h || [] : []; };
   const q1TryClear = od => { try { const m = q1TryMap(); delete m[od]; localStorage.setItem('q1try', JSON.stringify(m)); } catch (e) { } };
   const q1ExpTxt = (k, E) => k === 'hddX' ? 'HDD 없음' : k === 'mem' ? E.mem + ' GB' : k === 'cpu' ? String(E.cpu || '') : (E[k] || []).map(v => String(v).replace(/(\d)(GB|TB)/, '$1 $2')).join(' + ');
   const q1SeenTxt = s => String(s || '').replace(/(\d)(GB|TB)/g, '$1 $2');
@@ -23832,20 +23833,21 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
       return `<div class="r ${b ? 'bd' : 'un'}"><i>${b ? '!' : '?'}</i><span>${esc(cat(k))}</span><em><small>주문서</small><b>${esc(q1ExpTxt(k, E))}</b><small>CMOS 사진</small><u>${esc(b ? q1SeenTxt(Q.bad[k].seen) : '못 찾음')}</u></em></div>`; }).join('');
     const k1 = bad[0] || prob[0], one = prob.length === 1;
     const t = !hasOcr ? '사양을 직접 확인해 주세요' : bad.length ? '사양이 맞는지 확인해 주세요' : '사진에서 ' + (one ? cat(k1) + (k1 === 'hddX' ? '' : '가') : '일부 사양이') + ' 잘 안 보여요';
-    const s1 = !hasOcr ? '이 앱 버전은 사진 글자를 못 읽어요' : bad.length ? `주문서는 ${cat(k1)} ${q1ExpTxt(k1, E)}인데, CMOS 사진에는 ${q1SeenTxt(Q.bad[k1].seen)}로 보여요` : `주문서는 ${cat(k1)} ${q1ExpTxt(k1, E)}인데, 맞나요?`;
+    const s1 = !hasOcr ? '사진에서 글자를 읽지 못했어요' : bad.length ? `주문서는 ${cat(k1)} ${q1ExpTxt(k1, E)}인데, CMOS 사진에는 ${q1SeenTxt(Q.bad[k1].seen)}로 보여요` : `주문서는 ${cat(k1)} ${q1ExpTxt(k1, E)}인데, 맞나요?`;
     const q = one ? (k1 === 'hddX' ? '본체에 HDD가 없는 게 맞나요?' : `본체 ${cat(k1)}가 ${q1ExpTxt(k1, E)} 맞나요?`) : '본체 사양이 주문서와 같나요?';
     return `<div class="q1ck"><h4>${esc(t)}</h4><p>${esc(s1)}</p><div class="rs">${rows}</div><b class="q">${esc(q)}</b></div>`;
   }
   async function q1CmPhoto(o) {
     const Q = S.q1; Q.busyShot = false; Q.cshots = (Q.cshots || 0) + 1;
-    const ks = Object.keys(Q.E || {}), hasOcr = Array.isArray(o.lines);
+    const ks = Object.keys(Q.E || {}); let hasOcr = Array.isArray(o.lines) && o.lines.length > 0;
+    if (!hasOcr && !Q.cmBlank) { Q.cmBlank = 1; q1Log('cm-blank', Q.order + ' 글자 없음 ' + String(o.msg || o.textErr || '').slice(0, 80)); q1Cheer('사진에서 글자를 못 읽었어요 · 한 번 더 찍어 주세요', false, true); q1Call('pause', false); return q1Paint(); }   // v36.66 : 사진 판독 실패(앱이 글자 없이 보냄)도 한 번은 다시 찍게
     if (!ks.length) { q1Call('pause', false); return q1Finish(); }
     if (hasOcr) {
       const txt = q1Text(o.lines); Q.lastCmTxt = txt;
       if (q1DocLike(Q, txt)) { q1Cheer('주문서가 찍혔어요 · CMOS 화면을 찍어 주세요', true, true); q1Call('pause', false); return q1Paint(); }
       if (!Q.vendor) { const v = c1Vendor(String(txt || '').replace(/[\[【][^\]】\n]{0,24}[\]】]/g, ' ')); if (v) Q.vendor = v.id; }
       const R = q1CmMatch(Q, txt), seenAny = ks.some(k => R[k] && R[k].st !== 'wait');
-      if (!seenAny && !Q.cmBlank && txt.replace(/\s/g, '').length < 40) { Q.cmBlank = 1; q1Log('cm-blank', Q.order + ' ' + txt.replace(/\s+/g, ' ').slice(0, 120)); q1Cheer('사진에서 글자가 잘 안 읽혀요 · 한 번 더 찍어 주세요', false, true); q1Call('pause', false); return q1Paint(); }
+      if (!seenAny && !Q.cmBlank && (txt.replace(/\s/g, '').length < 40 || !/BIOS|UEFI|CPU|Processor|Memory|DRAM|DDR|SATA|M\.2|NVMe|Storage|Boot/i.test(txt))) { Q.cmBlank = 1; q1Log('cm-blank', Q.order + ' ' + txt.replace(/\s+/g, ' ').slice(0, 120)); q1Cheer(txt.replace(/\s/g, '').length < 40 ? '사진에서 글자가 잘 안 읽혀요 · 한 번 더 찍어 주세요' : 'CMOS 화면이 아닌 것 같아요 · CMOS 화면을 찍어 주세요', false, true); q1Call('pause', false); return q1Paint(); }
       ks.forEach(k => { const v = R[k]; if (!v || Q.cm[k] === 'ok') return; if (v.st === 'ok') { Q.cm[k] = 'ok'; delete Q.bad[k]; } else if (v.st === 'bad') { Q.cm[k] = 'bad'; Q.bad[k] = { seen: v.seen, n: 2 }; } });   // 여러 장 = 합침 (한 장에서라도 맞으면 맞음)
       try { q1Log('cm-txt', (Q.order || '?') + ' ' + JSON.stringify(Q.E) + ' ' + JSON.stringify(Q.cm) + '\n' + String(txt || '').slice(0, 1700)); } catch (e) { }
     }
@@ -23863,13 +23865,14 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
       Q.skipK = prob; q1Log('cm-conf', Q.order + ' ' + prob.map(lab).join(' '));
       return q1Finish();
     }
-    const n = q1TryGet(Q.order) + 1; q1TrySet(Q.order, n);   // 달라요 = 기록 (화면엔 안 보임) → 주문서부터 다시
+    const n = q1TryGet(Q.order) + 1; q1TrySet(Q.order, n, { n, at: Date.now(), body: (Q.bodyI || 1) + '/' + (Q.bodyN || 1), items: prob.map(lab) });   // 달라요 = 기록 (화면엔 안 보임) → 주문서부터 다시
     q1Log('diff-redo', Q.order + ' #' + n + ' ' + prob.map(lab).join(' ')); q1LogFlush();
     const row = prob.map(k => `<div class="r bd"><i>!</i><span>${esc(Q1_AB[k] || k)}</span><b>${esc('주문서 ' + q1ExpTxt(k, Q.E) + ' · 사진 ' + (Q.cm[k] === 'bad' ? q1SeenTxt(Q.bad[k].seen) : '못 찾음'))}</b></div>`).join('');
     Q.asking = true;
     await q1Ask(`<div class="q1ck q1ckn q1v2only"><div class="ic">!</div><h4>부품 확인 후<br>주문서부터 다시 검수해 주세요</h4><div class="rs">${row}</div></div>`, '주문서부터 다시', false, '', 1);
     Q.asking = false; if (S.q1 !== Q) return;
-    q1Unsave(); q1Reset(); renderQc1();
+    const redo = (Q.bodyI || 1) > 1 ? { order: Q.order, bodyI: Q.bodyI } : null;   // 여러 대 주문 — 이미 마감한 본체는 다시 안 함 (같은 주문을 다시 읽으면 이 본체부터)
+    q1Unsave(); q1Reset(); if (redo) S.q1.redo = redo; renderQc1();
   }
   async function q1Finish() {
     const Q = S.q1, ks = Object.keys(Q.E || {});
@@ -23884,34 +23887,51 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     const seen = {}; ks.forEach(k => { seen[k] = { st: Q.cm[k] || 'wait', seen: Q.bad[k] ? Q.bad[k].seen : '' }; if (Q.w[k] && Q.w[k].st) seen[k].w = { st: Q.w[k].st, seen: Q.w[k].seen || '' }; });
     const codes = {}; Q1K.forEach(k => { if (Q.items[k]) codes[k] = { code: Q.items[k].it.code || '', n: Q.items[k].it.n || 1, reg: Q.items[k].reg }; });
     seen.meta = { body: (Q.bodyI || 1) + '/' + (Q.bodyN || 1), alt: Object.keys(Q.altHit || {}), man: Object.keys(Q.man || {}), nob: Object.keys(Q.nob || {}).filter(k => Q.nob[k]), chgOk: Q.chgOk || '', tags: { os: !!(Q.tags && Q.tags.os), st: !!(Q.tags && Q.tags.st), chg: Q1K.filter(k => Q.items[k] && q1Chg(Q.items[k].it)).concat(Object.keys(Q.gone || {}).map(k => k + '빠짐')) }, vendor: Q.vendor || '', mb: Q.mb ? { br: Q.mb.br, c: Q.mb.c || '', see: Q.mbSee && Q.mbSee.st ? Q.mbSee.v : '' } : null, vga: Q.vga ? { fam: Q.vga.fam, c: Q.vga.c || '', see: Q.vgaSee && Q.vgaSee.st ? Q.vgaSee.v : '' } : null, auto: !!Q.autoShot, forced: !!Q.forced && !Q.skipK, skip: skK, conf: Q.conf || null, photo: !!Q1V2, try: q1TryGet(Q.order) + 1, sec: Q.t0 ? Math.round((Date.now() - Q.t0) / 1000) : 0, docSec: Q.tDoc && Q.t0 ? Math.round((Q.tDoc - Q.t0) / 1000) : 0 };
+    { const H = q1TryHist(Q.order); if (H.length) seen.meta.redo = H; }   // v36.66 : 앞서 [달라요]로 다시 한 기록도 이 검수 기록에 같이 (현장 기록은 60일 뒤 지워짐)
     const job = { order: Q.order, result, expect: Object.assign({}, Q.E, { codes, x: Q.E2 }), seen, appVer: q1Call('version') || '', t: Date.now() };
+    seen.meta.jt = job.t; q1QAdd(job);   // v36.66 : 보내기 전에 폰 보관함에 먼저 (보내는 중에 앱이 꺼져도 남음)
     q1TryClear(Q.order);
     const r = await q1Send(job);
-    if (S.q1 === Q) { Q.who = r.who || ''; Q.saved = r.ok ? true : 'queued'; if (!r.ok) Q.msg = '인터넷 연결이 불안정해 폰에 보관했습니다 · 연결되면 자동으로 보냅니다'; }
+    if (S.q1 === Q) { Q.who = r.who || ''; Q.saved = r.ok ? true : r.rej ? 'rej' : r.login ? 'login' : 'queued'; if (!r.ok) Q.msg = r.rej ? '서버가 저장을 거절했어요 (' + String(r.rej).slice(0, 40) + ') · 폰에 따로 보관했어요' : r.login ? '로그인이 풀려 폰에 보관했어요 · 다시 로그인하면 자동으로 보냅니다' : '인터넷 연결이 불안정해 폰에 보관했습니다 · 연결되면 자동으로 보냅니다'; }
     if (S.view === 'qc1' && S.q1 === Q) q1Paint();
   }
   // v31.94 : 저장 실패하면 폰에 보관 → 연결되면 자동 전송 (기록이 사라지지 않게)
   const q1Q = () => { try { return JSON.parse(localStorage.getItem('q1queue') || '[]') || []; } catch (e) { return []; } };
   const q1QSet = L => { try { localStorage.setItem('q1queue', JSON.stringify(L.slice(-200))); } catch (e) { } };
   const q1Net = e => /fetch|network|failed|timeout|연결|load/i.test(String(e && e.message || e));
-  async function q1Send(job, fromQueue) {
+  const q1QDel = t => q1QSet(q1Q().filter(j => j.t !== t));
+  const q1QAdd = job => { const L = q1Q().filter(j => j.t !== job.t); L.push(job); q1QSet(L); };
+  const q1Rej = () => { try { return JSON.parse(localStorage.getItem('q1rej') || '[]') || []; } catch (e) { return []; } };
+  const q1Login = e => /로그인/.test(String(e && e.message || e));   // v36.66 : 로그인 풀림 = 다시 로그인하면 보낼 수 있음 (버리면 안 됨)
+  const Q1INF = new Set();   // 지금 보내는 중인 기록 (같은 기록을 두 번 보내지 않게)
+  async function q1Send(job, fromQueue) {   // v36.66 : 보관함에 먼저 넣고 보냄 → 성공하면 뺌 · 서버가 거절해도 버리지 않고 따로 보관 + 현장 기록
+    if (Q1INF.has(job.t)) return { ok: false, busy: true };
+    Q1INF.add(job.t);
     try {
+      if (fromQueue && job.seen && job.seen.meta && job.seen.meta.jt) {   // 앞에서 보낸 게 실제로는 저장됐는지 (응답만 못 받은 경우) — 중복 저장 막기
+        const g = await api('qc', { op: 'get1', order: job.order });
+        if ((g.rows || []).some(r => r && r.seen && r.seen.meta && r.seen.meta.jt === job.seen.meta.jt)) { q1QDel(job.t); return { ok: true, who: '', dup: true }; }
+      }
       let who = '', name = '';
-      try { const r = await api('qc', { op: 'find', order: job.order }); who = ((r.rows || [])[0] || {}).id || ''; name = ((r.rows || [])[0] || {}).name || ''; } catch (e) { if (q1Net(e)) throw e; }
+      try { const r = await api('qc', { op: 'find', order: job.order }); who = ((r.rows || [])[0] || {}).id || ''; name = ((r.rows || [])[0] || {}).name || ''; } catch (e) { if (q1Net(e) || q1Login(e)) throw e; }
       await api('qc', { op: 'save1', order: job.order, result: job.result, assembler: who, expect: job.expect, seen: job.seen, appVer: job.appVer });
+      q1QDel(job.t);
       return { ok: true, who: name };
     } catch (e) {
-      if (!q1Net(e)) { q1Log('save', job.order + ' ' + e.message); return { ok: true, who: '' }; }   // 서버가 거절한 건 보관해도 소용없음 → 기록만
-      if (!fromQueue) { const L = q1Q(); L.push(job); q1QSet(L); }
-      return { ok: false };
-    }
+      const m = String(e && e.message || e);
+      if (q1Login(e)) return { ok: false, login: true };   // 보관함에 그대로 (다시 로그인하면 자동 전송)
+      if (q1Net(e)) return { ok: false };
+      q1QDel(job.t);   // 서버가 내용을 거절 = 다시 보내도 같음 → 따로 보관 + 현장 기록 (조용히 사라지지 않게)
+      try { const R = q1Rej(); R.push(Object.assign({}, job, { rej: m.slice(0, 120), rt: Date.now() })); localStorage.setItem('q1rej', JSON.stringify(R.slice(-50))); } catch (e2) { }
+      q1Log('save-rej', job.order + ' ' + job.result + ' · ' + m.slice(0, 120)); q1LogFlush();
+      return { ok: false, rej: m };
+    } finally { Q1INF.delete(job.t); }
   }
   let q1QBusy = false;
   async function q1Flush() {
-    if (q1QBusy || !S.token) return; const L = q1Q(); if (!L.length) return; q1QBusy = true;
-    try { let i = 0; for (; i < L.length; i++) { const r = await q1Send(L[i], true); if (!r.ok) break; }
-      q1QSet(q1Q().slice(i));
-      if (i && S.view === 'qc1' && S.q1 && S.q1.step === 'start') renderQc1();
+    if (q1QBusy || !S.token) return; const L = q1Q(); if (!L.length) return; q1QBusy = true; let n = 0;
+    try { for (const job of L) { if (Q1INF.has(job.t)) continue; const r = await q1Send(job, true); if (r.ok || r.rej) { n++; continue; } break; }
+      if (n && S.view === 'qc1' && S.q1 && S.q1.step === 'start') renderQc1();
     } finally { q1QBusy = false; }
   }
   setInterval(() => { if (APPCAM) q1Flush(); }, 30000); window.addEventListener('online', () => { if (APPCAM) q1Flush(); });
@@ -23958,7 +23978,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     if (!n) return;
     const last = Q.step === 'doc' ? (q1DocShown(Q) && !Q.allCheer) : q1CmShownAll(Q);
     if (!last) q1Snd('pop', true);   // 소리만 (진동 없음)
-    if (Q.step === 'doc' && q1DocShown(Q) && !Q.allCheer) { Q.allCheer = 1; q1Snd('done'); q1Cheer(q1G(Q) ? '주문번호 인식 완료' : '사양 인식 완료'); }
+    if (Q.step === 'doc' && q1DocShown(Q) && !Q.allCheer) { Q.allCheer = 1; Q.tShownAt = Q.tShownAt || now; q1Snd('done'); q1Cheer(q1G(Q) ? '주문번호 인식 완료' : '사양 인식 완료'); }
     q1ShutPaint(); q1Paint();
   }
   setInterval(q1VisTick, 100);
@@ -24052,7 +24072,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     } else if (Q.step === 'free' && Q.gen) {   // v35.52 : 일반 촬영 — 결과 없이 주문번호 · 장수만
       h += pill('gen', '사진 ' + (Q.shots || 0) + '장');   // v35.59 : 주문번호는 위 줄에만
     } else if (Q.step === 'free') {
-      h += pill(Q.result === 'ok' ? 'ok' : Q.result === 'skip' ? 'un' : 'bad', (Q.result === 'ok' ? '✓ 일치 · ' : Q.result === 'skip' ? (Q1V2 ? '직접 확인 · ' : '? 미확인 진행 · ') : '✕ 다름 확인 후 진행 · ') + esc(Q.order)) + pill(Q.saved === false ? 'bad' : '', Q.saved === true ? '저장됨' : Q.saved === false ? '저장 실패' : '저장 중…') + (Q1V2 ? (Q1_SEQ && (Q.bodyN || 1) > 1 ? pill('', '본체 ' + (Q.bodyI || 1) + '/' + Q.bodyN + '대') : '') + pill('', '사진 ' + (Q.shots || 0) + '장') + (Q.vgaSee && Q.vgaSee.st ? pill(Q.vgaSee.st === 'ok' ? 'ok' : 'bad', (Q.vgaSee.st === 'ok' ? '그래픽 ✓ ' : '그래픽 ✕ ') + esc(Q1_FAM[Q.vgaSee.v] || Q.vgaSee.v)) : '') : pill('', '본체 ' + Q.shots + '장')) + q1TagPills(Q, pill);   // v33.54 : 조립QC — 사진 장수와 본체 대수를 나눠 표시
+      h += pill(Q.result === 'ok' ? 'ok' : Q.result === 'skip' ? 'un' : 'bad', (Q.result === 'ok' ? '✓ 일치 · ' : Q.result === 'skip' ? (Q1V2 ? '직접 확인 · ' : '? 미확인 진행 · ') : '✕ 다름 확인 후 진행 · ') + esc(Q.order)) + pill(Q.saved === false || Q.saved === 'rej' ? 'bad' : '', Q.saved === true ? '저장됨' : Q.saved === false ? '저장 실패' : Q.saved === 'rej' ? '저장 거절 · 폰 보관' : Q.saved === 'login' ? '로그인 후 전송' : Q.saved === 'queued' ? '폰에 보관 · 자동 전송' : '저장 중…') + (Q1V2 ? (Q1_SEQ && (Q.bodyN || 1) > 1 ? pill('', '본체 ' + (Q.bodyI || 1) + '/' + Q.bodyN + '대') : '') + pill('', '사진 ' + (Q.shots || 0) + '장') + (Q.vgaSee && Q.vgaSee.st ? pill(Q.vgaSee.st === 'ok' ? 'ok' : 'bad', (Q.vgaSee.st === 'ok' ? '그래픽 ✓ ' : '그래픽 ✕ ') + esc(Q1_FAM[Q.vgaSee.v] || Q.vgaSee.v)) : '') : pill('', '본체 ' + Q.shots + '장')) + q1TagPills(Q, pill);   // v33.54 : 조립QC — 사진 장수와 본체 대수를 나눠 표시
     }
     if (Q.step === 'doc' && !Q1V2) h = h.replace(/<span class="(?:ok|warn|wt)[^"]*"(?: data-nb="[a-z]+")?>[^<]*<\/span>/g, m => /data-nb/.test(m) && !/ok/.test(m) ? m : '');   // v32.50 : 읽은 사양 칩은 전표 위 체크로 대신
     if (Q.step === 'doc' && Q.arTags) { if (Q.arTags.set) h = h.replace(/<span class="vd">본체[^<]*<\/span>/, ''); if (Q.arTags.os) h = h.replace(/<span class="tg">O\/S 설치<\/span>/, ''); if (Q.arTags.st) h = h.replace(/<span class="tg">안정화[^<]*<\/span>/, ''); h = h.replace(/<span class="cg[^"]*">[^<]*<\/span>/g, ''); }
@@ -24060,7 +24080,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     if (Q.step === 'doc' || Q.step === 'cmos') h = h.replace(/주문 ✓ \d+/, '주문 ✓').replace(/(본체 [^ <(]+) \([^)]*\)/, '$1');   // v32.49 : 칩은 짧게 (자세한 건 확인 카드에)
     return h + '</div>';
   }
-  const q1DocEnd = Q => q1G(Q) || ((Q.endN || 0) >= 1 && Date.now() - (Q.lastNew || 0) > 2000);   // v36.66
+  const q1DocEnd = Q => { if (q1G(Q)) return true; const now = Date.now(), quiet = now - (Q.lastNew || 0); if ((Q.endN || 0) >= 1 && quiet > 2000) return true; return !!Q.tShownAt && now - Q.tShownAt > 6000 && quiet > 4000; };   // v36.66 : 끝 표시(운송료 · 1/1)를 못 읽는 주문서 = 다 읽고 6초 + 새 코드 4초 없으면 넘어감
   function q1V2Tick() {   // v33.48 : 조립QC — 자동 넘어가기 · 이어서 하기 띠 정리
     const Q = S.q1; if (!Q1V2 || !Q || S.view !== 'qc1') return;
     if (Q.order || Q.step !== 'doc') { const r = $('.q1v2r'); if (r) r.remove(); }
@@ -24251,7 +24271,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
       if (a === 'zr') { q1ZoomTo(Q, +b.dataset.v); return; }
       if (a === 'ratio') { const o = $('.q1rtp'); if (o) { o.remove(); return; } const v = q1Rt(), d = document.createElement('div'); d.className = 'q1rtp'; d.innerHTML = Object.keys(Q1_RT).map(k => `<button type="button" data-q1="rt" data-v="${k}" class="${k === v ? 'on' : ''}">${Q1_RT[k]}</button>`).join(''); d.querySelectorAll('button').forEach(x => x.onclick = e => { e.stopPropagation(); q1RtSet(Q, x.dataset.v); }); (b.closest('.q1c') || document.body).appendChild(d); return; }
       if (a === 'torch') { Q.torch = !Q.torch; q1Call('torch', Q.torch); b.classList.toggle('on', Q.torch); return; }
-      if (a === 'gm') { if (Q.order || Q.step !== 'doc' || Q.fix) return; const on = b.dataset.v === '1'; if (on === q1GenOn()) return; try { localStorage.setItem(q1PK('q1gen'), on ? '1' : '0'); } catch (e) { } Q.gen = on; q1Snd('pop'); Q.vis = {}; Q.allCheer = 0; Q.items = {}; Q.cand = {}; return renderQc1(); }   // v35.52 : 주문번호 읽기 전에만 전환
+      if (a === 'gm') { if (Q.order || Q.step !== 'doc' || Q.fix) return; const on = b.dataset.v === '1'; if (on === q1GenOn()) return; try { localStorage.setItem(q1PK('q1gen'), on ? '1' : '0'); } catch (e) { } Q.gen = on; q1Snd('pop'); Q.vis = {}; Q.allCheer = 0; Q.tShownAt = 0; Q.items = {}; Q.cand = {}; return renderQc1(); }   // v35.52 : 주문번호 읽기 전에만 전환
       if (a === 'spec') { if (!Q.order || Q.asking) return; Q.asking = true; q1Call('pause', true); await q1Ask(q1V2Card(Q).replace('class="q1v2c"', 'class="q1v2c q1v2only"'), '닫기', false, '', 1); Q.asking = false; if (S.q1 === Q) q1Call('pause', false); return; }   // v33.48 : 언제든 사양표 보기
       if (a === 'cardm') { try { localStorage.setItem('q1card', b.dataset.v); } catch (e) { } return renderQc1(); }   // v33.39
       if (a === 'intro') { q1Intro(true); return; }
@@ -24262,7 +24282,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
         if (Q.step === 'cmos' && Q.ph === 'guide') return;
         if (Q.step === 'cmos') {   // v32.82 : 수동 촬영 — 전부 읽혔으면 마지막 1장, 일부만이면 지금 화면 1장 먼저
           if (Q.busyShot || Q.asking) return; if (Q.practice) return q1PracCmEnd(Q);
-          if (Q1V2) { Q.busyShot = true; q1Call('pause', true); q1Flash(); return q1Call('shot', true, q1TagCm(Q)); }   // v36.66 : 조립QC — 셔터 = CMOS 사진 1장 → 그 사진으로 대조
+          if (Q1V2) { Q.busyShot = true; const st = Q.shotT = Date.now(); q1Call('pause', true); q1Flash(); setTimeout(() => { if (S.q1 === Q && Q.busyShot && Q.shotT === st && Q.step === 'cmos') { Q.busyShot = false; q1Call('pause', false); q1Log('cm-noshot', Q.order + ' 10초 응답 없음'); q1Cheer('사진이 안 찍혔어요 · 다시 눌러 주세요', true, true); q1Paint(); } }, 10000); return q1Call('shot', true, q1TagCm(Q)); }   // v36.66 : 조립QC — 셔터 = CMOS 사진 1장 → 그 사진으로 대조 · 10초 안에 사진이 안 오면(앱을 내렸다 올림 등) 셔터를 다시 살림
           const nk = q1CmNew(Q);
           if (q1CmShownAll(Q)) { Q.autoShot = false; Q.ready = false; return q1CmShoot(); }
           if (nk.length && (Q.cshots || 0) < 1) { Q.partial = nk; nk.forEach(k => (Q.shotK = Q.shotK || {})[k] = 1); Q.ready = false; Q.busyShot = true; q1Call('pause', true); q1Flash(); return q1Call('shot', true, q1TagCm(Q)); }
@@ -24283,10 +24303,10 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
         q1Log('docfix', Q.order + ' ' + k + ' 주문서(앱) ' + q1ExpLabel(k, Q.E) + ' / CMOS ' + ((Q.bad[k] || {}).seen || '') + ' | ' + String(q1Full(Q.items[k].it) || '').slice(0, 80));
         const keep = {}; Object.keys(Q.cm).forEach(x => { if (Q.cm[x] === 'ok') keep[x] = 'ok'; });
         Q.fix = { k, keep, old: Q.items[k] }; delete Q.items[k]; if (Q.cand) delete Q.cand[k]; if (Q.vis) { delete Q.vis[k]; delete Q.vis['@' + k]; }
-        Q.step = 'doc'; Q.ph = 'read'; Q.tDone = 0; Q.allCheer = 0; Q.autoOff = 0; Q.badHide = ''; Q.msg = (Q1_CAT[k] || k) + ' 줄만 다시 비춰 주세요 · 다 읽으면 CMOS로 바로 돌아가요'; return renderQc1(); }
+        Q.step = 'doc'; Q.ph = 'read'; Q.tDone = 0; Q.allCheer = 0; Q.tShownAt = 0; Q.autoOff = 0; Q.badHide = ''; Q.msg = (Q1_CAT[k] || k) + ' 줄만 다시 비춰 주세요 · 다 읽으면 CMOS로 바로 돌아가요'; return renderQc1(); }
       if (a === 'fixx') return q1FixDone(Q, 1);
       if (a === 'cmreset') { if (Q.vis) Object.keys(Q.vis).forEach(k => { if (k[0] === '@') delete Q.vis[k]; }); Q.ready = false; Q.cm = {}; Q.bad = {}; Q.w = {}; Q.cov = {}; Q.skipK = null; Q.unT0 = 0; Q.badAt = 0; Q.cshots = 0; Q.cheered = 0; Q.fitC = 0; return renderQc1(); }
-      if (a === 'docreset') { if (Q.autoT) { clearTimeout(Q.autoT); Q.autoT = 0; } Q.autoOff = 0; q1Unsave(); Q.vis = {}; Q.mixS = null; Q.mixC = null; Q.mixShown = 0; Q.allCheer = 0; Q.order = ''; Q.ordC = null; Q.items = {}; Q.cand = {}; Q.mb = null; Q.vga = null; Q.mbSee = null; Q.vgaSee = null; Q.docL = null; Q.tags = null; Q.gone = null; Q.markN = 0; Q.tDone = 0; Q.bk = null; Q.set = null; Q.nob = null; Q.man = null; Q.endN = 0; Q.endT = 0; Q.nobAsked = 0; Q.seenC = null; Q.lastNew = 0; Q.noted = {}; Q.t0 = Date.now(); return renderQc1(); }
+      if (a === 'docreset') { if (Q.autoT) { clearTimeout(Q.autoT); Q.autoT = 0; } Q.autoOff = 0; q1Unsave(); Q.vis = {}; Q.mixS = null; Q.mixC = null; Q.mixShown = 0; Q.allCheer = 0; Q.tShownAt = 0; Q.order = ''; Q.ordC = null; Q.items = {}; Q.cand = {}; Q.mb = null; Q.vga = null; Q.mbSee = null; Q.vgaSee = null; Q.docL = null; Q.tags = null; Q.gone = null; Q.markN = 0; Q.tDone = 0; Q.bk = null; Q.set = null; Q.nob = null; Q.man = null; Q.endN = 0; Q.endT = 0; Q.nobAsked = 0; Q.seenC = null; Q.lastNew = 0; Q.noted = {}; Q.t0 = Date.now(); return renderQc1(); }
       if (a === 'docnext' && Q.practice) { if (Q.toFit) { clearTimeout(Q.toFit); Q.toFit = null; } return q1PracCard(Q); }
       if (a === 'docnext') { if (!q1DocDone(Q)) { Q.msg = q1G(Q) ? '주문번호를 먼저 읽어 주세요' : '주문번호 · CPU · 메모리 · 저장장치를 먼저 읽어 주세요'; return q1Paint(); } if (Q.toFit) { clearTimeout(Q.toFit); Q.toFit = null; } if (!q1DocShown(Q)) return; if (Q.gen) return q1GenGo(Q); if (Q.fix) return q1FixDone(Q); return q1GoFit(Q); }
       if (a === 'docshot') { if (Q.busyShot) return; Q.busyShot = true; q1Call('pause', true); q1Flash(); q1Call('shot', true, q1Tag('전표', Q)); return; }
@@ -24304,7 +24324,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
         if (stop) { Q.msg = '오류를 보냈습니다 · 점검 후 [다시 읽기]로 맞춰 주세요'; q1Call('pause', false); return q1Paint(); }
         return q1CmShoot(true); }
       if (a === 'tocmp') { Q.step = 'cmp'; return renderQc1(); }
-      if (a === 'redoc') { q1Unsave(); Q.vis = {}; Q.allCheer = 0; Q.bodyN = 0; Q.bodyI = 1; Q.varDone = null; Q.step = 'doc'; Q.ph = 'read'; Q.order = ''; Q.ordC = null; Q.items = {}; Q.cand = {}; Q.mb = null; Q.vga = null; Q.mbSee = null; Q.vgaSee = null; Q.docL = null; Q.tags = null; Q.gone = null; Q.goneC = null; Q.markN = 0; Q.tDone = 0; Q.bk = null; Q.set = null; Q.nob = null; Q.man = null; Q.endN = 0; Q.endT = 0; Q.nobAsked = 0; Q.seenC = null; Q.lastNew = 0; Q.chgOk = null; Q.noted = {}; return renderQc1(); }
+      if (a === 'redoc') { q1Unsave(); Q.vis = {}; Q.allCheer = 0; Q.tShownAt = 0; Q.bodyN = 0; Q.bodyI = 1; Q.varDone = null; Q.step = 'doc'; Q.ph = 'read'; Q.order = ''; Q.ordC = null; Q.items = {}; Q.cand = {}; Q.mb = null; Q.vga = null; Q.mbSee = null; Q.vgaSee = null; Q.docL = null; Q.tags = null; Q.gone = null; Q.goneC = null; Q.markN = 0; Q.tDone = 0; Q.bk = null; Q.set = null; Q.nob = null; Q.man = null; Q.endN = 0; Q.endT = 0; Q.nobAsked = 0; Q.seenC = null; Q.lastNew = 0; Q.chgOk = null; Q.noted = {}; return renderQc1(); }
       if (a === 'recm') { if (Q.vis) Object.keys(Q.vis).forEach(k => { if (k[0] === '@') delete Q.vis[k]; }); Q.step = 'cmos'; Q.ph = 'read'; Q.cm = {}; Q.bad = {}; Q.w = {}; Q.cov = {}; Q.skipK = null; Q.unT0 = 0; Q.badAt = 0; Q.cshots = 0; return renderQc1(); }
       if (a === 'confirm') return q1Finish();
       if (a === 'freeshot') { q1Flash(); q1Call('shot', true, q1Tag('본체', Q)); return; }
