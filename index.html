@@ -9947,7 +9947,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v36.73';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v36.74';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -22901,7 +22901,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
   if (APPCAM && Q1V2) { setInterval(q1IdleTick, 3000); document.addEventListener('pointerdown', () => { const Q = S.q1; if (Q && !Q.idle) Q.idleAt = Date.now(); }, true); }
   const q1FB = () => Q1V2 && q1RtOk() && q1Rt() === '916';   // v36.68 : 9:16 = 카메라 화면 꽉 채움 (사진 · 글자 읽기는 그대로) · 3:4 는 예전처럼 맞춤
   function q1FBApply() { const on = q1FB(); document.documentElement.classList.toggle('q1fb', on); if (Q1V2) q1Call('setFit', !on); }
-  function q1Cam(on, mode) { if (on) { if (Q1V2) q1FBApply(); if (q1RtOk()) q1Call('setRatio', q1Rt()); q1Call('start', 100, mode); } else q1Call('stop'); q1Immersive(on); }   // v35.59 : 조립QC = 보이는 화면 = 찍히는 사진 (앱 1.0.6~)
+  function q1Cam(on, mode) { if (on) { if (Q1V2) { q1FBApply(); const b = q1B(); if (b && typeof b.czSkinSet === 'function' && (q1Call('czSkinGet') || 'A') !== 'A') q1Call('czSkinSet', 'A'); }   /* v36.74 : 사진 업로드 화면 A 고정 */ if (q1RtOk()) q1Call('setRatio', q1Rt()); q1Call('start', 100, mode); } else q1Call('stop'); q1Immersive(on); }   // v35.59 : 조립QC = 보이는 화면 = 찍히는 사진 (앱 1.0.6~)
   // v32.07 : 카메라 화면은 상태바까지 꽉 차게 · 상태바/아래 막대 높이만큼 버튼을 띄움
   function q1Immersive(on) { q1Call('immersive', !!on); setTimeout(() => { let I = { t: 24, b: 24 }; try { I = JSON.parse(q1Call('insets') || '{}'); } catch (e) { } const R = document.documentElement.style; R.setProperty('--sat', (on ? Math.round(+I.t || 24) : 0) + 'px'); R.setProperty('--sab', (on ? Math.round(+I.b || 0) : 0) + 'px'); const Q = S.q1; if (Q) { Q.bandSig = ''; q1Band(); } }, 250); }
   // v32.07 : 사진 파일 이름 = 주문번호-1, -2, -3 … (전표 → CMOS → 본체 순서)
@@ -23352,7 +23352,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     q1Snd('pop'); show(0);
   }
   const q1FinOn = () => { try { return localStorage.getItem(q1PK('q1fin')) !== '0'; } catch (e) { return true; } };   // v33.40 : 마감 때 최종 사양 확인 (기본 켜짐)
-  const q1OpVal = () => { try { const v = parseInt(localStorage.getItem(q1PK('q1op')), 10); return isFinite(v) ? Math.max(0, Math.min(100, v)) : 88; } catch (e) { return 88; } };
+  const q1OpVal = () => 88;   // v36.74 : CMOS 사양표 바탕 88% 고정 (설정에서 뺌)
   function q1OpApply() { if (!Q1V2) return; const v = q1OpVal(), h = document.documentElement; h.style.setProperty('--q1a', (v / 100).toFixed(2)); h.classList.toggle('q1dk', v < 40); }   // v33.45 : 표 바탕 진하기 — 40% 아래면 흰 글씨
   const q1AutoOn = () => { if (!Q1V2) return false; try { const v = localStorage.getItem(q1PK('q1auto')); return v ? v === 'auto' : q1CardMode() !== 'off'; } catch (e) { return false; } };   // v33.48 : 인식 완료 후 2초 뒤 자동 (확인 카드를 끈 사람은 기본 수동)
   async function q1V2AskResume(Q, SV, quick) {   // v33.51 : 조립QC — 끝내지 못한 검수 : 새로 시작 / 이어서 진행
@@ -23418,17 +23418,15 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     window.__q1nas = o => { nasBusy = false; nasMsg = o.ok ? '✓ ' + (o.msg || '연결됨') : (o.msg || '연결하지 못했어요'); if (o.ok) q1Snd('done'); else q1Snd('bad', true); if (el.isConnected) { if (o.ok && pick === 'nas') pick = 'nasm'; draw(); } };
     const draw = () => { const fin = q1FinOn(), SV = q1Saved(), Q = S.q1, GN = Q ? q1G(Q) : q1GenOn();   // v35.76 : 맨 위 지금 모드 · 일반 촬영이면 사양 검수 전용 숨김
       const row = k => `<button type="button" class="it" data-p="${k}"><span>${OPT[k][0]}</span><em>${esc(lab(k))}</em></button>`;
-      const main = `<div class="q1s-sh" data-sh><div class="q1s-gb" data-gb></div><div class="q1s-hd"><div><b>검수 설정</b><small>${esc(S.me.name || '')} · 지금 ${GN ? '일반' : '사양'} 모드 · 이 폰에만 저장</small></div><button type="button" class="q1s-x" data-x aria-label="닫기">✕</button></div>
+      const main = `<div class="q1s-sh" data-sh><div class="q1s-gb" data-gb></div><div class="q1s-hd"><div><b>검수 설정</b><small>${esc(S.me.name || '')}</small></div><button type="button" class="q1s-x" data-x aria-label="닫기">✕</button></div>
         ${nasRow()}
         <div class="q1s-hint"></div>
-        <button type="button" class="q1s-adv${adv ? ' on' : ''}" data-adv><span>고급 설정<small>${adv ? '바꿀 일이 거의 없는 항목이에요' : '자동 넘김 · 확인 카드 · 사양표 · 마감 확인' + (czsOk ? ' · 업로드 화면' : '')}</small></span><i>${adv ? '▴' : '▾'}</i></button>
-        ${adv ? `<div class="q1s-gl">공통</div><div class="q1s-g">${row('q1auto')}</div>
-        ${GN ? '' : `<div class="q1s-gl q1s-sp">사양 검수 전용</div><div class="q1s-g">${row('q1card')}${row('q1gd')}<div class="it"><span>CMOS 사양표 배경 진하기</span><div class="q1s-sl"><input type="range" min="0" max="100" step="5" value="${q1OpVal()}" data-op><b id="q1vsop">${q1OpVal()}%</b></div></div><button type="button" class="it" data-fin><span>마감 때 최종 사양 확인</span><i class="q1s-sw${fin ? ' on' : ''}"></i></button></div>`}
-        ${czsOk ? `<div class="q1s-gl">컴퓨존</div><div class="q1s-g">${row('q1czs')}</div>` : ''}` : ''}
+        <button type="button" class="q1s-adv${adv ? ' on' : ''}" data-adv><span>고급 설정<small>${adv ? '바꿀 일이 거의 없는 항목이에요' : (GN ? '자동 넘김' : '자동 넘김 · 확인 카드 · 주문번호 안내 · 마감 확인')}</small></span><i>${adv ? '▴' : '▾'}</i></button>
+        ${adv ? `<div class="q1s-g q1s-g1">${row('q1auto')}${GN ? '' : row('q1card') + row('q1gd') + `<button type="button" class="it" data-fin><span>마감 때 최종 사양 확인</span><i class="q1s-sw${fin ? ' on' : ''}"></i></button>`}</div>` : ''}   <!-- v36.74 : 제목 없이 한 묶음 · 지금 모드에 맞는 것만 · 사양표 진하기 88% · 업로드 화면 A 고정 -->
         <button type="button" class="q1s-out" data-i="out">로그아웃</button>
         <div class="q1s-v">조립QC · ${esc(APP_VER)}${q1Call('version') ? ' · 앱 ' + esc(q1Call('version')) : ''} · 흔들림 기준 엄격</div></div>`;
       const pk = pick === 'nas' ? nasSheet() : pick === 'nasm' ? nasMain() : pick ? `<div class="q1s-pk"><div class="q1s-sh"><div class="q1s-gb"></div><div class="q1s-hd"><div><b>${OPT[pick][0]}</b></div><button type="button" class="q1s-x" data-px aria-label="닫기">✕</button></div>${OPT[pick][2].map(([v, t, d]) => `<button type="button" class="q1s-op${cur(pick) === v ? ' on' : ''}" data-k="${pick}" data-v="${v}"><i></i><span>${t}<small>${d}</small></span></button>`).join('')}</div></div>` : '';
-      el.innerHTML = main + pk; };
+      el.innerHTML = main + pk; el.classList.toggle('pk', !!pick); };   // v36.74 : 고르기 · NAS 화면이 뜨면 설정 시트는 숨김 (겹쳐 보이던 문제)
     draw(); document.body.appendChild(el);
     el._close = () => { if (pick) { back(); draw(); } else close(); };   // 뒤로가기 : 선택 시트 → 설정 → 닫기
     el.oninput = e => { const r = e.target.closest('[data-op]'); if (!r) return; try { localStorage.setItem(q1PK('q1op'), r.value); } catch (x) { } q1OpApply(); const b = el.querySelector('#q1vsop'); if (b) b.textContent = r.value + '%'; };
@@ -24056,8 +24054,8 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     if (Q.step === 'doc') {
       if (Q.ph === 'fit' && !Q.practice && !Q.chgAsk) h = `<div class="q1of${Q.ofOn ? ' on' : ''}"><i>주문번호</i><b class="q1of-g">00000000</b></div>` + h;
       const pp = k => Q.arNew && Q.arNew[k] && Date.now() - Q.arNew[k] < 700 ? ' pop' : '';
-      { const ov = Q.order && q1V(Q, 'order'); h += pill(ov ? 'ok' + pp('order') : 'wt', ov ? '주문 ✓ ' + esc(Q.order) : '주문번호'); }
-      if (!q1G(Q)) Q1K.forEach(k => { const x = q1V(Q, k) ? Q.items[k] : null; if (!x && k === 'hdd') return; if (!x && Q.nob && Q.nob[k]) { h += `<span class="nb" data-nb="${k}">${Q1_CAT[k]} 미구매</span>`; return; } if (!x) { h += `<span class="wt" data-nb="${k}">${Q1_CAT[k]}</span>`; return; } const ml = k === 'mem' && x ? q1MemLab(x.it) : ''; h += pill(x ? (x.reg ? 'ok' : 'warn') + pp(k) : 'wt', Q1_CAT[k] + (ml ? ' ' + ml : '') + (x ? (x.reg ? ' ✓' : ' 미등록') : '')); const c = x && q1ChgLab(k, x.it); if (c) h += pill('cg', c); });
+      { const ov = Q.order && q1V(Q, 'order'); h += pill('k-order ' + (ov ? 'ok' + pp('order') : 'wt'), ov ? '주문 ✓ ' + esc(Q.order) : '주문번호'); }
+      if (!q1G(Q)) Q1K.forEach(k => { const x = q1V(Q, k) ? Q.items[k] : null; if (!x && k === 'hdd') return; if (!x && Q.nob && Q.nob[k]) { h += `<span class="nb" data-nb="${k}">${Q1_CAT[k]} 미구매</span>`; return; } if (!x) { h += `<span class="wt k-${k}" data-nb="${k}">${Q1_CAT[k]}</span>`; return; } const ml = k === 'mem' && x ? q1MemLab(x.it) : ''; h += pill('k-' + k + ' ' + (x ? (x.reg ? 'ok' : 'warn') + pp(k) : 'wt'), Q1_CAT[k] + (ml ? ' ' + ml : '') + (x ? (x.reg ? ' ✓' : ' 미등록') : '')); const c = x && q1ChgLab(k, x.it); if (c) h += pill('cg', c); });
       Object.keys(Q.gone || {}).forEach(k => { h += pill('cg', (Q1_CAT[k] || k) + ' 빠짐'); });
       if (Q.set) h += pill('vd', '본체 ' + esc(qsetShort(Q.set)));
       h += q1TagPills(Q, pill);
@@ -24098,7 +24096,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
   function q1V2Tick() {   // v33.48 : 조립QC — 자동 넘어가기 · 이어서 하기 띠 정리
     const Q = S.q1; if (!Q1V2 || !Q || S.view !== 'qc1') return;
     if (Q.order || Q.step !== 'doc') { const r = $('.q1v2r'); if (r) r.remove(); }
-    { const gm = $('.q1gm'); if (gm) gm.classList.toggle('lock', !!(Q.order || Q.step !== 'doc' || Q.fix)); const st = $('#q1sbt'); if (st) { const t = q1SbText(Q); if (st._t !== t) { st._t = t; st.innerHTML = t; } } }
+    { const gm = $('.q1gm'); if (gm) gm.classList.toggle('lock', !!(Q.order || Q.step !== 'doc' || Q.fix)); document.documentElement.classList.toggle('q1doc', Q.step === 'doc'); const st = $('#q1sbt'); if (st) { const t = q1SbText(Q); if (st._t !== t) { st._t = t; st.innerHTML = t; } } }
 
     const ok = Q.step === 'doc' && Q.ph === 'read' && !Q.chgAsk && !Q.asking && !Q.practice && !Q.autoOff && !Q.busyShot && q1DocShown(Q) && q1AutoOn() && q1DocEnd(Q);   // v36.66 : 사양 검수 = 주문서 끝(운송료 · 1/1)까지 보고 새 코드가 2초 안 나올 때만 자동 (셔터는 언제든)
     if (ok && !Q.autoT) Q.autoT = setTimeout(() => { Q.autoT = 0; if (S.q1 === Q && Q.step === 'doc' && Q.ph === 'read' && !Q.chgAsk && !Q.asking && q1DocShown(Q) && q1AutoOn()) { const b = $('#q1sh'); if (b) b.click(); } }, 2000);
@@ -24184,13 +24182,14 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
   function q1ZoomTo(Q, v) {   // 새 앱 = 배율 직접 (0.6 · 1 · 2 · 3) · 예전 앱 = 확대 비율로 비슷하게
     Q.zr = v; if (typeof (q1B() || {}).zoomTo === 'function') q1Call('zoomTo', v); else { Q.zf = { 1: 0, 2: 0.25, 3: 0.5 }[v] || 0; q1Call('zoom', Q.zf); }
     $$('.q1zp button').forEach(x => x.classList.toggle('on', +x.dataset.v === v)); q1Snd('pop', true); }
-  function q1ZoomRe(Q) {   // v35.81 : 화면 바뀔 때 — 새 앱은 지금 배율(기본 1배)로 · 예전 앱은 확대 비율 (예전엔 확대 0% = S25 최소 0.6배 초광각으로 바뀌던 문제)
+  function q1ZoomRe(Q) { if (Q1V2) { Q.zr = 1; Q.zf = 0; Q.zi = 0; }   // v36.74 : 조립QC 는 늘 1배
+    // v35.81 : 화면 바뀔 때 — 새 앱은 지금 배율(기본 1배)로 · 예전 앱은 확대 비율 (예전엔 확대 0% = S25 최소 0.6배 초광각으로 바뀌던 문제)
     if (typeof (q1B() || {}).zoomTo === 'function') q1Call('zoomTo', Q.zr || 1); else q1Call('zoom', [0, 0.25, 0.5][Q.zi || 0]); }
   function q1SamHtml(Q) {
     const z = q1ZoomInfo(), L = (z && z.min < 0.95 ? [0.6] : []).concat([1, 2, 3]), cur = Q.zr || 1; setTimeout(q1PfPos, 0); setTimeout(q1PfPos, 900);
     const fl = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>`;
     return `<div class="q1sbar"><button type="button" class="q1tor${Q.torch ? ' on' : ''}" data-q1="torch" aria-label="플래시">${fl}</button>${q1RtOk() ? `<button type="button" class="q1rt" data-q1="ratio" aria-label="사진 비율">${Q1_RT[q1Rt()]}</button>` : ''}<div class="q1sbt" id="q1sbt" data-q1="mode" role="button">${q1SbText(Q)}</div></div><div class="q1bbar"></div>${typeof (q1B() || {}).setFit === 'function' && Q.step !== 'cmos' ? '<div class="q1pf" id="q1pf"><i></i><i></i><i></i><i></i></div>' : ''}
-      <div class="q1zp">${L.map(v => `<button type="button" data-q1="zr" data-v="${v}" class="${v === cur ? 'on' : ''}">${v < 1 ? '.6' : v}</button>`).join('')}</div>`; }
+      ${Q1V2 ? '' : `<div class="q1zp">`}${Q1V2 ? '' : L.map(v => `<button type="button" data-q1="zr" data-v="${v}" class="${v === cur ? 'on' : ''}">${v < 1 ? '.6' : v}</button>`).join('') + '</div>'}`; }   // v36.74 : 조립QC 배율 버튼 없앰 · 늘 1배
   async function renderQc1() {
     if (!APPCAM && S.me && ['관리자', '팀장'].includes(S.me.role)) return q1Admin();
     if (!APPCAM) {
@@ -24204,7 +24203,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
       if (L0 && L0.order && !Q.v2res) Q.msg = '방금 검수 ' + L0.order + ' · ' + (L0.result === 'ok' ? '✓ 일치' : L0.result === 'skip' ? '? 미확인 진행' : '✕ 다름 확인 후 진행') + ' · 사진 ' + (L0.shots || 0) + '장'; }
     document.body.classList.add('appcam'); qcpLoad();
     const cam = Q.step === 'doc' || Q.step === 'cmos' || Q.step === 'free';
-    document.documentElement.classList.toggle('q1camon', cam); document.body.classList.toggle('q1camon', cam); document.documentElement.classList.toggle('q1gen', cam && q1G(Q));
+    document.documentElement.classList.toggle('q1camon', cam); document.body.classList.toggle('q1camon', cam); document.documentElement.classList.toggle('q1gen', cam && q1G(Q)); document.documentElement.classList.toggle('q1doc', cam && Q.step === 'doc');
     const SI = { start: -1, doc: 0, cmos: 1, cmp: 1, free: 2 }[Q.step], SN = ['주문서 확인', 'CMOS 사양체크', '본체 촬영'];
     const steps = `<div class="q1-steps">${SN.map((n, i) => `${i ? `<span class="ln ${i <= SI ? 'done' : ''}"></span>` : ''}<span class="st ${i < SI ? 'done' : i === SI ? 'on' : ''}"><i>${i < SI ? '✓' : i + 1}</i>${n}</span>`).join('')}</div>`;
     const btn = (a, label, cls) => `<button type="button" data-q1="${a}" class="${cls || ''}">${label}</button>`;
@@ -24230,7 +24229,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
       const mid = $('#q1mid');
       mid.onclick = e => { const H = window.innerHeight || 1, W = window.innerWidth || 1; q1Call('focus', e.clientX / W, e.clientY / H); };
       let pz = null;   // 두 손가락으로 벌리면 확대
-      mid.addEventListener('touchstart', e => { if (e.touches.length === 2) { const [a, b] = e.touches; pz = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), z: Q.zf || 0, r: Q.zr || 1, zt: typeof (q1B() || {}).zoomTo === 'function', zi: q1ZoomInfo() }; } }, { passive: true });
+      mid.addEventListener('touchstart', e => { if (Q1V2) return; if (e.touches.length === 2) { const [a, b] = e.touches; pz = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), z: Q.zf || 0, r: Q.zr || 1, zt: typeof (q1B() || {}).zoomTo === 'function', zi: q1ZoomInfo() }; } }, { passive: true });
       mid.addEventListener('touchmove', e => { if (pz && e.touches.length === 2) { const [a, b] = e.touches, d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
         if (pz.zt) {   // v35.81 : 새 앱 = 배율 기준 (지금 배율 × 벌린 만큼) · 최소~최대 10배
           const lo = pz.zi && pz.zi.min ? pz.zi.min : 1, hi = Math.min(10, pz.zi && pz.zi.max ? pz.zi.max : 10), v = Math.round(Math.max(lo, Math.min(hi, pz.r * d / (pz.d || 1))) * 10) / 10;
@@ -27931,6 +27930,15 @@ html.q1v2.q1fb .q1c:has(.q1sbar):after{height:calc(200px + var(--sab,0px))}
 .q1s-adv{display:flex;align-items:center;justify-content:space-between;gap:10px;width:calc(100% - 24px);margin:14px 12px 0;padding:13px 16px;border:0;border-radius:16px;background:#222226;color:#e4e4e7;font:600 14.5px/1.3 inherit;font-family:inherit;text-align:left}
 .q1s-adv small{display:block;font-size:11.5px;color:#71717a;font-weight:400;margin-top:3px}.q1s-adv i{font-style:normal;color:#71717a;font-size:16px;flex:none}
 .q1s-adv.on{border-radius:16px 16px 16px 16px;color:#60a5fa}
+/* v36.74 : 설정 고르기 화면 뜨면 아래 시트 숨김 · 주문서 단계 칩 위 / 읽는 중 아래 · 칩마다 옅은 색 · 배율 버튼 없음 */
+.q1vs2.pk>.q1s-sh{visibility:hidden}
+.q1s-g.q1s-g1{margin-top:8px}
+html.q1v2 .q1zp{display:none!important}
+html.q1v2.q1doc .q1lay>#q1hud{order:1}html.q1v2.q1doc .q1lay>.q1tip{order:2;margin-top:8px}html.q1v2.q1doc .q1lay>#q1gauge{order:3}
+html.q1v2 .q1c .q1p span.k-order{--kc:139,156,255}html.q1v2 .q1c .q1p span.k-cpu{--kc:61,139,255}html.q1v2 .q1c .q1p span.k-mem{--kc:47,191,122}html.q1v2 .q1c .q1p span.k-ssd{--kc:232,88,138}html.q1v2 .q1c .q1p span.k-hdd{--kc:230,180,34}
+html.q1v2 .q1c .q1p span[class*="k-"]{background:linear-gradient(rgba(var(--kc),.16),rgba(var(--kc),.16)),rgba(18,22,28,.62)!important;box-shadow:inset 0 0 0 1px rgba(var(--kc),.35)}
+html.q1v2 .q1c .q1p span[class*="k-"].ok{background:linear-gradient(rgba(var(--kc),.3),rgba(var(--kc),.3)),rgba(18,22,28,.62)!important;color:#fff!important;box-shadow:inset 0 0 0 1px rgba(var(--kc),.7)}
+html.q1v2 .q1c .q1p span[class*="k-"].wt{color:rgba(255,255,255,.72)!important}
 </style>
 </body>
 </html>
