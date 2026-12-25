@@ -9951,7 +9951,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v36.68';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v36.69';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -24165,9 +24165,10 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
   // v35.53 : 조립QC 카메라 화면 — 삼성 기본 카메라 느낌 (위 검정 막대 · 배율 알약 · 아래 모드 탭) · 기능은 그대로
   function q1SbText(Q) {
     const od = Q.order ? esc(Q.order) : '', g = q1G(Q), dot = `<i class="${g ? 'g' : ''}"></i>`;
-    if (Q.step === 'doc') return od ? dot + '주문 ' + od : dot + (g ? '일반 촬영' : '사양 검수');   // v35.58 : 안내는 가운데에만 · 위는 모드 이름
-    if (Q.step === 'cmos') return dot + 'CMOS · ' + od;
-    if (Q.step === 'free') return dot + (g ? '일반 촬영 · ' : '본체 촬영 · ') + od;
+    const dd = Q1V2 && !Q.practice ? '<b class="dd">▾</b>' : '';   // v36.69 : 위 가운데 = 모드 고르기 (아래 탭 없앰)
+    if (Q.step === 'doc') return dot + (Q1V2 && !Q.practice ? '모드 : ' + (g ? '일반' : '사양') + (od ? ' · ' + od : '') : (od ? '주문 ' + od : (g ? '일반 촬영' : '사양 검수'))) + dd;
+    if (Q.step === 'cmos') return dot + 'CMOS · ' + od + dd;
+    if (Q.step === 'free') return dot + (g ? '일반 촬영 · ' : '본체 촬영 · ') + od + dd;
     return ''; }
   const q1ZoomInfo = () => { try { const z = JSON.parse(q1Call('zoomInfo') || '{}'); return z && z.max ? z : null; } catch (e) { return null; } };
   function q1ZoomTo(Q, v) {   // 새 앱 = 배율 직접 (0.6 · 1 · 2 · 3) · 예전 앱 = 확대 비율로 비슷하게
@@ -24178,7 +24179,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
   function q1SamHtml(Q) {
     const z = q1ZoomInfo(), L = (z && z.min < 0.95 ? [0.6] : []).concat([1, 2, 3]), cur = Q.zr || 1; setTimeout(q1PfPos, 0); setTimeout(q1PfPos, 900);
     const fl = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>`;
-    return `<div class="q1sbar"><button type="button" class="q1tor${Q.torch ? ' on' : ''}" data-q1="torch" aria-label="플래시">${fl}</button>${q1RtOk() ? `<button type="button" class="q1rt" data-q1="ratio" aria-label="사진 비율">${Q1_RT[q1Rt()]}</button>` : ''}<div class="q1sbt" id="q1sbt">${q1SbText(Q)}</div></div><div class="q1bbar"></div>${typeof (q1B() || {}).setFit === 'function' && Q.step !== 'cmos' ? '<div class="q1pf" id="q1pf"><i></i><i></i><i></i><i></i></div>' : ''}
+    return `<div class="q1sbar"><button type="button" class="q1tor${Q.torch ? ' on' : ''}" data-q1="torch" aria-label="플래시">${fl}</button>${q1RtOk() ? `<button type="button" class="q1rt" data-q1="ratio" aria-label="사진 비율">${Q1_RT[q1Rt()]}</button>` : ''}<div class="q1sbt" id="q1sbt" data-q1="mode" role="button">${q1SbText(Q)}</div></div><div class="q1bbar"></div>${typeof (q1B() || {}).setFit === 'function' && Q.step !== 'cmos' ? '<div class="q1pf" id="q1pf"><i></i><i></i><i></i><i></i></div>' : ''}
       <div class="q1zp">${L.map(v => `<button type="button" data-q1="zr" data-v="${v}" class="${v === cur ? 'on' : ''}">${v < 1 ? '.6' : v}</button>`).join('')}</div>`; }
   async function renderQc1() {
     if (!APPCAM && S.me && ['관리자', '팀장'].includes(S.me.role)) return q1Admin();
@@ -24277,6 +24278,18 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
       if (a === 'ratio') { const o = $('.q1rtp'); if (o) { o.remove(); return; } const v = q1Rt(), d = document.createElement('div'); d.className = 'q1rtp'; d.innerHTML = Object.keys(Q1_RT).map(k => `<button type="button" data-q1="rt" data-v="${k}" class="${k === v ? 'on' : ''}">${Q1_RT[k]}</button>`).join(''); d.querySelectorAll('button').forEach(x => x.onclick = e => { e.stopPropagation(); q1RtSet(Q, x.dataset.v); }); (b.closest('.q1c') || document.body).appendChild(d); setTimeout(() => { if (d.isConnected) d.remove(); }, 4000); return; }   // v36.67 : 화면비 고르기는 4초 뒤 저절로 닫힘
       if (a === 'torch') { Q.torch = !Q.torch; q1Call('torch', Q.torch); b.classList.toggle('on', Q.torch); return; }
       if (a === 'gm') { if (Q.order || Q.step !== 'doc' || Q.fix) return; const on = b.dataset.v === '1'; if (on === q1GenOn()) return; try { localStorage.setItem(q1PK('q1gen'), on ? '1' : '0'); } catch (e) { } Q.gen = on; q1Snd('pop'); Q.vis = {}; Q.allCheer = 0; Q.tShownAt = 0; Q.items = {}; Q.cand = {}; return renderQc1(); }   // v35.52 : 주문번호 읽기 전에만 전환
+      if (a === 'mode') {   // v36.69 : 위 "모드 : 사양 ▾" 누르면 사양 / 일반 고르기 · 검수 도중이면 확인 한 번 (주문서부터 다시)
+        if (!Q1V2 || Q.practice) return; const o = $('.q1mdp'); if (o) { o.remove(); return; }
+        const cur = q1G(Q), d = document.createElement('div'); d.className = 'q1mdp';
+        d.innerHTML = `<button type="button" data-v="0" class="${cur ? '' : 'on'}">사양</button><button type="button" data-v="1" class="${cur ? 'on g' : ''}">일반</button>`;
+        d.querySelectorAll('button').forEach(x => x.onclick = async e => { e.stopPropagation(); d.remove(); const on = x.dataset.v === '1'; if (on === q1G(Q)) return;
+          if (Q.order || Q.step !== 'doc' || Q.fix) {
+            if (Q.asking || Q.busyShot) return; Q.asking = true; q1Call('pause', true);
+            const yes = await q1Ask('<div class="q1v2rs"><h4><i>↺</i>진행 중인 검수가 사라져요</h4><div class="bx"><div>모드를 바꾸면 주문서부터 다시 시작해요</div></div></div>', '바꿀게요', false, '취소', 1);
+            Q.asking = false; if (S.q1 !== Q) return; if (!yes) { q1Call('pause', false); return; }
+            try { localStorage.setItem(q1PK('q1gen'), on ? '1' : '0'); } catch (e2) { } q1Unsave(); q1Reset(); q1Snd('pop'); return renderQc1(); }
+          try { localStorage.setItem(q1PK('q1gen'), on ? '1' : '0'); } catch (e2) { } Q.gen = on; q1Snd('pop'); Q.vis = {}; Q.allCheer = 0; Q.tShownAt = 0; Q.items = {}; Q.cand = {}; renderQc1(); });
+        (b.closest('.q1c') || document.body).appendChild(d); setTimeout(() => { if (d.isConnected) d.remove(); }, 4000); return; }
       if (a === 'spec') { if (!Q.order || Q.asking) return; Q.asking = true; q1Call('pause', true); await q1Ask(q1V2Card(Q).replace('class="q1v2c"', 'class="q1v2c q1v2only"'), '닫기', false, '', 1); Q.asking = false; if (S.q1 === Q) q1Call('pause', false); return; }   // v33.48 : 언제든 사양표 보기
       if (a === 'cardm') { try { localStorage.setItem('q1card', b.dataset.v); } catch (e) { } return renderQc1(); }   // v33.39
       if (a === 'intro') { q1Intro(true); return; }
@@ -27863,6 +27876,16 @@ html[data-theme=dark] .lvs3 .lvov{background:#3a1d1d;color:#f4a9a4}html[data-the
 .pmx .qc-ck3.v2 .rf .tg{font-style:normal;font-size:11.5px;font-weight:800;color:#334155;background:#fff;border:1.5px solid #94a3b8;border-radius:5px;padding:0 5px;margin-left:5px;vertical-align:1px}
 </style>
 <style id="qc1-v3666">
+/* v36.69 : 모드는 위 가운데에서 고름 — 아래 탭 숨김, 셔터 줄을 그만큼 아래로 */
+html.q1v2 .q1gm{display:none!important}
+html.q1v2 .q1sbt{cursor:pointer;pointer-events:auto}html.q1v2 .q1sbt .dd{font-size:11px;margin-left:2px;opacity:.85}
+.q1mdp{position:absolute;left:50%;top:calc(62px + var(--sat,0px));transform:translateX(-50%);z-index:9;display:flex;gap:6px;padding:6px;border-radius:28px;background:rgba(22,25,31,.88);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.q1mdp button{min-width:72px;height:42px;border:0;border-radius:21px;background:none;color:#ddd;font-size:15px;font-weight:800;padding:0 14px;font-family:inherit}.q1mdp button.on{background:#3e91ff;color:#fff}.q1mdp button.on.g{background:#f59e0b;color:#111}
+html.q1v2 .q1c:has(.q1sbar) .q1bar,html.q1v2.q1fb .q1c:has(.q1sbar) .q1bar{bottom:calc(30px + var(--sab,0px))!important}
+html.q1v2 .q1zp,html.q1v2.q1fb .q1zp{bottom:calc(118px + var(--sab,0px))!important}
+html.q1v2 .q1c:has(.q1sbar) .q1v2r,html.q1v2.q1fb .q1c:has(.q1sbar) .q1v2r{bottom:calc(180px + var(--sab,0px))!important}
+html.q1v2 .q1c:has(.q1sbar) .q1lay,html.q1v2.q1fb .q1c:has(.q1sbar) .q1lay{padding-bottom:calc(190px + var(--sab,0px))!important}
+html[data-rot="1"].q1v2 .q1c:has(.q1sbar) .q1lay,html[data-rot="3"].q1v2 .q1c:has(.q1sbar) .q1lay{padding-bottom:14px!important}
 /* v36.68 : 9:16 꽉 채움 — 위 막대 · 아래 탭은 반투명 그늘, 셔터 줄 조금 위로, 사진 범위 모서리 표시 숨김 (사진이 화면보다 좌우로 조금 넓음) */
 html.q1v2.q1fb .q1sbar{background:linear-gradient(rgba(0,0,0,.62),rgba(0,0,0,.28) 70%,rgba(0,0,0,0))!important}
 html.q1v2.q1fb .q1c:has(.q1sbar):after{content:'';position:absolute;left:0;right:0;bottom:0;height:calc(230px + var(--sab,0px));background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.5));pointer-events:none;z-index:4}
