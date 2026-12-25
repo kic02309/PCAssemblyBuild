@@ -1,0 +1,135 @@
+// v36.66 조립QC 사양 검수 흐름 시험 (브라우저 없이, 앱 다리는 가짜) — node tests/qc1/flow_jsdom.js · 약 15초
+// 사진 대조 · 확인 창 · 달라요 → 주문서부터 · 저장 거절/로그인 풀림/인터넷 끊김 보관 · 중복 저장 막기 · 여러 대 주문 · 셔터 살리기
+const { JSDOM, VirtualConsole, ResourceLoader } = require('jsdom'); const fs = require('fs');
+let html = fs.readFileSync(require('path').resolve(__dirname, '..', '..', 'index.html'), 'utf8').replace(/<script[^>]*src=[^>]*><\/script>/g, '');
+html = html.replace("if (/[?&]qtest=1/.test(location.search)) window.__q1t", "window.__q1x = { S, renderQc1, q1Reset, get q1DocEnd() { return q1DocEnd; }, get q1Flush() { return q1Flush; }, get q1Q() { return q1Q; } }; if (/[?&]qtest=1/.test(location.search)) window.__q1t");
+const vc = new VirtualConsole(); const errs = []; vc.on('jsdomError', e => errs.push(String(e.message || e).slice(0, 300)));
+const calls = [], posts = []; let SRV = b => ({ ok: true, rows: [] }); const setSrv = f => { SRV = f; };
+const dom = new JSDOM(html, { url: 'https://example.test/index.html?ui=2', runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc, resources: new ResourceLoader({ userAgent: 'Mozilla/5.0 PCABCam/1.0.18 PCABQC/1' }),
+  beforeParse(w) {
+    w.fetch = (u, o) => { let b = {}; try { b = JSON.parse(o && o.body || '{}'); b = b.req || b; posts.push(b); } catch (e) { } const h = SRV(b); if (h === 'net') return Promise.reject(new TypeError('Failed to fetch')); return Promise.resolve({ ok: true, status: 200, text: () => Promise.resolve(JSON.stringify(h)), json: () => Promise.resolve(h) }); };
+    w.matchMedia = () => ({ matches: false, addListener() {}, addEventListener() {}, removeEventListener() {} }); w.HTMLCanvasElement.prototype.getContext = () => null; w.scrollTo = () => {};
+    w.IntersectionObserver = class { observe() {} disconnect() {} }; w.ResizeObserver = class { observe() {} disconnect() {} };
+    w.PCABCam = new Proxy({}, { get: (t, k) => k === 'version' ? () => '1.0.18' : k === 'versionCode' ? () => 18 : (...a) => { calls.push([k, ...a]); return ''; } });
+  } });
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+(async () => {
+  await sleep(2500); const w = dom.window, X = w.__q1x; if (!X) { console.log('no __q1x', errs.slice(0, 3)); process.exit(2); }
+  const S = X.S; S.me = { id: 'u1', name: '테스터', role: '일반' }; S.token = 'x'; S.view = 'qc1';
+  if (!w.document.querySelector('#main')) { const m = w.document.createElement('div'); m.id = 'main'; w.document.body.appendChild(m); }
+  const setup = () => { X.q1Reset(); const Q = S.q1; Object.assign(Q, { step: 'cmos', ph: 'fit', order: '29281269', E: { cpu: '14400F', mem: 32, ssd: ['512GB'] }, E2: {}, items: { cpu: { it: { code: '1', name: 'i5-14400F' } } }, t0: Date.now() }); X.renderQc1(); return Q; };
+  const L = (arr) => arr.map((t, i) => [t, 0.05, 0.1 + i * 0.05, 0.9, 0.13 + i * 0.05]);
+  const cam = o => w.__cam(o);
+  const ask = () => w.document.querySelector('.q1ask');
+  let pass = 0, fail = 0; const chk = (n, c, info) => { if (c) pass++; else { fail++; console.log('FAIL', n, info || ''); } };
+  // 1) live frame does nothing (no matching)
+  let Q = setup(); calls.length = 0;
+  cam({ k: 'live', lines: L(['CPU: Intel Core i5-14400F', 'Memory: 32768 MB', 'M.2_1: Samsung 476.9GB']), w: 100, h: 100 });
+  chk('live no match', !Object.keys(Q.cm).length, JSON.stringify(Q.cm));
+  // 2) shutter takes photo
+  const sh = w.document.querySelector('#q1sh'); sh && sh.click();
+  chk('shutter shot', calls.some(c => c[0] === 'shot' && /^CMOS_/.test(c[2])), JSON.stringify(calls.filter(c=>c[0]==='shot')));
+  // 3) photo all ok (476.9GB = 512GB) -> finish, no popup
+  cam({ k: 'shot', tag: 'CMOS_29281269|29281269_CMOS-1', saved: true, uri: 'u1', lines: L(['CPU: Intel Core i5-14400F', 'Total Memory: 32768 MB', 'M.2_1: Samsung SSD 476.9GB']) });
+  await sleep(200); chk('all ok -> free', S.q1.step === 'free' && S.q1.result === 'ok' && !ask(), S.q1.step + ' ' + S.q1.result + ' ask=' + !!ask());
+  // 4) mismatch -> popup -> 맞아요
+  Q = setup(); posts.length = 0;
+  cam({ k: 'shot', tag: 'CMOS_29281269|29281269_CMOS-1', saved: true, uri: 'u2', lines: L(['CPU: Intel Core i5-14400F', 'Total Memory: 32768 MB', 'M.2_1: Samsung SSD 931.5GB']) });
+  await sleep(100); let a = ask(); chk('popup shown', a && /사양이 맞는지/.test(a.textContent) && /1 TB/.test(a.textContent), a && a.textContent.slice(0, 200));
+  chk('buttons', a && a.querySelector('[data-x]').textContent === '달라요' && a.querySelector('[data-y]').textContent === '맞아요');
+  chk('vibrate', calls.filter(c => c[0] === 'vibrate').length >= 1);
+  a.querySelector('[data-y]').click(); await sleep(300);
+  chk('맞아요 -> free skip', S.q1.step === 'free' && S.q1.result === 'skip', S.q1.step + ' ' + S.q1.result);
+  await sleep(300); const sv = posts.find(p => p.op === 'save1'); chk('save1 result skip + conf', sv && sv.result === 'skip' && sv.seen.meta.conf && /bad:1TB/.test(JSON.stringify(sv.seen.meta.conf)), JSON.stringify(sv && sv.seen && sv.seen.meta));
+  // 5) unreadable -> popup -> 달라요 -> notice -> reset
+  Q = setup(); posts.length = 0;
+  cam({ k: 'shot', tag: 'CMOS_29281269|29281269_CMOS-1', saved: true, uri: 'u3', lines: L(['UEFI BIOS Utility EZ Mode', 'CPU: Intel Core i5-14400F', 'Total Memory: 32768 MB', 'Boot Priority Windows Boot Manager']) });
+  await sleep(100); a = ask(); chk('unread popup', a && /잘 안 보여요/.test(a.textContent) && /맞나요/.test(a.textContent), a && a.textContent.slice(0, 200));
+  a.querySelector('[data-x]').click(); await sleep(100); a = ask();
+  chk('notice', a && /주문서부터 다시 검수해 주세요/.test(a.textContent) && a.querySelector('[data-y]').textContent === '주문서부터 다시', a && a.textContent.slice(0, 200));
+  a.querySelector('[data-y]').click(); await sleep(300);
+  chk('reset to doc', S.q1.step === 'doc' && !S.q1.order, S.q1.step + ' ' + S.q1.order);
+  await sleep(200); const lg = posts.filter(p => p.op === 'log1').flatMap(p => p.items || []); chk('diff-redo logged', lg.some(i => i.k === 'diff-redo' && /#1 ssd:512GB\/못찾음/.test(i.m)), JSON.stringify(lg));
+  chk('no save1 on 달라요', !posts.some(p => p.op === 'save1'));
+  // 6) old app: no lines -> ask all
+  Q = setup(); cam({ k: 'shot', tag: 'CMOS_29281269|29281269_CMOS-1', saved: true, uri: 'u4' }); await sleep(100); a = ask();
+  chk('no text -> retake first', S.q1.step === 'cmos' && !a, a && a.textContent.slice(0, 120));
+  // 7) blank photo -> toast, stay
+  Q = setup(); cam({ k: 'shot', tag: 'CMOS_29281269|29281269_CMOS-1', saved: true, uri: 'u5', lines: L(['abc']) }); await sleep(100);
+  chk('blank stays', S.q1.step === 'cmos' && !ask(), S.q1.step);
+  // second photo merges: first CPU+mem, then storage
+  cam({ k: 'shot', tag: 'CMOS_29281269|29281269_CMOS-2', saved: true, uri: 'u6', lines: L(['CPU: Intel Core i5-14400F', 'Total Memory: 32768 MB']) }); await sleep(100); a = ask();
+  chk('partial popup storage only', a && /저장장치/.test(a.textContent) && a.querySelectorAll('.r.ok').length === 2, a && a.textContent.slice(0, 160));
+
+  const job = () => JSON.parse(w.localStorage.getItem('q1queue') || '[]');
+  const rej = () => JSON.parse(w.localStorage.getItem('q1rej') || '[]');
+  const okShot = (u) => cam({ k: 'shot', tag: 'CMOS_29281269|29281269_CMOS-1', saved: true, uri: u, lines: L(['CPU: Intel Core i5-14400F', 'Total Memory: 32768 MB', 'M.2_1: Samsung SSD 476.9GB']) });
+  await sleep(300); w.localStorage.removeItem('q1queue'); w.localStorage.removeItem('q1rej');
+  // 8) login expired on save -> kept in queue
+  setSrv(b => b.op === 'save1' ? { ok: false, msg: '다시 로그인해 주세요' } : { ok: true, rows: [] });
+
+  Q = setup(); okShot('u7'); await sleep(400);
+  chk('login -> queued', job().length === 1 && S.q1.saved === 'login', JSON.stringify({ q: job().length, s: S.q1.saved }));
+  // 9) server rejects content -> moved to rejected store + log, not silently ok
+  w.localStorage.removeItem('q1queue'); posts.length = 0;
+  setSrv(b => b.op === 'save1' ? { ok: false, msg: '주문번호를 확인하세요' } : { ok: true, rows: [] });
+  Q = setup(); okShot('u8'); await sleep(400);
+  chk('reject -> rej store', job().length === 0 && rej().length === 1 && S.q1.saved === 'rej' && /거절/.test(S.q1.msg || ''), JSON.stringify({ q: job().length, r: rej().length, s: S.q1.saved, m: S.q1.msg }));
+  await sleep(300); chk('reject logged', posts.some(p => p.op === 'log1' && (p.items || []).some(i => i.k === 'save-rej')));
+  // 10) network down -> queued; later flush sends once; dedupe if server already has it
+  w.localStorage.removeItem('q1queue'); setSrv(b => b.op === 'save1' || b.op === 'find' ? 'net' : { ok: true, rows: [] });
+  Q = setup(); okShot('u9'); await sleep(400);
+  chk('net -> queued', job().length === 1 && S.q1.saved === 'queued', JSON.stringify({ q: job().length, s: S.q1.saved }));
+  const jt = job()[0].seen.meta.jt; posts.length = 0;
+  setSrv(b => b.op === 'get1' ? { ok: true, rows: [{ result: 'ok', seen: { meta: { jt } } }] } : { ok: true, rows: [] });
+  S.token = 'x'; await X.q1Flush(); await sleep(100);
+  chk('dedupe: no second save1', job().length === 0 && !posts.some(p => p.op === 'save1'), JSON.stringify(posts.map(p => p.op)));
+  // 11) flush while first send in flight -> no double send
+  w.localStorage.removeItem('q1queue'); posts.length = 0; let release; const gate = new Promise(r => release = r);
+  setSrv(b => ({ ok: true, rows: [] })); const f0 = w.fetch; w.fetch = (u, o) => { const b = JSON.parse(o.body).req; posts.push(b); if (b.op === 'save1') return gate.then(() => ({ ok: true, status: 200, text: () => Promise.resolve('{"ok":true}') })); return Promise.resolve({ ok: true, status: 200, text: () => Promise.resolve('{"ok":true,"rows":[]}') }); };
+  Q = setup(); okShot('u10'); await sleep(100); await X.q1Flush(); release(); await sleep(300); w.fetch = f0;
+  chk('no double send', posts.filter(p => p.op === 'save1').length === 1 && job().length === 0, posts.filter(p => p.op === 'save1').length + ' q=' + job().length);
+  // 12) end gate fallback without end marker
+  Q = setup(); Object.assign(S.q1, { step: 'doc', ph: 'read', endN: 0, tShownAt: Date.now() - 7000, lastNew: Date.now() - 5000 });
+  chk('no end marker -> advance after quiet', X.q1DocEnd(S.q1) === true);
+  Object.assign(S.q1, { tShownAt: Date.now() - 2000, lastNew: Date.now() - 1000 }); chk('not yet', X.q1DocEnd(S.q1) === false);
+  Object.assign(S.q1, { endN: 1, lastNew: Date.now() - 2500 }); chk('end marker + 2s', X.q1DocEnd(S.q1) === true);
+  // 13) multi-body: 달라요 on body 2 -> after re-reading same order, continue at body 2
+  setSrv(b => ({ ok: true, rows: [] }));
+  Q = setup(); Object.assign(S.q1, { bodyN: 2, bodyI: 2 });
+  cam({ k: 'shot', tag: 'CMOS_29281269|29281269_CMOS-1', saved: true, uri: 'u11', lines: L(['CPU: Intel Core i5-14400F', 'Total Memory: 32768 MB', 'M.2_1: Samsung SSD 931.5GB']) });
+  await sleep(100); ask().querySelector('[data-x]').click(); await sleep(50); ask().querySelector('[data-y]').click(); await sleep(200);
+  chk('redo kept', S.q1.redo && S.q1.redo.bodyI === 2, JSON.stringify(S.q1.redo));
+  Object.assign(S.q1, { step: 'doc', ph: 'read', order: '29281269', bodyN: 2, chgOk: 'ok', items: { cpu: { it: { code: '1', name: '인텔 코어 i5-14400F', cap: '' } }, ssd: { it: { code: '2', name: 'SSD 512GB', cap: '512GB' } } } });
+  cam({ k: 'shot', tag: '전표_29281269|29281269-1', saved: false, lines: [] }); await sleep(100);
+  chk('continue at body 2', S.q1.step === 'cmos' && S.q1.bodyI === 2 && !S.q1.redo, S.q1.step + ' ' + S.q1.bodyI);
+  // 14) 달라요 history goes into the later save
+  posts.length = 0; Object.assign(S.q1, { ph: 'fit', E: { cpu: '14400F', mem: 32, ssd: ['512GB'] } }); okShot('u12'); await sleep(400);
+  const sv2 = posts.find(p => p.op === 'save1'); chk('redo history in save', sv2 && sv2.seen.meta.redo && sv2.seen.meta.redo.length === 1 && sv2.seen.meta.try === 2, JSON.stringify(sv2 && sv2.seen.meta));
+  // 15) no text in photo twice -> second time asks directly
+  Q = setup(); cam({ k: 'shot', tag: 'CMOS_x|x-1', saved: true, uri: 'u13', msg: 'decode fail' }); await sleep(80);
+  chk('no text 1st -> retake', S.q1.step === 'cmos' && !ask());
+  cam({ k: 'shot', tag: 'CMOS_x|x-2', saved: true, uri: 'u14', lines: [] }); await sleep(80); a = ask();
+  chk('no text 2nd -> ask', a && /직접 확인/.test(a.textContent), a && a.textContent.slice(0, 80)); a && a.querySelector('[data-y]').click(); await sleep(200);
+  // 16) Windows screen, not CMOS -> warn once
+  Q = setup(); cam({ k: 'shot', tag: 'CMOS_x|x-1', saved: true, uri: 'u15', lines: L(['휴지통 바탕화면 문서 다운로드 사진 음악 동영상', 'Microsoft Edge 파일 탐색기 설정 시작']) }); await sleep(80);
+  chk('non-CMOS warn', S.q1.step === 'cmos' && !ask());
+  // 17) double tap shutter -> one shot
+  Q = setup(); calls.length = 0; const sh2 = w.document.querySelector('#q1sh'); sh2.click(); sh2.click();
+  chk('double tap one shot', calls.filter(c => c[0] === 'shot').length === 1, calls.filter(c => c[0] === 'shot').length);
+  // 18) back from CMOS then forward clears per-attempt state
+  Q = setup(); Object.assign(S.q1, { conf: { ssd: 'unread' }, cmBlank: 1, step: 'doc', ph: 'read', chgOk: 'ok', items: { cpu: { it: { code: '1', name: '인텔 코어 i5-14400F' } } } });
+  cam({ k: 'shot', tag: '전표_29281269|29281269-1', saved: false, lines: [] }); await sleep(100);
+  chk('state cleared on re-entry', S.q1.step === 'cmos' && !S.q1.conf && !S.q1.cmBlank, JSON.stringify({ s: S.q1.step, c: S.q1.conf, b: S.q1.cmBlank }));
+
+  // 19) shot never comes back (app backgrounded) -> shutter revived after 10s
+  Q = setup(); calls.length = 0; w.document.querySelector('#q1sh').click(); chk('busy after tap', S.q1.busyShot === true);
+  await sleep(10300); chk('shutter revived', S.q1.busyShot === false && S.q1.step === 'cmos');
+  w.document.querySelector('#q1sh').click(); chk('can shoot again', calls.filter(c => c[0] === 'shot').length === 2, calls.filter(c => c[0] === 'shot').length);
+  // 20) real login-expired message (app logs out) -> job still kept
+  w.localStorage.removeItem('q1queue'); S.token = 'x'; S.view = 'qc1';
+  setSrv(b => b.op === 'save1' ? { ok: false, msg: '로그인이 만료되었습니다' } : { ok: true, rows: [] });
+  Q = setup(); okShot('u16'); await sleep(500);
+  chk('expired -> kept in queue', job().length === 1, job().length);
+  console.log(`\nflow ${pass}/${pass + fail}` + (errs.length ? ' errs ' + JSON.stringify(errs.slice(0, 3)) : '')); process.exit(fail ? 1 : 0);
+})();
