@@ -9938,7 +9938,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v36.81';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v36.82';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -10423,7 +10423,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     return `<button id="fcchip" class="fcchip ${bad ? 'bad' : 'ok'}${old ? ' old' : ''}" type="button" title="${esc(L.by || '')} · ${esc(L.at || '')}"><b>⏱ 마감 예측</b><span>종료 예상 <em>${fins.length > 1 && Math.abs(fins[1] - fins[0]) >= 5 ? fcFmt(fins[0]) + ' ~ ' + fcFmt(fins[1]) : fcFmt(fins[0])}</em></span><span class="${bad ? 'r' : ''}">${s.over > 0 ? '환산 ' + fcF1(s.over) + ' 이월 필요' : '마감 남는 물량 0'}</span><small>${esc(s.t)} 기준${s.extra ? ' · 추가 ' + s.extra + '대' : ''}${s.auto ? (stop ? ' · 자동 갱신 멈춤' : ' · 자동') : old ? ' · 다시 붙여넣기' : ''}</small></button>`;
   }
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#fcchip')) fcOpen(); });
-  if (/[?&]qtest=1/.test(location.search)) window.__fct = { msPaste, msParse, fcAuto, fcHtmlText, fcChipHtml, fcS: () => S, fcOpen, fcCarry, fcCarryHtml, fcRepHtml, fcPrPaste, fcPrNote, fcParse, fcCalc, fcView, fcCfg, fcFmt, fcBuild, fcTabHtml: (t, K) => fcTabHtml(t, K), fcPrParse, fcPrProf, fcSetS: o => Object.assign(S, o) };   // 시험용
+  if (/[?&]qtest=1/.test(location.search)) window.__fct = { bkRemind, msPaste, msParse, fcAuto, fcHtmlText, fcChipHtml, fcS: () => S, fcOpen, fcCarry, fcCarryHtml, fcRepHtml, fcPrPaste, fcPrNote, fcParse, fcCalc, fcView, fcCfg, fcFmt, fcBuild, fcTabHtml: (t, K) => fcTabHtml(t, K), fcPrParse, fcPrProf, fcSetS: o => Object.assign(S, o) };   // 시험용
   // v33.70 : 마감 예측 v2 — 한 화면 요약(환산·대수 · 오차 범위) + 세부 탭
   const FC_ST = [['조립완료', '#3b82f6'], ['안정화중', '#14b8a6'], ['조립중', '#f59e0b'], ['준비중', '#cbd5e1']];
   const FC_TC = { 일반: '#4f46e5', 웍스: '#9333ea', 추천: '#db2777', 특수: '#a16207', 프리: '#0891b2', DIY: '#65a30d', 서버: '#475569', 특가: '#ea580c', 업글: '#0f766e' }, FC_TX = ['#7c3aed', '#be123c', '#0369a1', '#4d7c0f', '#b45309'];
@@ -16563,15 +16563,23 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     const cur = (r.months || []).find(x => cp && x.ym === cp.ym && x.period === '진행');
     if (cur && cp.start && (Date.now() - new Date(cp.start + 'T00:00:00+09:00')) / 864e5 >= 14 && age(cur.backupAt) >= 14) L.push(Object.assign({ mid: true }, cur));
     if (!L.length || !S.me) return;
+    try { localStorage.setItem('bkSnooze', S.today); } catch (e) { }   // v36.82 : 어떻게 닫아도 오늘은 다시 안 뜸
     modal(`<h3>💾 월 백업을 받아 둘까요?</h3>
       <div class="note">월 백업 = 한 달 자료를 파일 1개로 (업무 · 연차 · 평가 · 업무배정 · 출근 확인 · 영상 업무표 …). PC나 공유 폴더에 보관하세요. 매일 자동 백업과 별도 사본입니다.</div>
       <div class="bk-remind-table"><table class="list"><colgroup><col style="width:20%"><col style="width:14%"><col style="width:46%"><col style="width:20%"></colgroup><thead><tr><th>귀속월</th><th>상태</th><th>마지막 백업</th><th>다운로드</th></tr></thead><tbody>
       ${L.map(x => `<tr><td><b>${ymLabel(x.ym)}</b></td><td>${x.mid ? '진행 중' : '마감'}</td><td>${x.backupAt ? esc(x.backupAt.slice(0, 16)) + (x.changed ? ' <b class="t-lo">· 그 뒤 바뀜</b>' : '') : '<b class="t-lo">없음</b>'}</td><td><button class="primary sm" data-bkr="${x.ym}">받기</button></td></tr>`).join('')}
       </tbody></table></div>
-      <div class="acts"><button data-snz>오늘은 그만</button><button data-c>닫기</button></div>`, (bg, close) => {
+      <div class="acts"><span class="muted" style="font-size:12px;margin-right:auto;align-self:center">닫으면 오늘은 다시 안 뜹니다</span>${L.length > 1 ? `<button class="primary" data-all>전체 받기 (${L.length}개)</button>` : ''}<button data-c>닫기</button></div>`, (bg, close) => {
       $('[data-c]', bg).onclick = close;
-      $('[data-snz]', bg).onclick = () => { try { localStorage.setItem('bkSnooze', S.today); } catch (e) { } close(); };
-      $$('[data-bkr]', bg).forEach(b => (b.onclick = async () => { b.disabled = true; try { const x = await bkDownload(b.dataset.bkr); b.textContent = '받음 ✓'; toast(ymLabel(b.dataset.bkr) + ' 백업을 받았습니다 (일일 ' + x.days.length + '건)'); } catch (e) { toast(e.message, true); b.disabled = false; } }));
+      const one = async b => { b.disabled = true; try { const x = await bkDownload(b.dataset.bkr); b.textContent = '받음 ✓'; b.dataset.ok = 1; return x; } catch (e) { b.disabled = false; throw e; } };
+      $$('[data-bkr]', bg).forEach(b => (b.onclick = async () => { try { const x = await one(b); toast(ymLabel(b.dataset.bkr) + ' 백업을 받았습니다 (일일 ' + x.days.length + '건)'); } catch (e) { toast(e.message, true); } }));
+      const all = $('[data-all]', bg);
+      if (all) all.onclick = async () => {   // 한 달씩 차례로 (파일은 달마다 1개)
+        all.disabled = true; let ok = 0; const bad = [];
+        for (const b of $$('[data-bkr]', bg).filter(b => !b.dataset.ok && !b.disabled)) { try { await one(b); ok++; } catch (e) { bad.push(ymLabel(b.dataset.bkr)); } all.textContent = `받는 중 ${ok + bad.length}`; await new Promise(r => setTimeout(r, 700)); }
+        all.textContent = bad.length ? '남은 것 받기' : '모두 받음 ✓'; all.disabled = !bad.length;
+        toast(bad.length ? bad.join(', ') + ' 백업을 못 받았습니다. 다시 눌러 주세요' : `월 백업 ${ok}개를 받았습니다`, !!bad.length);
+      };
     }, 'bk-reminder');
   }
   let monthlyExportInProgress = false;
