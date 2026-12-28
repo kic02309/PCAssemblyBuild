@@ -9958,7 +9958,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v36.91';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v36.92';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -12845,7 +12845,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
   const ddCanRange = () => !!(S.me && S.me.role === '관리자');
   function ddQuickDates(today, defaultDate) {
     const mon = C.addDays(today, -((new Date(today+'T00:00:00').getDay()+6)%7));
-    const dates = [C.addDays(mon,-3), C.addDays(mon,-2), ...[0,1,2,3,4,5].map(i=>C.addDays(mon,i))].filter(d=>ddSatOk(d));   // v36.91 : 토요일은 입력 있는 날만
+    const dates = [C.addDays(mon,-3), C.addDays(mon,-2), ...[0,1,2,3,4,5].map(i=>C.addDays(mon,i))].filter(d=>ddSatOk(d));   // v36.92 : 지난 날은 입력 있는 날만
     if (defaultDate && !dates.includes(defaultDate)) dates.push(defaultDate);
     return [...new Set(dates)].sort();
   }
@@ -12894,8 +12894,12 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
   }
 
   // v36.91 : 토요일은 입력이 있는 날만 멈춤 (서버 satDays · 목록을 아직 못 받았으면 예전처럼 건너뜀) · 일요일은 늘 건너뜀
-  const ddSatOk = d => new Date(d + 'T00:00:00').getDay() !== 6 || !!(S.ddSat && S.ddSat.has(d));
-  const ddStep = (d, k) => { let x = C.addDays(d, k); for (let i = 0; i < 7; i++) { const w = new Date(x + 'T00:00:00').getDay(); if (w !== 0 && (w !== 6 || ddSatOk(x))) break; x = C.addDays(x, k); } return x; };
+  // v36.92 : 지난 날은 입력이 있는 날만 (평일 공휴일도 건너뜀) · 오늘부터는 평일만 · 일요일은 늘 건너뜀 · 목록(최근 400일)이 없거나 그 전 날짜면 예전 규칙
+  const ddSatOk = d => { const w = new Date(d + 'T00:00:00').getDay(); if (w === 0) return false;
+    const L = S.ddData, t = S.today || '';
+    if (L && t && d >= C.addDays(t, -400)) return d >= t ? (w !== 6 || L.has(d)) : L.has(d);
+    return w !== 6 || !!(S.ddSat && S.ddSat.has(d)); };
+  const ddStep = (d, k) => { let x = C.addDays(d, k); for (let i = 0; i < 40; i++) { if (ddSatOk(x)) break; x = C.addDays(x, k); } return x; };   // v36.92 : 긴 연휴(최대 40일)도 건너뜀
   // 서버 자료 → 사람별 상태 · 환산
   // v28.89: read-only current production overlay. Never writes personal day records.
   function ddProdOverlay(P) {
@@ -13211,7 +13215,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     if (seq !== S.ddSeq || tk !== S.token || S.view !== 'dash') return;
     if (staff && r.dailyVersion !== 2) { $('#ddb').innerHTML = '<div class="warn">사원 날짜 선택용 v28.95 SQL을 먼저 적용해 주세요.</div>'; return; }
     if (S.ddDate && r.date !== S.ddDate) { $('#ddb').innerHTML = '<div class="warn">선택한 날짜와 서버 응답이 다릅니다. 새로고침 후 다시 확인해 주세요.</div>'; return; }
-    S.ddDate = r.date; S._dd = r; if (Array.isArray(r.satDays)) S.ddSat = new Set(r.satDays); updateBadge();   // v36.91 : 입력 있는 토요일
+    S.ddDate = r.date; S._dd = r; if (Array.isArray(r.satDays)) S.ddSat = new Set(r.satDays); if (Array.isArray(r.dataDays)) S.ddData = new Set(r.dataDays); updateBadge();   // v36.91 · v36.92 : 입력 있는 날
     { const gy = (periodOf(r.date) || {}).ym, rg = gy && periodRange(gy);                         // v28.52 : 지원 보정 · 출근 확인 준비
       if (!staff && rg && adjOn(gy)) { await adjPrep(rg.from, rg.to); if (seq !== S.ddSeq || tk !== S.token || S.view !== 'dash') return; } }
     if (!staff) {
@@ -22193,7 +22197,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     try { r = await api('daily', { date: S.mdDate || '', satPrev: 1 }); }   // v36.91 : 폰도 토요일
     catch (e) { if (alive()) $('.mdx-bd', main).innerHTML = '<div class="mdx-c mdx-wait">' + esc(e.message) + '</div>'; return; }
     if (!alive()) return;
-    S.mdDate = r.date; if (Array.isArray(r.satDays)) S.ddSat = new Set(r.satDays); const staff = !!r.staff;
+    S.mdDate = r.date; if (Array.isArray(r.satDays)) S.ddSat = new Set(r.satDays); if (Array.isArray(r.dataDays)) S.ddData = new Set(r.dataDays); const staff = !!r.staff;
     { const gy = (periodOf(r.date) || {}).ym, rg = gy && periodRange(gy); if (!staff && rg && adjOn(gy)) { await adjPrep(rg.from, rg.to); if (!alive()) return; } }   // PC와 같은 지원 보정
     if (!staff) { try { r._prod = ddProdOverlay(await api('prGet', { date: r.date })); } catch (e) { r._prodError = true; } if (!alive()) return; }
     const D = ddModel(r, true), prodOk = !!(r._prod && r._prod.status === '확정'), prodWait = r._prod && !prodOk && r._prod.qty > 0 ? r._prod : null;
