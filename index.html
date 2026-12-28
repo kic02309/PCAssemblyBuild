@@ -57,6 +57,7 @@ main{padding:14px 16px 40px;max-width:100%}
 .stat .k{font-size:12.5px;color:#46505e;font-weight:600}
 .stat .v{font-size:21px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
 .stat .v small{font-size:12px;color:var(--sub);font-weight:400;margin-left:3px}
+.stat .wdsub{font-size:12px;color:var(--sub);margin-top:1px;white-space:nowrap}
 .bar{height:6px;border-radius:3px;background:var(--line2);margin-top:6px;overflow:hidden}
 .bar i{display:block;height:100%;background:#f2c200}
 .bar i.hi{background:#0070c0}.bar i.lo{background:#e53935}
@@ -5236,7 +5237,7 @@ const SB_KEY = 'sb_publishable_5LoR30TsduFp6ivEaKNkXg_58Vbm2ur';
     const e2 = (ce ? sumH_AT / ce : 0) + g4;
     const g2 = asmQty(r10);
     return {
-      days, c4, d4, z, ev, hw: hwN, pay: payN, osum, otherTotal, w7, r10, ta, sumH_AT, prodT: sumP, g4, f6, f7, i6, i7, e2, g2,
+      days, c4, d4, z, ev, ot: (sumAV - zAV) / 60 / 8.5, otMin: sumAV - zAV, hw: hwN, pay: payN, osum, otherTotal, w7, r10, ta, sumH_AT, prodT: sumP, g4, f6, f7, i6, i7, e2, g2,
       e4: sumAU, f4: otCount, c8: target ? f7 / target : null, daily, truncated: false, mf, mq,   // v28.9 : 제조 건수 · 대수
     };
   }
@@ -9941,12 +9942,14 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v36.84';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v36.85';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
   const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const f2 = v => (v == null || !isFinite(v)) ? '-' : (Math.round(v * 100) / 100).toFixed(2);
+  // v36.85 : 근무일 = 평일 + 토요 + 공식 야근(510분 = 1일) — 평가평균이 나누는 일수와 같게 소수로 표시 · 계산은 그대로
+  const wdN = v => String(Math.round((+v || 0) * 100) / 100), wdTot = m => m.c4 + m.d4 + (m.ot || 0), wdTip = m => `평일 ${wdN(m.c4)} · 토요 ${wdN(m.d4)}${m.ot > 0 ? ` · 공식 야근 ${wdN(m.ot)}일 (${m.otMin}분)` : ''}`;
   const pct = v => (v == null || !isFinite(v)) ? '-' : (Math.round(v * 1000) / 10).toFixed(1) + '%';
   const ymLabel = ym => ym ? (ym.slice(2, 4) + '년 ' + (+ym.slice(5, 7)) + '월') : '';
   const dLabel = s => { const d = new Date(s + 'T00:00:00'); return (d.getMonth() + 1) + '/' + d.getDate() + '(' + C.WD[d.getDay()] + ')'; };
@@ -12546,7 +12549,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
   function combinePersonMonths(results) {
     const parts = results.map(r => C.calcMonth(r._items || r.days.map(d => ({ date: d.date, sum: C.daySummary(d.doc, minsYm(r.period.ym), d.date) })), r.target, minsYm(r.period.ym)));
     const m = { daily: [], r10: {}, ta: {}, osum: {} }, seen = new Set();
-    const totals = ['days', 'c4', 'd4', 'z', 'ev', 'hw', 'otherTotal', 'sumH_AT', 'f6', 'i6', 'g2', 'e4', 'f4', 'mf', 'mq'];
+    const totals = ['days', 'c4', 'd4', 'z', 'ev', 'ot', 'otMin', 'hw', 'otherTotal', 'sumH_AT', 'f6', 'i6', 'g2', 'e4', 'f4', 'mf', 'mq'];
     totals.forEach(k => m[k] = 0);
     let weekend = 0;
     parts.forEach(p => {
@@ -12572,7 +12575,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     X.utils.book_append_sheet(book, X.utils.aoa_to_sheet(rows), '조회 귀속월');
     const owner = new Map(results.flatMap(r => r.days.map(d => [d.date, r.period.ym])));
     X.utils.book_append_sheet(book, X.utils.aoa_to_sheet([['귀속월', '날짜', '구분', '주문', '제조 대수', '기본환산', '평가평균', '실제야근(분)', '조립야근(분)', '토요가산']].concat(m.daily.map(d => [owner.get(d.date), d.date, d.kind || '', d.n - d.mf, d.mq, d.e2, d.f7, d.e4, d.h7, d.aw]))), '일별 내역');
-    X.utils.book_append_sheet(book, X.utils.aoa_to_sheet([['이름', results[0].user.name], ['조회', label], ['평가 평균', m.f7], ['실제 평균', m.i7], ['기본 평균', m.e2], ['평일', m.c4], ['토요', m.d4], ['조립수량', C.qtyParts(m).asm], ['기타시간(분)', m.otherTotal], ['실제야근(분)', m.e4]]), '기간 요약');
+    X.utils.book_append_sheet(book, X.utils.aoa_to_sheet([['이름', results[0].user.name], ['조회', label], ['평가 평균', m.f7], ['실제 평균', m.i7], ['기본 평균', m.e2], ['근무일', Math.round(wdTot(m) * 100) / 100], ['평일', m.c4], ['토요', m.d4], ['공식야근(일)', Math.round((m.ot || 0) * 100) / 100], ['조립수량', C.qtyParts(m).asm], ['기타시간(분)', m.otherTotal], ['실제야근(분)', m.e4]]), '기간 요약');
     saveBlob(new Blob([X.write(book, { bookType: 'xlsx', type: 'array' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), results[0].user.name + '_' + label.replace(/[^0-9가-힣~-]/g, '') + '.xlsx');
   }
   async function renderMonth(ym, reuse) {   // v28.83 : reuse = 목표 기준(개인/팀) 전환처럼 표시만 바뀔 때 방금 받은 월 자료를 다시 씀 (저장 · 월 변경 · 새 조회는 항상 새로 받음)
@@ -12637,7 +12640,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
       <div class="stat"><div class="k">달성률</div><div class="v ${m.c8 != null && TG ? { 'r-hi': 'r-hit', 'r-mid': 'r-midt', 'r-lo': 'r-lot' }[rateCls(m.c8, r.period && r.period.ym)] || '' : ''}">${TG ? pct(m.c8) : '-'}</div></div>
       <div class="stat"><div class="k">실제 평균</div><div class="v">${f2(m.i7)}</div></div>
       <div class="stat"><div class="k">기본 평균</div><div class="v">${f2(m.e2)}</div></div>
-      <div class="stat"><div class="k">근무일 (평일 / 토요)</div><div class="v">${m.c4}<small>/ ${m.d4}</small></div></div>
+      <div class="stat"><div class="k">근무일</div><div class="v" title="${wdTip(m)}">${wdN(wdTot(m))}</div><div class="wdsub">평일 ${wdN(m.c4)} · 토요 ${wdN(m.d4)}${m.ot > 0 ? ` · 야근 ${wdN(m.ot)}` : ''}</div></div>
       ${(() => { const P = C.qtyParts(m); return `<div class="stat qstat"><div class="k">조립수량</div><div class="v">${P.asm}</div><div class="qchips">${qtyChips(P, !(m.ta.D2 || m.ta.E2))}</div><div class="qsub">${P.ban ? `반조 ${P.ban} · ` : ''}<span class="shipv">출고 ${P.ship}</span>${P.mfg ? ` · <span class="mfgv">제조 ${P.mfg}</span>` : ''}</div></div>`; })()}
     </div>
     <div id="attl"></div>
@@ -13857,7 +13860,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
         let qty = 0, conv = 0, ship = 0;
         let adjN = 0, sup = 0, act = 0;
         its.forEach(it => { const s = it.sum || {}, P = C.qtyParts(s); qty += P.asm; ship += P.ship; const e = C.sumDay(s, minsOf(it.date)).e2; conv += e; if (it._adj && it._adj.kind) { adjN++; sup += it._adj.support; act += it._adj.actual; } });   // v28.24 : 조립수량 (출고 · 반조 · 제조 따로)
-        return Object.assign({ m, qty, ship, conv, mq: m.mq, days: m.c4 + m.d4, tg, hit: hits.ok, miss: hits.miss, adjN, adjSup: sup }, u, { items: its, rawItems: u.items });
+        return Object.assign({ m, qty, ship, conv, mq: m.mq, days: wdTot(m), tg, hit: hits.ok, miss: hits.miss, adjN, adjSup: sup }, u, { items: its, rawItems: u.items });
       });
       // 그룹 순서 → 매니저 · 파트장 · 사원 → 사번(입사 순) → 이름
       const grpKey = u => userKey(u, r.groups);
@@ -14210,7 +14213,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     const date = q.date || S.today, ro = isRO();
     let st = null, recent = [], target = 0, ym = '', oth = [];
     const body = () => `<div class="pch"><span class="av">${esc(u.name.slice(0, 1))}</span><div><h3>${esc(u.name)}</h3><span class="muted">${esc(u.group || '')}${u.role && u.role !== '일반' ? ' · ' + esc(u.role) : ''}${target ? ' · 목표 ' + target : ''}</span></div><button class="pcx" data-c title="닫기">✕</button></div>
-      <div class="pcs">${st ? `<div title="${esc(ymLabel(ym))}"><span>평가평균 ${ym ? `<i class="pcym">${esc(+ym.slice(5) + '월')}</i>` : ''}</span><b>${f2(st.f7)}</b></div><div><span>달성률</span><b class="${st.c8 == null ? '' : rateCls(st.c8) + 't'}">${st.c8 == null ? '-' : pct(st.c8)}</b></div><div><span>실제평균</span><b>${f2(st.i7)}</b></div><div><span>근무일</span><b>${st.days}</b></div>` : '<div class="muted" style="grid-column:1/-1">불러오는 중…</div>'}</div>
+      <div class="pcs">${st ? `<div title="${esc(ymLabel(ym))}"><span>평가평균 ${ym ? `<i class="pcym">${esc(+ym.slice(5) + '월')}</i>` : ''}</span><b>${f2(st.f7)}</b></div><div><span>달성률</span><b class="${st.c8 == null ? '' : rateCls(st.c8) + 't'}">${st.c8 == null ? '-' : pct(st.c8)}</b></div><div><span>실제평균</span><b>${f2(st.i7)}</b></div><div title="${st.m ? wdTip(st.m) : ''}"><span>근무일</span><b>${wdN(st.days)}</b></div>` : '<div class="muted" style="grid-column:1/-1">불러오는 중…</div>'}</div>
       ${recent.length ? `<div class="pcr"><span class="muted">최근 입력</span>${recent.map(x => `<button data-day="${x.date}" title="${dLabel(x.date)} 입력 화면">${x.date.slice(5).replace('-', '/')}<b>${f1d(x.f7)}</b></button>`).join('')}</div>` : ''}
       ${q.noteText ? `<div class="pcn">💬 ${q.day ? esc(dLabel(date)) + ' · ' : ''}${esc(q.noteText)}</div>` : ''}
       ${oth.length ? `<div class="pco"><div class="muted">${q.day ? dLabel(date) : '이번 달'} 기타시간 ${oth.length}건 · 합계 ${oth.reduce((a, x) => a + x.m, 0)}분${isManager() && !ro ? ' · 누르면 바로 고치기' : ''}</div>${oth.slice(-6).reverse().map(x => `<button data-od="${x.date}" class="${x.r ? '' : 'miss'}"><span>${x.date.slice(5).replace('-', '/')}</span><span>${esc(OTH_L[x.k])}</span><span class="r">${esc(x.r || '사유 없음')}</span><b>${x.m}분</b></button>`).join('')}</div>` : ''}
@@ -14246,7 +14249,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
         ym = r.period.ym; target = r.target || 0;
         const items = Object.keys(r.days || {}).sort().map(d => ({ date: d, sum: C.daySummary(r.days[d].doc, minsOf(d), d) }));
         const m = C.calcMonth(items, target, minsYm(ym));
-        st = { f7: m.f7, i7: m.i7, c8: m.c8, days: m.days - m.hw }; recent = m.daily.slice(-6).reverse();
+        st = { m, f7: m.f7, i7: m.i7, c8: m.c8, days: wdTot(m) }; recent = m.daily.slice(-6).reverse();
         oth = []; Object.keys(r.days || {}).sort().filter(d => !q.day || d === date).forEach(d => othLines(r.days[d].doc || {}).forEach(x => oth.push(Object.assign({ date: d }, x))));   // v28.21 : 일일 현황에서 열면 그날만
         draw();
       }).catch(e => { st = { f7: 0, i7: 0, c8: null, days: 0 }; draw(); toast(e.message, true); });
@@ -14303,7 +14306,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
           hd = `<tr class="ghd" style="--gc:${gcol(u.group)}"><td colspan="12"><b>${gdot(u.group)}</b><span>${gl.length}명</span><span>입력 ${gl.filter(x => x.items.length).length}명</span>${(() => { const q = gl.reduce((a, x) => a + (x.mq || 0), 0); return q ? `<span class="mfgv">제조 ${q}대</span>` : ''; })()}${ga == null ? '' : `<span>평균 달성률 <b class="${rateCls(ga, xym)}t">${pct(ga)}</b></span><span>달성일 <b class="t-hi">${gh}</b> · 미달일 <b class="t-lo">${gm}</b></span>`}</td></tr>`;
         }
         return hd + `<tr data-u="${u.id}" class="gc${u.pend ? ' pend' : ''}" style="--gc:${gcol(u.group)}"><td><b>${esc(u.name)}</b>${wtOnU(u, xym) ? ' <span class="rtag wtt" title="월간 업무표 사용 (수량 · 목표 · 팀 효율 제외)">업무표</span>' : ''}${u.pend ? ' <span class="rtag pendt" title="아직 업무데이터 사이트에 가입하지 않음">미가입</span>' : ''}${u.role !== '일반' ? ` <span class="rtag">${esc(u.role)}</span>` : ''}${u.nopin ? ' <span class="rtag" style="background:#fdecea;color:#c62828" title="로그인 불가 — [편집]에서 임시 비밀번호를 주세요">비밀번호 없음</span>' : ''}${u.la && u.role !== '관리자' ? ' <span class="rtag">연차입력</span>' : ''}${S.mSort.k !== 'group' ? `<small class="monthly-person-group">${esc(u.group)}</small>` : ''}</td>
-        <td class="num">${has ? u.days : '-'}</td><td class="${!u.last ? 'muted' : stale ? 'sun' : ''}">${u.last ? dLabel(u.last) : u.pend ? '가입 안 함' : '입력 없음'}</td>
+        <td class="num" title="${has && u.m ? wdTip(u.m) : ''}">${has ? wdN(u.days) : '-'}</td><td class="${!u.last ? 'muted' : stale ? 'sun' : ''}">${u.last ? dLabel(u.last) : u.pend ? '가입 안 함' : '입력 없음'}</td>
         <td class="num">${tMode() === 't' ? (u.tg ? f1d(u.tg) : '<span class="muted" title="관리자 설정 → 목표에서 팀 목표를 정하세요">-</span>') : u.pend ? '<span class="muted">-</span>' : xym && !isRO() ? `<select class="mtg" title="${ymLabel(xym)} 월 목표"><option value="">-</option>${targetChoices(u.target).map(t => `<option ${t === +u.target ? 'selected' : ''}>${t}</option>`).join('')}</select>` : (u.target || '<span class="muted">-</span>')}</td><td class="num">${has && u.tg ? `<b class="t-hi">${u.hit}</b>` : '<span class="muted">-</span>'}</td><td class="num">${has && u.tg ? `<b class="t-lo">${u.miss}</b>` : '<span class="muted">-</span>'}</td><td class="num monthly-qty"><div class="monthly-qty-grid">${[['조립', u.qty], ['제조', u.mq], ['출고', u.ship]].map(([label, value]) => `<span><small>${label}</small><b>${has ? (value || 0) : '-'}</b></span>`).join('')}</div></td><td class="num shr">${has && SH.totA ? `<b title="${esc(u.name)} 조립 ${u.qty}대 / ${esc(SH.scope)} ${SH.totA}대">${(Math.round(u.qty / SH.totA * 1000) / 10).toFixed(1)}%</b>` : '-'}${u.mq && SH.totM ? `<small class="mfq" title="제조 ${u.mq}대 / ${esc(SH.scope)} ${SH.totM}대">제조 ${(Math.round(u.mq / SH.totM * 1000) / 10).toFixed(1)}%</small>` : ''}</td><td class="num">${has ? f2(u.conv) : '-'}</td>
         <td class="num"><b>${has ? f2(u.m.f7) : '-'}</b>${u.adjN ? `<small class="adjn" title="11월 귀속부터 지원 보정 · 보정된 날 ${u.adjN}일 · 지원 점수 합 ${f2(u.adjSup)}">보정 ${u.adjN}일</small>` : ''}</td><td class="num">${has ? f2(u.m.i7) : '-'}</td>
         <td class="mrate" title="막대 = 평가평균 (연한 부분 = 기타시간 환산) · 검은 선 = 목표">${c8 == null ? '<span class="muted">-</span>' : `<div class="mrbar">${ddBar(u.m.f7, u.tg, u.m.w7 || 0)}</div><b class="${rateCls(c8, xym)}t">${pct(c8)}</b>`}</td>
@@ -16474,7 +16477,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
         if (x.hw) return `<td class="hwc" data-sd="${d}" title="${dLabel(d)} · 휴일근무 — 근무일에 넣지 않고 실적 ${f2(x.e2)}만 총량에 더함">${f2(x.e2)}<i>휴</i></td>`;   // v28.72
         const rc = tg ? LVC[lvOf(x.f7, tg, ym)] : 'r-no';
         return `<td class="${rc}${aj ? ' adjc' : ''}" data-sd="${d}" title="${dLabel(d)} · 평가평균 ${f2(x.f7)}${tg ? ' (' + pct(x.f7 / tg) + ')' : ''} · 주문 ${x.n}건">${(Math.round(x.f7 * 10) / 10).toFixed(1)}${aj ? adjTag(aj) : ''}</td>`;
-      }).join('')}<td class="bt r4">${(m.c4 + m.d4) || '-'}</td><td class="bt r3 t-hi"><b>${tg ? h.ok : '-'}</b></td><td class="bt r2 t-lo"><b>${tg ? h.miss : '-'}</b></td><td class="bt r1"><b>${m.daily.length ? f2(m.f7) : '-'}</b></td><td class="bt r0 ${tg && m.daily.length ? rateCls(m.c8, ym) + 't' : ''}">${tg && m.daily.length ? pct(m.c8) : '-'}</td></tr></tbody></table></div>`;
+      }).join('')}<td class="bt r4" title="${wdTip(m)}">${m.c4 + m.d4 ? wdN(wdTot(m)) : '-'}</td><td class="bt r3 t-hi"><b>${tg ? h.ok : '-'}</b></td><td class="bt r2 t-lo"><b>${tg ? h.miss : '-'}</b></td><td class="bt r1"><b>${m.daily.length ? f2(m.f7) : '-'}</b></td><td class="bt r0 ${tg && m.daily.length ? rateCls(m.c8, ym) + 't' : ''}">${tg && m.daily.length ? pct(m.c8) : '-'}</td></tr></tbody></table></div>`;
   }
   // 개인 월 일자별 현황판 : 빈 날짜에 공휴일 · 연휴 · 연차 · 대체 · 휴무 · 업무배정 표시
   async function personMarks(r, ym) {
@@ -16512,7 +16515,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
         + `<td class="num" title="${esc(O.map(x => x[0] + ' ' + x[1] + '분').join('\n'))}">${om || ''}</td><td class="num">${d.e4 || ''}</td><td class="num">${d.h7 || ''}</td>`
         + `<td class="num">${f2(d.e2)}</td><td class="lvc${lv ? ' ' + LVC[lv] : ''}"><b>${f2(d.f7)}</b></td>${tg ? `<td class="lvp ${lv ? LVC[lv] + 't' : ''}">${d.zero || d.hw ? '' : pct(d.f7 / tg)}</td>` : ''}<td class="num">${d.aw ? f2(d.aw) : ''}</td><td${aj?.kind === 'support' ? ' class="support-cell"' : ''}>${aj ? adjTag(aj) : ''}</td></tr>`;
     }).join('');
-    const foot = m.daily.length ? `<tfoot><tr><td>합계 · 평균</td><td>${m.c4 + m.d4}일${m.hw - (m.pay || 0) > 0 ? `<small> + 휴일 ${m.hw - (m.pay || 0)}</small>` : ''}${m.pay ? `<small> + 수당 ${m.pay}</small>` : ''}</td><td class="num">${m.daily.reduce((a, d) => a + d.n - (d.mf || 0), 0)}</td>${hasMf ? `<td class="num mfgv">${m.mq}대</td>` : ''}<td class="num">${T.q}</td><td class="num shipv">${T.ship}</td><td class="num">${T.o}</td><td class="num">${m.e4 || ''}</td><td class="num">${m.daily.reduce((a, d) => a + d.h7, 0) || ''}</td><td class="num">${f2(m.e2)}</td><td class="lvc"><b>${f2(m.f7)}</b></td>${tg ? `<td class="lvp">${m.c8 != null ? pct(m.c8) : ''}</td>` : ''}<td class="num">${m.g4 ? f2(m.g4) : ''}</td><td></td></tr></tfoot>` : '';
+    const foot = m.daily.length ? `<tfoot><tr><td>합계 · 평균</td><td title="${wdTip(m)}">${wdN(wdTot(m))}일${m.ot > 0 ? `<small> (야근 ${wdN(m.ot)})</small>` : ''}${m.hw - (m.pay || 0) > 0 ? `<small> + 휴일 ${m.hw - (m.pay || 0)}</small>` : ''}${m.pay ? `<small> + 수당 ${m.pay}</small>` : ''}</td><td class="num">${m.daily.reduce((a, d) => a + d.n - (d.mf || 0), 0)}</td>${hasMf ? `<td class="num mfgv">${m.mq}대</td>` : ''}<td class="num">${T.q}</td><td class="num shipv">${T.ship}</td><td class="num">${T.o}</td><td class="num">${m.e4 || ''}</td><td class="num">${m.daily.reduce((a, d) => a + d.h7, 0) || ''}</td><td class="num">${f2(m.e2)}</td><td class="lvc"><b>${f2(m.f7)}</b></td>${tg ? `<td class="lvp">${m.c8 != null ? pct(m.c8) : ''}</td>` : ''}<td class="num">${m.g4 ? f2(m.g4) : ''}</td><td></td></tr></tfoot>` : '';
     return `<div class="card pdt" style="padding:0;overflow:auto;max-height:calc(100vh - 300px)"><table class="list"><thead><tr>${head}</tr></thead><tbody>${rows || `<tr><td colspan="${cols}" class="muted" style="padding:24px">입력된 날짜가 없습니다</td></tr>`}</tbody>${foot}</table></div>`;
   }
   const whyAb = w => /^영상/.test(w) ? '영상' : w.length > 3 ? w.slice(0, 3) : w;   // v28.54 : 영상 업무배정 = '영상' (영상 전용 업무표는 추후)
@@ -16547,7 +16550,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
         const aj = byA[u.id][d];
         if (!(v > 1e-9)) return `<td class="z" data-d="${d}" title="${esc(u.name)} ${dLabel(d)} · 실적 0 (${esc(aj ? aj.reason : why || '사유 없음')}) · 근무일엔 들어가고 평가평균에선 빠짐">${aj ? adjTag(aj) : why ? `<span>${esc(whyAb(why))}</span>` : '0'}</td>`;
         return `<td class="${rc}${aj ? ' adjc' : ''}" data-d="${d}" title="${esc(u.name)} ${dLabel(d)} · 평가평균 ${f2(v)}${u.tg ? ' (' + pct(v / u.tg) + ')' : ''} · 주문 ${s.n || 0}건${aj ? ' · ' + esc(aj.reason) + ' (실제 ' + f2(aj.actual) + (aj.kind === 'support' ? ' · 지원 평가 ' : ' + 지원 ') + f2(aj.support) + (aj.base != null ? ' · 기준 평균 ' + f2(aj.base) : '') + ')' : ''}">${(Math.round(v * 10) / 10).toFixed(1)}${aj ? adjTag(aj) : ''}</td>`;
-      }).join('')}<td class="bt r4">${u.items.length ? u.days : '-'}</td><td class="bt r3 t-hi"><b>${u.items.length && u.tg ? u.hit : '-'}</b></td><td class="bt r2 t-lo"><b>${u.items.length && u.tg ? u.miss : '-'}</b></td><td class="bt r1"><b>${u.items.length ? f2(u.m.f7) : '-'}</b></td><td class="bt r0 ${u.tg && u.items.length ? rateCls(u.m.c8, S._gym) + 't' : ''}">${u.tg && u.items.length ? pct(u.m.c8) : '-'}</td></tr>`).join('') || '<tr><td class="muted" style="padding:24px">표시할 인원이 없습니다</td></tr>'}
+      }).join('')}<td class="bt r4" title="${u.items.length ? wdTip(u.m) : ''}">${u.items.length ? wdN(u.days) : '-'}</td><td class="bt r3 t-hi"><b>${u.items.length && u.tg ? u.hit : '-'}</b></td><td class="bt r2 t-lo"><b>${u.items.length && u.tg ? u.miss : '-'}</b></td><td class="bt r1"><b>${u.items.length ? f2(u.m.f7) : '-'}</b></td><td class="bt r0 ${u.tg && u.items.length ? rateCls(u.m.c8, S._gym) + 't' : ''}">${u.tg && u.items.length ? pct(u.m.c8) : '-'}</td></tr>`).join('') || '<tr><td class="muted" style="padding:24px">표시할 인원이 없습니다</td></tr>'}
       </tbody><tfoot><tr><td class="bn">입력 인원</td>${dates.map(d => `<td>${cnt[d] || ''}</td>`).join('')}<td class="bt r0" colspan="5"></td></tr></tfoot></table></div>`;
     $$('.bd td[data-d]').forEach(td => (td.onclick = () => { const u = S._mlist.find(x => x.id === td.closest('tr').dataset.u); if (!u || u.pend) return; openUser(u, 'day', td.dataset.d); }));
     { const bx = $('#mbody .board'); if (bx && !bx._sc) { bx.scrollLeft = bx.scrollWidth; } }   // v28.55 : 최근 날짜가 보이게
