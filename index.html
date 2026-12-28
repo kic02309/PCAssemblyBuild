@@ -5011,6 +5011,7 @@ button.lo-stage-card:hover,button.lo-stage-card:focus-visible{outline:2px solid 
 @media(max-width:760px){.lo-banner{gap:10px;padding:14px}.lo-banner .lo-metric{min-width:80px;padding:8px 14px}.lo-work-grid{display:flex;flex-direction:column;min-height:initial}.lo-spec-scroll{max-height:55vh}.lo-complete-card{min-height:430px}.lo-work-head{flex-wrap:wrap}.lo-work-head h1{flex-basis:55%}.lo-work-head span{display:none}.lo-model-head{padding:15px}.lo-spec-card h3 small{display:none}.lo-caution{font-size:15px;gap:12px}.lo-config-row{flex-wrap:wrap}#loWork{padding:9px}.lo-spec-scroll table{font-size:14px}.lo-spec-scroll td,.lo-spec-scroll th{padding:8px}}
 
 </style>
+<style id="oask-v3687">.modal.oask{width:340px;max-width:92vw;text-align:center;padding:22px 20px 16px}.oask-h{font-size:14px;font-weight:700;color:#b45309}.oask-no{font-size:30px;font-weight:800;letter-spacing:1px;margin:6px 0 2px;font-variant-numeric:tabular-nums}.oask-sub{font-size:13px;color:#64748b;margin-bottom:10px}.oask-i{background:#f1f5f9;border-radius:10px;padding:9px 10px;font-size:13.5px;margin:10px 0 14px;color:#0f172a}.oask-i.w{background:#fff7ed;color:#9a3412}.oask-i span{display:block;font-size:12px;color:#64748b;margin-bottom:2px}.oask-i.w span{color:#c2410c}.oask-q{font-size:18px;font-weight:700;margin:4px 0 14px}.oask-g{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 14px}.oask-g div{background:#f1f5f9;border-radius:10px;padding:8px}.oask-g small{display:block;font-size:11.5px;color:#64748b}.oask-g b{font-size:16px}.oask-b{display:grid;grid-template-columns:1fr 1fr;gap:8px}.oask-b button{padding:11px 6px;font-size:14px;border-radius:10px}.oask-nt{font-size:11.5px;color:#94a3b8;margin-top:10px}</style>
 </head>
 <body>
 <div id="app"></div>
@@ -9943,7 +9944,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v36.86';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v36.87';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -12313,6 +12314,63 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     }
     changed();
   }
+  // v36.87 : 주문번호 확인 팝업 — ① 자릿수 (인터넷 8자리 2·3으로 시작 · 매장 9자리 15로 시작 · 숫자만 있는 번호만) ② 같은 주문 + 같은 구분 중복 (같은 날 + 이번 귀속월 다른 날 · 본인 기록 · 제조 라벨 줄 제외)
+  const OQ = new WeakMap();   // 줄마다 방금 물어본 값 (Enter + change 두 번 뜨지 않게 · 저장 안 됨)
+  const ordFmtBad = o => /^\d+$/.test(o) && !/^[23]\d{7}$|^15\d{7}$/.test(o);
+  const ordFmtWhy = o => o.length + '자리 · ' + o[0] + '로 시작';
+  const rowType = m => C.EXCLUSIVE.type.find(k => (m || {})[k]);
+  const rowDesc = m => { m = m || {}; const f = ks => ks.find(k => m[k]); const t = f(C.EXCLUSIVE.type), cs = f(C.EXCLUSIVE.case), cl = f(C.EXCLUSIVE.cool);
+    return [t ? C.COL[t].label : '', cs ? '케이스 ' + C.COL[cs].label : '', cl ? '쿨러 ' + C.COL[cl].label : '', (m.AG || m.N3 || m.N4) ? '검수' : ''].filter(Boolean).join(' · '); };
+  function ordAsk(o) {                     // 결과: true = 그대로 둠(예 · 맞음), false = 고침(지우기 · 다시 입력)
+    return new Promise(res => {
+      const html = `<div class="oask-h ${o.tone || ''}">${esc(o.title)}</div><div class="oask-no">${esc(o.order)}</div>${o.sub ? `<div class="oask-sub">${esc(o.sub)}</div>` : ''}${o.info || ''}${o.q ? `<div class="oask-q">${esc(o.q)}</div>` : ''}<div class="oask-b"><button type="button" data-y>${esc(o.yes)}</button><button type="button" class="primary" data-n>${esc(o.no)}</button></div>${o.note ? `<div class="oask-nt">${esc(o.note)}</div>` : ''}`;
+      modal(html, (bg, close) => {
+        bg._lock = true;                                           // 바깥 눌러도 안 닫힘
+        const key = e => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); } };   // 스캐너 Enter로 답이 눌리지 않게
+        document.addEventListener('keydown', key, true);
+        const prev = document.activeElement;
+        const done = v => { document.removeEventListener('keydown', key, true); close(); try { if (prev && document.contains(prev)) setTimeout(() => prev.focus(), 0); } catch (e) { } res(v); };
+        $('[data-y]', bg).onclick = () => done(true); $('[data-n]', bg).onclick = () => done(false);
+        try { document.activeElement && document.activeElement.blur(); } catch (e) { }
+      }, 'oask');
+    });
+  }
+  async function ordFmtCheck(i) {
+    const r = S.day.doc.rows[i]; if (!r || r.k === '제조' || !S.day.canEdit) return true;
+    const o = String(r.o || '').trim(); if (!o || !ordFmtBad(o) || r.noOk === o) return true;
+    if (OQ.get(r) === 'f' + o) return true; OQ.set(r, 'f' + o);
+    const keep = await ordAsk({ tone: 'w', title: '주문번호를 확인하세요', order: o, sub: ordFmtWhy(o),
+      info: '<div class="oask-g"><div><small>인터넷 주문</small><b>8자리</b></div><div><small>매장 주문</small><b>15 + 7자리</b></div></div>',
+      yes: '이 번호가 맞음', no: '다시 입력', note: '맞음을 누르면 확인 표시가 남습니다' });
+    if (S.day.doc.rows[i] !== r) return false;
+    if (keep) { r.noOk = o; changed(); return true; }
+    OQ.delete(r); r.o = ''; const inp = $(`#grid tr[data-i="${i}"] input[data-f="o"]`); if (inp) { inp.value = ''; setTimeout(() => inp.focus(), 0); } changed(); return false;
+  }
+  async function ordDupCheck(i) {
+    const r = S.day.doc.rows[i]; if (!r || r.k === '제조' || !S.day.canEdit) return;
+    const o = String(r.o || '').trim(), ty = rowType(r.m); if (!o || !ty) return;
+    const k = o + '|' + ty; if (r.dupOk === k || OQ.get(r) === 'd' + k) return;
+    const rows = S.day.doc.rows; let hit = null;
+    for (let j = 0; j < rows.length; j++) { const x = rows[j]; if (j !== i && x && x.k !== '제조' && String(x.o || '').trim() === o && rowType(x.m) === ty) { hit = { d: S.date, line: j + 1, m: x.m }; break; } }
+    if (!hit) {
+      try {
+        const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 4000);
+        const rs = await fetch(SB_URL + '/rest/v1/rpc/my_order_dup', { method: 'POST', headers: API_HEADERS(), signal: ac.signal, body: JSON.stringify({ req: { token: S.token, userId: who().id, date: S.date, order: o } }) });
+        clearTimeout(tm); const j = rs.ok ? await rs.json() : null;
+        if (j && j.ok) hit = (j.hits || []).find(x => rowType(x.m) === ty) || null;
+      } catch (e) { }                                              // 인터넷이 끊기면 다른 날 검사만 건너뜀
+      const now = S.day.doc.rows[i]; if (now !== r || String(r.o || '').trim() !== o || rowType(r.m) !== ty) return;
+    }
+    if (!hit) return;
+    OQ.set(r, 'd' + k);
+    const same = hit.d === S.date, dl = same ? '오늘' : (+hit.d.slice(5, 7)) + '/' + (+hit.d.slice(8));
+    const keep = await ordAsk({ tone: 'w', title: same ? '이미 입력한 주문입니다' : '다른 날 이미 입력한 주문입니다', order: o,
+      info: `<div class="oask-i${same ? '' : ' w'}"><span>${esc(dl)} · ${hit.line}번째 줄</span>${esc(rowDesc(hit.m))}</div>`,
+      q: '이 주문, 2대 이상인가요?', yes: '예 · 여러 대', no: '아니요 · 이 줄 지우기',
+      note: same ? '조립 · 검수처럼 구분이 다르면 이 창은 뜨지 않습니다' : '이번 귀속월 본인 기록에서 찾았습니다' });
+    if (S.day.doc.rows[i] !== r) return;
+    if (keep) { r.dupOk = k; changed(); } else { OQ.delete(r); clearRow(i, true); }
+  }
   function onGridChange(e) {
     const t = e.target; if (t.dataset.f !== 'o') return;
     const tr = t.closest('tr'), r = S.day.doc.rows[+tr.dataset.i];
@@ -12323,6 +12381,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     if (v && (r.q === '' || r.q == null)) { r.q = 1; q.value = 1; }
     if (!v) { if (r.q !== '' || Object.keys(r.m).length) clearRow(+tr.dataset.i, true); }
     changed();
+    if (v) { const ii = +tr.dataset.i; ordFmtCheck(ii).then(ok => { if (ok) ordDupCheck(ii); }); }   // v36.87
   }
   function toggle(td) {
     const tr = td.closest('tr'), i = +tr.dataset.i, r = S.day.doc.rows[i], c = td.dataset.c, x = C.COL[c];
@@ -12339,6 +12398,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     td.classList.toggle('on', !!r.m[c]); td.textContent = r.m[c] ? 'V' : '';
     syncSpecialCell(td, c, r.m[c]);
     changed();
+    if (x.kind === 'type' && r.m[c]) ordDupCheck(i);   // v36.87 : 같은 주문 + 같은 구분
   }
   async function clearRow(i, silent) {
     const r = S.day.doc.rows[i];
