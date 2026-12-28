@@ -5012,6 +5012,15 @@ button.lo-stage-card:hover,button.lo-stage-card:focus-visible{outline:2px solid 
 
 </style>
 <style id="oask-v3687">.modal.oask{width:340px;max-width:92vw;text-align:center;padding:22px 20px 16px}.oask-h{font-size:14px;font-weight:700;color:#b45309}.oask-no{font-size:30px;font-weight:800;letter-spacing:1px;margin:6px 0 2px;font-variant-numeric:tabular-nums}.oask-sub{font-size:13px;color:#64748b;margin-bottom:10px}.oask-i{background:#f1f5f9;border-radius:10px;padding:9px 10px;font-size:13.5px;margin:10px 0 14px;color:#0f172a}.oask-i.w{background:#fff7ed;color:#9a3412}.oask-i span{display:block;font-size:12px;color:#64748b;margin-bottom:2px}.oask-i.w span{color:#c2410c}.oask-q{font-size:18px;font-weight:700;margin:4px 0 14px}.oask-g{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 14px}.oask-g div{background:#f1f5f9;border-radius:10px;padding:8px}.oask-g small{display:block;font-size:11.5px;color:#64748b}.oask-g b{font-size:16px}.oask-b{display:grid;grid-template-columns:1fr 1fr;gap:8px}.oask-b button{padding:11px 6px;font-size:14px;border-radius:10px}.oask-nt{font-size:11.5px;color:#94a3b8;margin-top:10px}</style>
+<style id="fcfit-v3693">/* v36.93 : 마감 예측 팝업 한 화면 (여백 줄이기 · 탭과 세부 보기 한 줄 · 자동 맞춤) */
+.modal.modal.modal.fcm{height:min(980px,calc(100vh - 16px))!important;max-height:calc(100vh - 16px)!important;padding:12px 16px!important}
+.fcm .fcm-h{margin-bottom:4px!important}.fcm .fcbd{padding:8px 12px!important;margin-bottom:6px!important}
+.fcm .fcp-a{margin-bottom:6px!important}.fcm .fcp-a>div{padding:5px 10px!important}.fcm .fcp-b{margin-bottom:5px!important}.fcm .fcp-b>div{padding:5px 10px!important}
+.fcm .fcp-a b.n,.fcm .fcp-b b.n{font-size:22px!important;line-height:1.15!important}.fcm .fcc-st>div{padding:2px 12px!important}
+.fcm table td,.fcm table th{padding-top:3px!important;padding-bottom:3px!important}.fcm .fcp-o td,.fcm .fcp-o th{padding-top:2px!important;padding-bottom:2px!important}
+.fcm .fcc-tmr{padding:4px 10px!important;margin:4px 0!important}.fcm .fcc-tmr.inl{display:inline!important;background:none!important;padding:0!important;margin:0 6px 0 0!important}.fcm .fcc-nt{margin:2px 0 0!important;text-align:center}
+.fcm #fcout{display:flex;flex-wrap:wrap;align-content:flex-start;column-gap:10px}.fcm #fcout>*{flex:1 1 100%;min-width:0;box-sizing:border-box}
+.fcm #fcout>.fcbd.fcg{order:1}.fcm #fcout>.fc2tabs{order:2;flex:1 1 auto;margin:4px 0}.fcm #fcout>.fcg-dt:not([open]){order:3;flex:0 1 auto;margin:4px 0!important}.fcm #fcout>.fcg-dt[open]{order:4}.fcm #fcout>.fc2body{order:5}</style>
 </head>
 <body>
 <div id="app"></div>
@@ -9958,7 +9967,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v36.92';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v36.93';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -10712,7 +10721,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
   function fcTmrSave(R, t) { let o; try { o = JSON.parse(localStorage.getItem('fcTmr') || '{}'); } catch (e) { o = {}; } if (o.d !== S.today) o = { d: S.today, h: [] };
     o.cards = R.cards.map(c => [c.no, +c.units || 0, c.sec, c.type, c.st]); o.t = t; o.bd = R.bd; o.h = (o.h || []).filter(x => x[0] !== t).concat([[t, Math.round(R.cards.filter(c => c.sec === '미처리').reduce((a, c) => a + (+c.units || 0), 0))]]).slice(-12);
     try { localStorage.setItem('fcTmr', JSON.stringify(o)); } catch (e) { } }
-  function fcTmrHtml() { let o; try { o = JSON.parse(localStorage.getItem('fcTmr') || '{}'); } catch (e) { return ''; } if (o.d !== S.today || !o.cards) return '<div class="fcc-tmr muted">② 내일 상황판을 넣으면 이미 내일로 넘긴 물량이 여기에 나옵니다</div>';
+  function fcTmrHtml() { let o; try { o = JSON.parse(localStorage.getItem('fcTmr') || '{}'); } catch (e) { return ''; } if (o.d !== S.today || !o.cards) return '<span class="fcc-tmr muted inl">② 내일 상황판을 넣으면 이미 내일로 넘긴 물량이 여기에 나옵니다</span>';   // v36.93 : 안내만 있을 때는 아래 설명 줄 앞에 한 줄로
     const SB = fcStbSet(1), CO = o.cards.filter(c => c[2] === '미처리'), ET = o.cards.filter(c => c[2] !== '미처리'), sum = L => L.reduce((a, c) => a + c[1], 0), u = sum(CO), K = {}, G = {}; let sb = 0;   // v34.54 : 이월 = '미처리' 묶음만 · 대량·내일 출력분은 따로
     CO.forEach(([no, v, sec, ty]) => { const k = fcCat(ty); K[k] = (K[k] || 0) + v; if (SB.has(String(no))) sb += v; });
     ET.forEach(([, v, sec]) => { G[sec || '그 외'] = (G[sec || '그 외'] || 0) + v; });
@@ -10790,8 +10799,8 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
           <tr><td>연장 근무</td><td><b class="fcp-u">${lv ? `전원 ${hm(Q.fin)} / 절반 ${hm(Q.fHalf)}` : '불필요'}</b></td><td><small>${lv ? (now < 1020 ? '17:00 업데이트 후 확정' : '완료 예상 시각') : ''}</small></td></tr></table></div>
         <div><b class="q">연장 근무 시 이월 예상 <small>${lateU ? '( ) 안은 17:30 출력분 포함 · ' : ''}단위: 대</small></b><table><tr><th>근무 인원</th>${OT.map(t => `<th>${fcFmt(t)}</th>`).join('')}</tr><tr><td>전원 ${Q.asm}명</td>${OT.map(t => cell(Q.ot, t)).join('')}</tr><tr><td>절반 ${half}명</td>${OT.map(t => cell(Q.ot / 2, t)).join('')}</tr></table></div></div>
       <table class="fcc-tb"><colgroup>${[9, 8, 8, 8, 8, 8, 9, 8, 8, 13, 7, 6].map(w => `<col style="width:${w}%">`).join('')}</colgroup><tr class="fcc-g"><th colspan="2"></th><th colspan="4" class="g1">관리툴 상황판과 같은 숫자</th><th colspan="3" class="g2">그중 안정화</th><th colspan="3" class="g3">마감 예측</th></tr><tr><th>분류</th><th>조립자</th><th class="fcc-sp">전체</th><th>준비중</th><th>조립중</th><th>조립완료</th><th class="fcc-sp">준비중 <small>(익일 이월)</small></th><th>안정화중</th><th>조립중</th><th class="fcc-sp">남은 대수 <small>(환산)</small></th><th>완료 기준 <small>(${fcFmt(now)})</small></th><th>차이</th></tr>${FC_CAT.concat('합계').map(k => row(k, M[k])).join('')}</table>
-      ${fcTmrHtml()}
-      <div class="fcc-nt">마감까지 완료 예상 = 12월 평일 8일의 같은 시간대 완료 대수(최근 속도 25% 반영) · 완료 기준 = ${esc(C.close)}에 마감하려면 지금까지 완료되어 있어야 할 대수 · 연장 근무는 전원 시간당 ${FCP_OT}대, 절반 ${FCP_OT / 2}대(12월 3일 실적)</div>`;
+      ${(h => /\binl\b/.test(h) ? '' : h)(fcTmrHtml())}
+      <div class="fcc-nt">${(h => /\binl\b/.test(h) ? h + ' ' : '')(fcTmrHtml())}마감까지 완료 예상 = 12월 평일 8일의 같은 시간대 완료 대수(최근 속도 25% 반영) · 완료 기준 = ${esc(C.close)}에 마감하려면 지금까지 완료되어 있어야 할 대수 · 연장 근무는 전원 시간당 ${FCP_OT}대, 절반 ${FCP_OT / 2}대(12월 3일 실적)</div>`;
   }
   function fcGlanceHtml(K) {   // v34.26 : 한눈에 보기 — 숫자만 (완료·안정화·조립중·준비중 · 인원 · 진행률 · 지금쯤 필요 · 차이 · 예상 완료)
     const { R, C, now, U } = K, u = c => isFinite(+c.units) ? +c.units : 1, by = { 조립완료: 0, 안정화중: 0, 조립중: 0, 준비중: 0 }, nk = { 조립완료: 0, 안정화중: 0, 조립중: 0, 준비중: 0 }, M = {};
@@ -10805,7 +10814,19 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     return `<div class="fcbd fcb fcg">${K.repDate ? `<div class="fcb-h"><b>${esc(K.repDate.slice(5).replace('-', '/'))} ${fcFmt(now)} 상황판</b><small>${lates.length ? '⚠ ' + lates.join('·') + ' 출력분 처리 지연' : ''}</small></div>` : ''}
       ${fcCatHtml(K)}</div>`;
   }
+  // v36.93 : 마감 예측 팝업 한 화면에 맞추기 — 내용이 칸보다 조금 크면(85% 이상) 살짝 줄이고, 작으면 최대 112%까지 키움. 많이 넘치면(분류별·인원별 등 긴 탭) 그대로 두고 스크롤
+  function fcFit() {
+    const o = document.querySelector('.modal.fcm #fcout'); if (!o) return;
+    if (!o._fit) { o._fit = 1; o.addEventListener('toggle', () => setTimeout(fcFit, 0), true); }
+    if (!window._fcFitR) { window._fcFitR = 1; let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(fcFit, 150); }); }
+    const ks = [...o.children]; ks.forEach(k => (k.style.zoom = '')); const av = o.clientHeight; if (!av || !ks.length) return;
+    const need = () => { const t0 = o.getBoundingClientRect().top - o.scrollTop; return Math.max(0, ...ks.map(k => k.getBoundingClientRect().bottom)) - t0 + 6; };
+    let z = av / need(); if (z < 0.85) return; z = Math.min(1.12, z); if (Math.abs(z - 1) < 0.01) return;
+    ks.forEach(k => (k.style.zoom = z));
+    for (let i = 0; i < 15 && need() > av && z > 0.85; i++) { z -= 0.01; ks.forEach(k => (k.style.zoom = z)); }
+  }
   function fcView(K) {
+    setTimeout(fcFit, 30);   // v36.93 : 한 화면에 맞추기
     const tab = S.fcTab || 'sum', tb = [['sum', '요약'], ['pace', '페이스 체크'], ['type', '분류별'], ['sec', '출력 묶음별'], ['ppl', '인원별'], ['calc', '계산식']].concat(K.now >= fcHm(K.C.close) && fcCanRep() ? [['rep', '📋 마감 리포트']] : []);
     const nw = K.now, bd = { type: K.T.filter(m => m.late).length, sec: K.R.cards.filter(c => c.st === '준비중' && /^\d{1,2}시$/.test(c.sec) && fcAge(c.t, nw) >= 300 && fcAge(c.t, nw) < 1200).length, ord: K.R.cards.filter(c => c.st === '준비중' && /퀵|방문|당일|새벽/.test(c.ship)).length };
     const bt = { type: '마감 넘길 분류', sec: '5시간 넘게 대기한 준비중', ord: '급한 배송(퀵·방문·당일·새벽) 준비중' };
