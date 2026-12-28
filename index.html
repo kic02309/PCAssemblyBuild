@@ -9958,7 +9958,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v36.90';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v36.91';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -12845,7 +12845,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
   const ddCanRange = () => !!(S.me && S.me.role === '관리자');
   function ddQuickDates(today, defaultDate) {
     const mon = C.addDays(today, -((new Date(today+'T00:00:00').getDay()+6)%7));
-    const dates = [C.addDays(mon,-3), C.addDays(mon,-2), ...[0,1,2,3,4,5].map(i=>C.addDays(mon,i))];
+    const dates = [C.addDays(mon,-3), C.addDays(mon,-2), ...[0,1,2,3,4,5].map(i=>C.addDays(mon,i))].filter(d=>ddSatOk(d));   // v36.91 : 토요일은 입력 있는 날만
     if (defaultDate && !dates.includes(defaultDate)) dates.push(defaultDate);
     return [...new Set(dates)].sort();
   }
@@ -12876,7 +12876,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     }).join('')}</div>`;
     const layout=document.createElement('div'); layout.className='ddq-layout';
     const tiles=$('.ddq-dates',box);
-    const sh=(d,n)=>{let x=C.addDays(d,n); if(new Date(x+'T00:00:00').getDay()===0) x=C.addDays(x,n<0?-1:1); return x;};
+    const sh=(d,n)=>{let x=C.addDays(d,n); if(!ddSatOk(x)||new Date(x+'T00:00:00').getDay()===0) x=ddStep(x,n<0?-1:1); return x;};   // v36.91
     const nb=(t,n,lab)=>{let x=sh(r.date,n); if(n>0&&x>r.today) x=n>1&&r.date<r.today?r.today:''; return `<button type="button" class="ddq-arr" ${x?`data-ddq-date="${x}"`:'disabled'} title="${lab}">${t}</button>`;};
     const nav=document.createElement('div'); nav.className='ddq-nav';
     nav.innerHTML=nb('«',-7,'이전 주')+nb('‹',-1,'이전 날')+'<span class="ddq-slot"></span>'+nb('›',1,'다음 날')+nb('»',7,'다음 주');
@@ -12893,7 +12893,9 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     box.addEventListener('click',e=>{const b=e.target.closest('[data-ddq-date]'); if(!b || b.disabled || b.dataset.ddqDate===r.date) return; S.ddDate=b.dataset.ddqDate; renderDash();});
   }
 
-  const ddStep = (d, k) => { let x = C.addDays(d, k); for (let i = 0; i < 7; i++) { const w = new Date(x + 'T00:00:00').getDay(); if (w !== 0 && w !== 6) break; x = C.addDays(x, k); } return x; };
+  // v36.91 : 토요일은 입력이 있는 날만 멈춤 (서버 satDays · 목록을 아직 못 받았으면 예전처럼 건너뜀) · 일요일은 늘 건너뜀
+  const ddSatOk = d => new Date(d + 'T00:00:00').getDay() !== 6 || !!(S.ddSat && S.ddSat.has(d));
+  const ddStep = (d, k) => { let x = C.addDays(d, k); for (let i = 0; i < 7; i++) { const w = new Date(x + 'T00:00:00').getDay(); if (w !== 0 && (w !== 6 || ddSatOk(x))) break; x = C.addDays(x, k); } return x; };
   // 서버 자료 → 사람별 상태 · 환산
   // v28.89: read-only current production overlay. Never writes personal day records.
   function ddProdOverlay(P) {
@@ -13204,12 +13206,12 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     bindDailyTabs();
     const seq = S.ddSeq = (S.ddSeq || 0) + 1, tk = S.token;
     let r, lv = null;
-    try { [r, lv] = await Promise.all([api('daily', { date: S.ddDate || '' }), !staff && window.Leave ? window.Leave.prefetch().catch(() => null) : null]); }
+    try { [r, lv] = await Promise.all([api('daily', { date: S.ddDate || '', satPrev: 1 }), !staff && window.Leave ? window.Leave.prefetch().catch(() => null) : null]); }
     catch (e) { const b = $('#ddb'); if (b && seq === S.ddSeq) b.innerHTML = '<div class="warn">' + esc(e.message) + '</div>'; return; }
     if (seq !== S.ddSeq || tk !== S.token || S.view !== 'dash') return;
     if (staff && r.dailyVersion !== 2) { $('#ddb').innerHTML = '<div class="warn">사원 날짜 선택용 v28.95 SQL을 먼저 적용해 주세요.</div>'; return; }
     if (S.ddDate && r.date !== S.ddDate) { $('#ddb').innerHTML = '<div class="warn">선택한 날짜와 서버 응답이 다릅니다. 새로고침 후 다시 확인해 주세요.</div>'; return; }
-    S.ddDate = r.date; S._dd = r; updateBadge();
+    S.ddDate = r.date; S._dd = r; if (Array.isArray(r.satDays)) S.ddSat = new Set(r.satDays); updateBadge();   // v36.91 : 입력 있는 토요일
     { const gy = (periodOf(r.date) || {}).ym, rg = gy && periodRange(gy);                         // v28.52 : 지원 보정 · 출근 확인 준비
       if (!staff && rg && adjOn(gy)) { await adjPrep(rg.from, rg.to); if (seq !== S.ddSeq || tk !== S.token || S.view !== 'dash') return; } }
     if (!staff) {
@@ -22188,10 +22190,10 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     main.innerHTML = `<div class="mhx mdx">${hd()}<div class="mdx-bd"><div class="mdx-c mdx-wait">불러오는 중…</div></div></div>`; bindTop(null);
     const seq = S.mdSeq = (S.mdSeq || 0) + 1, tk = S.token, alive = () => seq === S.mdSeq && tk === S.token && S.view === 'mdash';
     let r;
-    try { r = await api('daily', { date: S.mdDate || '' }); }
+    try { r = await api('daily', { date: S.mdDate || '', satPrev: 1 }); }   // v36.91 : 폰도 토요일
     catch (e) { if (alive()) $('.mdx-bd', main).innerHTML = '<div class="mdx-c mdx-wait">' + esc(e.message) + '</div>'; return; }
     if (!alive()) return;
-    S.mdDate = r.date; const staff = !!r.staff;
+    S.mdDate = r.date; if (Array.isArray(r.satDays)) S.ddSat = new Set(r.satDays); const staff = !!r.staff;
     { const gy = (periodOf(r.date) || {}).ym, rg = gy && periodRange(gy); if (!staff && rg && adjOn(gy)) { await adjPrep(rg.from, rg.to); if (!alive()) return; } }   // PC와 같은 지원 보정
     if (!staff) { try { r._prod = ddProdOverlay(await api('prGet', { date: r.date })); } catch (e) { r._prodError = true; } if (!alive()) return; }
     const D = ddModel(r, true), prodOk = !!(r._prod && r._prod.status === '확정'), prodWait = r._prod && !prodOk && r._prod.qty > 0 ? r._prod : null;
