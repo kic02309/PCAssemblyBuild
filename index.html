@@ -9944,7 +9944,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v36.87';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v36.88';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -12774,7 +12774,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     const sheet = (name, rows, widths) => { const ws = wb.addWorksheet(name); rows.forEach(r => ws.addRow(r)); ws.getRow(1).font = { bold: true }; ws.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEEF1F5' } };
       ws.columns.forEach((c, i) => (c.width = (widths && widths[i]) || 12)); ws.views = [{ state: 'frozen', ySplit: 1 }]; return ws; };
     const lvT = (v, t) => { const l = lvOf(v, t, ym); return l === 'ok' ? '달성' : l === 'warn' ? '주의' : l === 'bad' ? '노력' : ''; };
-    sheet('월 요약', [['항목', '값'], ['이름', user.name], ['귀속월', ymLabel(ym)], ['근무일', m.days], ['평가에 들어간 날', m.ev], ['평가평균', r2(m.f7)], ['실제평균', r2(m.i7)],
+    sheet('월 요약', [['항목', '값'], ['이름', user.name], ['귀속월', ymLabel(ym)], ['근무일', Math.round(wdTot(m) * 100) / 100], ['평일', m.c4], ['토요', m.d4], ['공식야근(일)', Math.round((m.ot || 0) * 100) / 100], ['평가에 들어간 날', m.ev], ['평가평균', r2(m.f7)], ['실제평균', r2(m.i7)],
       ['개인 목표', target || null], ['달성률', target ? Math.round(m.f7 / target * 1000) / 10 + '%' : '-'], ['달성일', target ? hits.ok : null], ['미달일', target ? hits.miss : null],
       ['달성 기준', '달성 ' + g.ok + '% 이상 · 주의 ' + g.warn + '% 이상 · 노력 ' + g.warn + '% 미만'], ['팀 목표', g.team || null],
       ['조립수량 (일반·특수·프리·추천·웍스)', qa], ['제조수량', qm], ['출고', qs], ['반조', qb],
@@ -17463,6 +17463,8 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
       <div class="leg">${keysM.map((k, i) => `<span><i style="background:${cols[i]}"></i>${esc(k)}</span>`).join('')}</div>${stMix(w, rows, keysM, cols)}${trend}
       ${one ? `<table class="list sttbl"><thead><tr><th>항목</th><th class="num">${by === 'n' ? '건수' : '분'}</th><th class="num">비중</th></tr></thead><tbody>${keysM.map(k => `<tr><td>${esc(k)}</td><td class="num">${fN(tot[k])}</td><td class="num">${sum ? (tot[k] / sum * 100).toFixed(1) + '%' : '-'}</td></tr>`).join('')}</tbody></table>` : ''}`;
   }
+  // v36.88 : 통계의 근무일도 공식 야근을 더한 소수로 (평균이 나누는 일수와 같음 · 월 마감 자료만 있는 달은 야근 기록이 없어 그대로)
+  const stWd = a => { const mn = Math.max(0, (a.av || 0) - (a.zh || 0)); return `<td class="num"${mn ? ` title="평일 · 토요 ${wdN(a.n)}일 · 공식 야근 ${wdN(mn / 510)}일 (${mn}분)"` : ''}>${wdN(a.n + mn / 510)}</td>`; };
   function stRankHtml(V, m, gl, rl, pv, one) {
     const { R, P, minD } = m, md = V.rankM, n = one ? 30 : 10;
     // v28.39 : 퇴사자(지금 명단에 없는 사람)는 순위에서 뺌 · [퇴사자 보기]로 따로 · 합계 · 평균에는 그대로
@@ -17477,7 +17479,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
       head = `<th>순위</th><th>이름</th><th>그룹</th><th class="num">일평균 환산</th><th class="num">목표</th><th class="num">달성률</th><th class="num">일평균 조립</th><th class="num">조립 수량</th>${anyM ? '<th class="num mfgv">제조</th>' : ''}<th class="num">근무일</th><th class="num">${esc(pl0)} 대비</th>`;
       rows = rows.map((a, i) => { const p0 = pm[a.u], d = p0 ? a.f7 - p0.f7 : null;
         return `<tr><td><span class="rk ${i < 3 && md === 'top' ? 't t' + (i + 1) : ''}">${i + 1}</span></td><td><b class="stpu" data-pu="${esc(a.u)}" title="눌러서 개인 상세">${esc(a.name)}</b>${a.hist ? ' <span class="hmk" title="월 마감 자료">월</span>' : ''}${showG && gone(a) ? ' <span class="hmk gone" title="지금 조립팀 명단에 없음 (퇴사 · 부서 이동)">팀 외</span>' : ''}</td><td>${gdot(a.grp)}</td><td class="num"><b>${f1(a.f7)}</b></td>
-          <td class="num">${a.tg ? f1(a.tg) : '-'}</td><td class="num ${a.c8 == null ? '' : Math.round(a.c8 * 1000) / 10 >= goalOf(Object.keys(a.yms || {}).sort().pop()).ok ? 'up' : 'dn'}">${a.c8 == null ? '-' : Math.round(a.c8 * 100) + '%'}</td><td class="num">${a.q > 0 && a.n ? f1(a.q / a.n) : '-'}</td><td class="num">${a.q ? fN(a.q) : '-'}</td>${anyM ? `<td class="num mfgv">${a.mq || ''}</td>` : ''}<td class="num">${a.n}</td>
+          <td class="num">${a.tg ? f1(a.tg) : '-'}</td><td class="num ${a.c8 == null ? '' : Math.round(a.c8 * 1000) / 10 >= goalOf(Object.keys(a.yms || {}).sort().pop()).ok ? 'up' : 'dn'}">${a.c8 == null ? '-' : Math.round(a.c8 * 100) + '%'}</td><td class="num">${a.q > 0 && a.n ? f1(a.q / a.n) : '-'}</td><td class="num">${a.q ? fN(a.q) : '-'}</td>${anyM ? `<td class="num mfgv">${a.mq || ''}</td>` : ''}${stWd(a)}
           <td class="num">${d == null ? '<span class="muted">-</span>' : Math.abs(d) < 0.05 ? '<span class="muted">－</span>' : `<span class="${d > 0 ? 'up' : 'dn'}">${d > 0 ? '▲' : '▼'}${f1(Math.abs(d))}</span>`}</td></tr>`; });
     } else {
       const both = ok.filter(a => pm[a.u]).map(a => ({ a, p: pm[a.u], d: a.f7 - pm[a.u].f7 }));
@@ -17512,7 +17514,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
       <div class="sub" style="margin-top:6px">업무 종류 비중 · ${esc(labs[labs.length - 1])} (환산 시간 기준 · 조립 구분 · 운송 제외)</div>${mixH}
       <div style="max-height:34vh;overflow:auto;margin-top:12px;border:1px solid var(--line);border-radius:10px"><table class="list sttbl"><thead><tr><th>달</th><th class="num">일평균 환산</th><th class="num">목표</th><th class="num">달성률</th><th class="num">일평균 조립</th><th class="num">조립 수량</th><th class="num">근무일</th><th class="num">그룹 안 순위</th><th>근태</th></tr></thead><tbody>
         ${me.slice().reverse().map(a => { const r = rk(a), t = att[a.key] || {}; return `<tr><td>${esc((+a.key.slice(5)) + '월')}${a.hist ? ' <span class="hmk" title="월 마감 자료">월</span>' : ''}</td><td class="num"><b>${f1(a.f7)}</b></td><td class="num">${a.tg ? f1(a.tg) : '-'}</td><td class="num ${a.c8 == null ? '' : Math.round(a.c8 * 1000) / 10 >= goalOf(Object.keys(a.yms || {}).sort().pop()).ok ? 'up' : 'dn'}">${a.c8 == null ? '-' : Math.round(a.c8 * 100) + '%'}</td>
-          <td class="num">${a.q > 0 && a.n ? f1(a.q / a.n) : '-'}</td><td class="num">${a.q ? fN(a.q) : '-'}${a.mq ? ` <small class="mfgv">제조 ${a.mq}</small>` : ''}</td><td class="num">${a.n}</td><td class="num">${r ? r[0] + ' / ' + r[1] : '-'}</td><td class="muted">${Object.entries(t).map(([k, v]) => k + ' ' + v).join(' · ') || '-'}</td></tr>`; }).join('')}</tbody></table></div>
+          <td class="num">${a.q > 0 && a.n ? f1(a.q / a.n) : '-'}</td><td class="num">${a.q ? fN(a.q) : '-'}${a.mq ? ` <small class="mfgv">제조 ${a.mq}</small>` : ''}</td>${stWd(a)}<td class="num">${r ? r[0] + ' / ' + r[1] : '-'}</td><td class="muted">${Object.entries(t).map(([k, v]) => k + ' ' + v).join(' · ') || '-'}</td></tr>`; }).join('')}</tbody></table></div>
       <div class="muted" style="font-size:12px;margin-top:8px">"월" 표시 = 월 마감 자료(월말데이터에 올린 업무통계) · 그룹 안 순위 = 같은 그룹 · 근무일 ${minD}일 이상 · 보이는 달 = 지금 통계 화면이 불러온 기간</div>`,
       (bg, close) => { $('[data-n]', bg).onclick = close; }, 'wide');
   }
