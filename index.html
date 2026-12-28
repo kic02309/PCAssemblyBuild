@@ -8481,10 +8481,11 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
   }
 
   // 업무데이터(웹) → 원본 한 줄 (업무통계 엑셀과 같은 칸)
-  function webRow(u, m, qty, conv) {
+  // v36.89 : 근무일수 = 12월 귀속부터 공식 야근(510분 = 1일)을 더한 소수 둘째 자리 (그 전 달은 정수 그대로)
+  function webRow(u, m, qty, conv, ym) {
     const r4 = v => v === null || v === undefined || !isFinite(v) ? null : Math.round(v * 10000) / 10000;
     return { 이름: u.name, 원본그룹: u.group || '', 직위: u.role || '', 조립수량: qty, 목표수량: u.target || null,
-      평가평균: r4(m.f7), 실제평균: r4(m.i7), 근무일수: (m.c4 || 0) + (m.d4 || 0), 총량: r4(conv), 달성률: u.target ? r4(m.c8) : null, 순위: null };
+      평가평균: r4(m.f7), 실제평균: r4(m.i7), 근무일수: Math.round(((m.c4 || 0) + (m.d4 || 0) + (ym >= '2026-12' ? m.ot || 0 : 0)) * 100) / 100, 총량: r4(conv), 달성률: u.target ? r4(m.c8) : null, 순위: null };
   }
 
   G.HRC = { HEADERS, ATT_KINDS, num, str, normName, build, orderRows, webRow };
@@ -8596,7 +8597,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
       const m = C.calcMonth(u.items, u.target, A.minsYm(month));
       let qty = 0, conv = 0;
       u.items.forEach(it => { const s = it.sum || {}; qty += C.qtyParts(s).asm; /* v28.24 : 원본 조립수량 = 일반·특수·프리·추천·웍스 (출고·반조·제조 빼고, 업무통계 엑셀과 같게) */ conv += C.sumDay(s, A.minsOf(it.date)).e2; });
-      rows.push(H.webRow(u, m, qty, conv));
+      rows.push(H.webRow(u, m, qty, conv, month));
     });
     if (!rows.length) return { count: 0 };
     const x = await api('hrUpload', { month, rows, src: 'web' });
@@ -9294,7 +9295,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
         <div class="hrk-gs no-print">${[''].concat(GR).map(g => `<button class="sm${g === gsel ? ' on' : ''}" data-hrkg="${esc(g)}">${g ? esc(g) : '전체'}</button>`).join('')}</div>
         <div class="hrk-g">
           ${tbl('평균 순위', [['평 균', x => f2(x.avg)], ['달성율', x => pc(x.ach)]], rank(R, 'avg'))}
-          ${tbl('점유율 순위', [['점 유 율', x => pc(x.share)], ['총수량', x => f2(x.qty)], ['근무일', x => (x.days === null || x.days === undefined ? '-' : f1(x.days)) + '일']], rank(R, 'qty'))}
+          ${tbl('점유율 순위', [['점 유 율', x => pc(x.share)], ['총수량', x => f2(x.qty)], ['근무일', x => (x.days === null || x.days === undefined ? '-' : Math.round(x.days * 100) / 100) + '일']], rank(R, 'qty'))}
           ${tbl('실제평균 순위', [['평 균', x => f2(x.real)]], rank(R, 'real'))}
         </div>
         <p class="muted" style="margin-top:8px">업무데이터만 보여줍니다. 평균은 그 달 일평균 환산입니다. 이 표는 저장하거나 바꾸지 않습니다.</p>`;
@@ -9944,7 +9945,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v36.88';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v36.89';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
