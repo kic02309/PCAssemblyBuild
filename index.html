@@ -9968,7 +9968,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v36.94';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v36.95';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -13716,21 +13716,24 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
   async function asmModal(date, after, shown) {
     let cur = null; try { cur = (await api('asmOt', { date })).min; } catch (e) { }
     const opts = [30, 60, 90, 120, 150, 180];
+    // v36.95 : 버튼·직접 입력 = 실제 야근 시간. 60분 이상이면 식사 10분을 빼고 저장 (21:00까지 90분 → 80분). 저장값을 다시 열면 실제 시간으로 보여 줌
+    const asmNet = m => m >= 60 ? m - 10 : m, asmGross = v => v == null ? null : v >= 50 ? v + 10 : v, curG = asmGross(cur), endT = m => { const t = 1170 + m; return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
     modal(`<h3>🌙 조립 야근 <input type="date" id="asmDt" class="dtchip" value="${date}" max="${S.today}" title="다른 날짜로 바꾸기"> <span class="chip ${date === S.today ? 'open' : 'closed'}">${date === S.today ? '오늘' : dLabel(date) + ' · 오늘 아님'}</span></h3>
-      <div class="muted" style="margin:-4px 0 12px;line-height:1.6">조립팀 전체가 야근한 시간 · <b>휴무(하루 연차 · 병가 · 경조) 빼고 전체</b>에 들어갑니다 (반차 포함)<br>이미 입력한 사람도 바로 바뀌고, 사원은 이 칸을 고칠 수 없습니다 (매니저만 개별 수정)</div>
-      <div class="asmo">${opts.map(m => `<button data-m="${m}" class="${cur === m ? 'on' : ''}">${m}분<small>${m / 60 % 1 ? (m / 60).toFixed(1) : m / 60}시간</small></button>`).join('')}</div>
-      <div class="fld" style="margin-top:12px"><label>직접 입력 (분)</label><input id="asmIn" inputmode="numeric" value="${cur || ''}" placeholder="예) 45" style="width:120px"></div>
+      <div class="muted" style="margin:-4px 0 12px;line-height:1.6">조립팀 전체가 야근한 시간 · <b>휴무(하루 연차 · 병가 · 경조) 빼고 전체</b>에 들어갑니다 (반차 포함)<br>이미 입력한 사람도 바로 바뀌고, 사원은 이 칸을 고칠 수 없습니다 (매니저만 개별 수정)<br><b>60분 이상은 식사 10분을 빼고 저장</b>합니다 (예: 21:00까지 90분 → 80분)</div>
+      <div class="asmo">${opts.map(m => `<button data-m="${m}" class="${curG === m ? 'on' : ''}">~${endT(m)}<small>${m}분 · 저장 ${asmNet(m)}분</small></button>`).join('')}</div>
+      <div class="fld" style="margin-top:12px"><label>직접 입력 (실제 야근 분)</label><input id="asmIn" inputmode="numeric" value="${curG || ''}" placeholder="예) 45" style="width:120px"> <span id="asmNetT" class="muted" style="margin-left:8px"></span></div>
       <div class="acts">${cur ? '<button class="danger" data-off style="margin-right:auto">설정 풀기 (0분)</button>' : ''}<button data-c>취소</button><button class="primary" data-ok>저장</button></div>`, (bg, close) => {
-      const inp = $('#asmIn', bg);
-      $$('[data-m]', bg).forEach(b => (b.onclick = () => { inp.value = b.dataset.m; $$('[data-m]', bg).forEach(x => x.classList.toggle('on', x === b)); }));
+      const inp = $('#asmIn', bg), netT = () => { const g = parseInt(String(inp.value).replace(/\D/g, ''), 10); $('#asmNetT', bg).textContent = g > 0 ? `→ 저장 ${asmNet(g)}분${g >= 60 ? ' (식사 10분 제외)' : ''}` : ''; };
+      inp.oninput = () => { netT(); const g = parseInt(String(inp.value).replace(/\D/g, ''), 10); $$('[data-m]', bg).forEach(x => x.classList.toggle('on', +x.dataset.m === g)); }; netT();
+      $$('[data-m]', bg).forEach(b => (b.onclick = () => { inp.value = b.dataset.m; netT(); $$('[data-m]', bg).forEach(x => x.classList.toggle('on', x === b)); }));
       $('[data-c]', bg).onclick = close;
       $('#asmDt', bg).onchange = e => { const v = e.target.value; if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || v === date) return; close(); asmModal(v > S.today ? S.today : v, after, shown); };   // v28.21
-      const save = async m => {
-        try { const x = await api('asmOt', { date, min: m }); close(); S.pc = {}; toast(m ? `조립 야근 ${m}분 저장 · 이미 입력한 ${x.changed}명 바로 반영` : `조립 야근 설정을 풀었습니다 (${x.changed}명 0분)`); after && (!shown || shown === date) && after(x.min); }
+      const save = async (m, g) => {
+        try { const x = await api('asmOt', { date, min: m }); close(); S.pc = {}; toast(m ? `조립 야근 ${g && g !== m ? g + '분 → 식사 10분 빼고 ' : ''}${m}분 저장 · 이미 입력한 ${x.changed}명 바로 반영` : `조립 야근 설정을 풀었습니다 (${x.changed}명 0분)`); after && (!shown || shown === date) && after(x.min); }
         catch (e) { toast(e.message, true); }
       };
       if ($('[data-off]', bg)) $('[data-off]', bg).onclick = async () => { if (await confirmBox(`${dLabel(date)} 조립 야근을 <b>0분</b>으로 되돌릴까요?<br>이미 입력한 사람도 모두 0분이 됩니다.`, '되돌리기')) save(0); };
-      $('[data-ok]', bg).onclick = () => { const m = parseInt(String(inp.value).replace(/\D/g, ''), 10); if (!(m > 0) || m > 720) return toast('1 ~ 720분 사이로 넣으세요', true); save(m); };
+      $('[data-ok]', bg).onclick = () => { const g = parseInt(String(inp.value).replace(/\D/g, ''), 10); if (!(g > 0) || g > 720) return toast('1 ~ 720분 사이로 넣으세요', true); save(asmNet(g), g); };
     });
   }
   // ---- 업무배정 · 휴무 입력
