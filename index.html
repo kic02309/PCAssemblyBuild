@@ -5114,7 +5114,10 @@ const SB_KEY = 'sb_publishable_5LoR30TsduFp6ivEaKNkXg_58Vbm2ur';
   function qtyParts(src) { src = src || {}; const T = src.ta || src.r10 || {}, R = src.r10 || {}; return { asm: asmQty(T), ban: num(T.G), ship: num(T.F), mfg: num(src.mq), by: ASM.map(c => [c, num(T[c])]), os: 'OS' in T ? num(T.OS) : num(R.AA) + num(R.AB), st: 'ST' in T ? num(T.ST) : num(R.AD) + num(R.AE) }; }   // v29.51 : os · st (예전 기록은 r10 근사)
   // v29.51 : 출고(F)는 검수(AG)까지 체크된 줄만 = 제조사용 출고 / 검수 없는 출고 체크는 중간 작업(환산만) · OS · ST = 그날 OS(O/S·D+M) · 안정화(안정화·안+삭제) 작업 대수 (줄당 한 번)
   // v33.96 : 출고(F) = 검수(AG) 또는 케이스 검수 N3(B·C·D) · N4(E·F) 체크된 줄 (11/25 기간부터 N3·N4 = 검수+완충)
-  function typeCounts(doc) { const ta = { OS: 0, ST: 0 }; (doc.rows || []).forEach(r => { if (!r || r.k === '제조' || String(r.o || '').trim() === '' || r.q === '' || r.q == null) return; const m = r.m || {}, q = num(r.q); for (const c of EXCLUSIVE.type) if (m[c]) { if (c !== 'F' || m.AG || m.N3 || m.N4) ta[c] = (ta[c] || 0) + q; break; } if (m.AA || m.AB) ta.OS += q; if (m.AD || m.AE) ta.ST += q; }); return ta; }
+  // v36.83 : 조립수량 = 케이스(K~P)나 쿨러(Q~V)를 체크한 줄만. 조립 구분만 체크한 검수 · OS · 옵션 줄은 점수만 넣고 대수에서 뺌 (12월 귀속 11/25부터 · 그 전 날짜는 예전 기준)
+  const ASM_FROM = '2026-11-25', BUILD_COLS = EXCLUSIVE.case.concat(EXCLUSIVE.cool);
+  const isBuilt = m => BUILD_COLS.some(c => (m || {})[c]);
+  function typeCounts(doc, date) { const strict = !date || date >= ASM_FROM, ta = { OS: 0, ST: 0 }; (doc.rows || []).forEach(r => { if (!r || r.k === '제조' || String(r.o || '').trim() === '' || r.q === '' || r.q == null) return; const m = r.m || {}, q = num(r.q); for (const c of EXCLUSIVE.type) if (m[c]) { if (c === 'F' ? (m.AG || m.N3 || m.N4) : c === 'G' || !strict || isBuilt(m)) ta[c] = (ta[c] || 0) + q; break; } if (m.AA || m.AB) ta.OS += q; if (m.AD || m.AE) ta.ST += q; }); return ta; }
   const QLAB = { C: '일반', D: '특수', D2: '프리', E: '추천', E2: '웍스' };
   function emptyDay(dateStr) {
     const dow = new Date(dateStr + 'T00:00:00').getDay();
@@ -5163,12 +5166,12 @@ const SB_KEY = 'sb_publishable_5LoR30TsduFp6ivEaKNkXg_58Vbm2ur';
   }
 
   // 서버에 함께 저장하는 요약 (관리 화면 월 집계용)
-  function daySummary(doc, mins) {
+  function daySummary(doc, mins, date) {
     const d = calcDay(doc, 0, mins);
     const r10 = {}; COLS.forEach(x => { if (d.r10[x.c]) r10[x.c] = d.r10[x.c]; });
     const o = {}; OTHER.forEach(([k]) => { if (num((doc.other || {})[k])) o[k] = num(doc.other[k]); });
     const mf = (doc.rows || []).filter(r => r && r.k === '제조' && r.q !== '' && r.q != null);          // v28.7 : 제조 건수 · 대수 (주문과 나눠 보기용)
-    return { mfgCalc: 1, r10, ta: typeCounts(doc), t: d.t, gq: d.gq, d: num(doc.days), e2: d.e2, e4: d.e4, h7: num(doc.asmOt), f7: d.f7, o, n: d.orders, mf: mf.length, mq: mf.reduce((a, r) => a + num(r.q), 0), kind: doc.kind, ...(d.pv ? { prod: d.pv } : {}), ...(doc && doc._pay ? { pay: 1 } : {}) };   // v34.29 : 토요 수당근무 표시 (서버가 정한 값 · 저장되지 않는 표시)
+    return { mfgCalc: 1, r10, ta: typeCounts(doc, date), t: d.t, gq: d.gq, d: num(doc.days), e2: d.e2, e4: d.e4, h7: num(doc.asmOt), f7: d.f7, o, n: d.orders, mf: mf.length, mq: mf.reduce((a, r) => a + num(r.q), 0), kind: doc.kind, ...(d.pv ? { prod: d.pv } : {}), ...(doc && doc._pay ? { pay: 1 } : {}) };   // v34.29 : 토요 수당근무 표시 (서버가 정한 값 · 저장되지 않는 표시)
   }
   // 저장된 요약으로 그날 기본환산·평가평균을 그 달 점수로 다시 계산 (예전 요약은 저장값 사용)
   function sumDay(s, mins) {
@@ -5324,7 +5327,7 @@ const SB_KEY = 'sb_publishable_5LoR30TsduFp6ivEaKNkXg_58Vbm2ur';
       xml = xml.split("'__SHEET__'!").join("'" + nm + "'!");
       if (doc.kind === '휴일') xml = xml.replace('<dimension ', '<sheetPr><tabColor rgb="FFFF0000"/></sheetPr><dimension ');
       sheets.push({ name: nm, xml });
-      monthItems.push({ date: it.date, sum: daySummary(doc, info.mins) });
+      monthItems.push({ date: it.date, sum: daySummary(doc, info.mins, it.date) });
     }
     sheets.push({ name: '끝', xml: end });
 
@@ -5503,7 +5506,7 @@ const SB_KEY = 'sb_publishable_5LoR30TsduFp6ivEaKNkXg_58Vbm2ur';
     return result;
   }
   root.Core = {
-    COLS, COL, DEFAULT_MINS, ASM, asmQty, qtyParts, typeCounts, QLAB, minsMap, sumDay, GROUPS, EXCLUSIVE, TIPS, TARGETS, OT_LIST, OTHER, GROUP_LIST, MAX_ROWS, BASE_ROWS, MAX_DAYS,
+    COLS, COL, DEFAULT_MINS, ASM, asmQty, qtyParts, typeCounts, isBuilt, ASM_FROM, QLAB, minsMap, sumDay, GROUPS, EXCLUSIVE, TIPS, TARGETS, OT_LIST, OTHER, GROUP_LIST, MAX_ROWS, BASE_ROWS, MAX_DAYS,
     num, normOrder, parseMfg, snRange, emptyDay, calcDay, daySummary, calcMonth, buildXlsx, fileName,
     ymd, addDays, WD, sheetName, serial, pad, parseWorkbook, adjustMonth, otherMinOf, ADJ_START, ADJ_MIN, setHW, isHW,
   };
@@ -9938,7 +9941,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v36.82';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v36.83';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -10198,7 +10201,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     if (!adjOn(ym)) return null;
     const pv = prevYmP(ym); let prev = null;
     if (pv && (depth || 0) < 24) {
-      try { const g = await gmOf(u.id, pv), it = g.days.map(d => ({ date: d.date, sum: C.daySummary(d.doc, minsYm(pv)) }));
+      try { const g = await gmOf(u.id, pv), it = g.days.map(d => ({ date: d.date, sum: C.daySummary(d.doc, minsYm(pv), d.date) }));
         if (adjOn(pv)) { const x = await adjPerson(u, pv, it, (depth || 0) + 1); prev = x ? x.avg : null; }
         else if (it.length) { const m = C.calcMonth(it, 0, minsYm(pv)); prev = m.ev > 0 ? m.f7 : null; } } catch (e) { prev = null; }
     }
@@ -12127,7 +12130,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
         let ok = 0; const fails = [];
         for (let k = 0; k < jobs.length; k++) {
           const { it, x } = jobs[k]; $('#bpt', bg).textContent = (k + 1) + '/' + jobs.length + ' ' + it.user.name + ' ' + dLabel(x.date);
-          try { await api('saveDay', { userId: it.user.id, date: x.date, doc: x.doc, sum: C.daySummary(x.doc, minsOf(x.date)) }); ok++; it.existing.add(x.date); it.existing.web = it.existing.web || {}; it.existing.web[x.date] = docInfo(x.doc, x.date); x.on = false; }
+          try { await api('saveDay', { userId: it.user.id, date: x.date, doc: x.doc, sum: C.daySummary(x.doc, minsOf(x.date), x.date) }); ok++; it.existing.add(x.date); it.existing.web = it.existing.web || {}; it.existing.web[x.date] = docInfo(x.doc, x.date); x.on = false; }
           catch (e) { fails.push(it.user.name + ' ' + dLabel(x.date) + ': ' + e.message); }
           $('#bpg i', bg).style.width = ((k + 1) / jobs.length * 100) + '%';
         }
@@ -12214,7 +12217,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
         let ok = 0; const fails = [];
         for (let i = 0; i < sel.length; i++) {
           const x = sel[i]; $('#ipt', bg).textContent = (i + 1) + '/' + sel.length + ' ' + dLabel(x.date);
-          try { await api('saveDay', { userId: u.id, date: x.date, doc: x.doc, sum: C.daySummary(x.doc, minsOf(x.date)) }); ok++; existing.add(x.date); existing.web = existing.web || {}; existing.web[x.date] = docInfo(x.doc, x.date); x.on = false; }
+          try { await api('saveDay', { userId: u.id, date: x.date, doc: x.doc, sum: C.daySummary(x.doc, minsOf(x.date), x.date) }); ok++; existing.add(x.date); existing.web = existing.web || {}; existing.web[x.date] = docInfo(x.doc, x.date); x.on = false; }
           catch (e) { fails.push(dLabel(x.date) + ': ' + e.message); }
           $('#ipg i', bg).style.width = ((i + 1) / sel.length * 100) + '%';
         }
@@ -12342,13 +12345,13 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     const u = who(), k = u.id + '|' + ym; S._inAdj = S._inAdj || {};
     const ctx = S._inAdj[k];
     if (!ctx) { S._inAdj[k] = 'wait'; (async () => { let prev = null; const pv = prevYmP(ym);
-        try { if (pv) { const g = await gmOf(u.id, pv), it = g.days.map(d => ({ date: d.date, sum: C.daySummary(d.doc, minsYm(pv)) }));
+        try { if (pv) { const g = await gmOf(u.id, pv), it = g.days.map(d => ({ date: d.date, sum: C.daySummary(d.doc, minsYm(pv), d.date) }));
           if (adjOn(pv)) { const x = await adjPerson(u, pv, it); prev = x ? x.avg : null; } else if (it.length) { const m = C.calcMonth(it, 0, minsYm(pv)); prev = m.ev > 0 ? m.f7 : null; } } } catch (e) { }
         S._inAdj[k] = { prev }; if (S.view === 'input' && S.day === D) refreshCalc(); })(); return null; }
     if (ctx === 'wait') return null;
     const pc = S.pc[pcKey(u.id, ym)] || {}, MY = minsYm(ym), items = [];
-    Object.keys(pc.days || {}).forEach(d => { if (d !== S.date && pc.days[d] && pc.days[d].doc) items.push({ date: d, sum: C.daySummary(pc.days[d].doc, MY) }); });
-    items.push({ date: S.date, sum: C.daySummary(D.half ? { ...D.doc, days: 0.5 } : D.doc, MY) });
+    Object.keys(pc.days || {}).forEach(d => { if (d !== S.date && pc.days[d] && pc.days[d].doc) items.push({ date: d, sum: C.daySummary(pc.days[d].doc, MY, d) }); });
+    items.push({ date: S.date, sum: C.daySummary(D.half ? { ...D.doc, days: 0.5 } : D.doc, MY, S.date) });
     const a = adjOne(u.name, ym, items, ctx.prev, D.attendance, u.group || u.grp), y = a.items.find(z => z.date === S.date);
     if (!y || !y._adj || !y._adj.kind) return y && y._adj ? { meta: y._adj } : null;
     c.e2 = y._adj.e2; c.f7 = y._adj.f7; c.c8 = D.target ? c.f7 / D.target : null; c.w7 = y._adj.support; return { meta: y._adj };
@@ -12400,7 +12403,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
         return `<div class="stat"><div class="k">평가 · <span class="real">실제</span> 평균</div><div class="v">${f2(c.f7)}<small class="real"> · ${f2(i7)}</small></div></div>`; })()}
       <div class="stat${aj && aj.meta.kind ? ' adjs' : ''}" ${aj ? `title="${esc(aj.meta.reason + (aj.meta.base != null ? ' · 기준 평균 ' + f2(aj.meta.base) + ' (' + aj.meta.source + ')' : ''))}"` : ''}><div class="k">기본 환산${aj ? ' ' + adjTag(aj.meta) : ''}</div><div class="v">${f2(c.e2)}</div>${aj && aj.meta.kind ? `<div class="adjl">실제 ${f2(aj.meta.actual)} ${aj.meta.kind === 'support' ? '· 지원 평가' : '+ 지원'} ${f2(aj.meta.support)}</div>` : ''}</div>
       ${D.doc.prod ? `<div class="stat prs" title="생산업무 확정 배분 · ${esc(D.doc.prod.by || '')} ${esc((D.doc.prod.at || '').slice(5, 16))} · 담당자가 재확정하면 이 값만 바뀝니다"><div class="k">생산업무 배분</div><div class="v">${f2(D.doc.prod.v)}</div><div class="adjl">라인 ${f2(D.doc.prod.T)} 중 ${D.doc.prod.m}분</div></div>` : ''}
-      ${(() => { const mq = D.doc.rows.filter(r => r.k === '제조' && r.q !== '' && r.q != null).reduce((a, r) => a + C.num(r.q), 0), P = C.qtyParts({ ta: C.typeCounts(D.doc), mq });      // v28.24 : 조립 / 반조 / 출고 / 제조 나눠서
+      ${(() => { const mq = D.doc.rows.filter(r => r.k === '제조' && r.q !== '' && r.q != null).reduce((a, r) => a + C.num(r.q), 0), P = C.qtyParts({ ta: C.typeCounts(D.doc, S.date), mq });      // v28.24 : 조립 / 반조 / 출고 / 제조 나눠서
         return `<div class="stat sq"><div class="k">조립수량</div><div class="v">${P.asm}</div><div class="qchips">${qtyChips(P, !lay2(D.doc))}</div></div>${P.ban ? `<div class="stat"><div class="k">반조</div><div class="v">${P.ban}</div></div>` : ''}<div class="stat"><div class="k">제조사용(출고)</div><div class="v shipv">${P.ship}</div></div>${P.mfg ? `<div class="stat"><div class="k">제조수량</div><div class="v mfgv">${P.mfg}</div></div>` : ''}`; })()}
       <div class="stat"><div class="k">평가 · <span class="real">실제</span> 일수</div><div class="v">${f2(c.f6)}<small class="real"> · ${f2(c.f6 - C.num(D.doc.asmOt) / 60 / 8.5 + c.e4 / 60 / 8.5)}</small></div></div>
       ${(() => { const R = D.doc.rows.filter(r => String(r.o).trim()), mf = R.filter(r => r.k === '제조'), mq = mf.reduce((a, r) => a + C.num(r.q), 0);
@@ -12463,7 +12466,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     const clean = Object.assign({}, doc, { rows: doc.rows.filter(r => String(r.o).trim() || r.memo || (r.k === '제조' && r.q !== '' && r.q != null)).map(r => ({ o: r.o, q: r.q, m: r.m, memo: r.memo || undefined, k: r.k || undefined, sn: r.k && r.sn && r.sn.length ? r.sn : undefined, sh: r.k && r.sh && r.sh.length ? r.sh : undefined })) });
     const snapshotDirty = JSON.stringify(doc);
     try {
-      const q = { userId: uid, date, asmBase: day.asmBase, doc: clean, sum: C.daySummary(clean, minsOf(date)) };
+      const q = { userId: uid, date, asmBase: day.asmBase, doc: clean, sum: C.daySummary(clean, minsOf(date), date) };
       if (day.ver != null) q.base = day.ver;                                // 불러온 뒤 다른 곳에서 먼저 저장했으면 서버가 알려 줌
       if (force) q.force = true;
       const r = await api('saveDay', q);
@@ -12521,7 +12524,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     if (S.day.conflict || S.saving) return;
     const doc = S.day.doc;
     const clean = Object.assign({}, doc, { rows: doc.rows.filter(r => String(r.o).trim() || r.memo || (r.k === '제조' && r.q !== '' && r.q != null)).map(r => ({ o: r.o, q: r.q, m: r.m, memo: r.memo || undefined, k: r.k || undefined, sn: r.k && r.sn && r.sn.length ? r.sn : undefined, sh: r.k && r.sh && r.sh.length ? r.sh : undefined })) });
-    try { fetch(SB_URL + '/rest/v1/rpc/beacon?apikey=' + encodeURIComponent(SB_KEY), { method: 'POST', keepalive: true, body: JSON.stringify(Object.assign({ action: 'saveDay', token: S.token, userId: who().id, date: S.date, asmBase: S.day.asmBase, doc: clean, sum: C.daySummary(clean, minsOf(S.date)) }, S.day.ver != null ? { base: S.day.ver } : {})) }).catch(() => { /* 초안과 미저장 상태를 유지한다. */ }); } catch (e) { }
+    try { fetch(SB_URL + '/rest/v1/rpc/beacon?apikey=' + encodeURIComponent(SB_KEY), { method: 'POST', keepalive: true, body: JSON.stringify(Object.assign({ action: 'saveDay', token: S.token, userId: who().id, date: S.date, asmBase: S.day.asmBase, doc: clean, sum: C.daySummary(clean, minsOf(S.date), S.date) }, S.day.ver != null ? { base: S.day.ver } : {})) }).catch(() => { /* 초안과 미저장 상태를 유지한다. */ }); } catch (e) { }
   }
   window.addEventListener('pagehide', flushOnClose);
   window.addEventListener('beforeunload', e => { if (S.dirty) { flushOnClose(); } });
@@ -12538,7 +12541,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     return list.filter(p => p.ym >= state.from && p.ym <= state.to);
   }
   function combinePersonMonths(results) {
-    const parts = results.map(r => C.calcMonth(r._items || r.days.map(d => ({ date: d.date, sum: C.daySummary(d.doc, minsYm(r.period.ym)) })), r.target, minsYm(r.period.ym)));
+    const parts = results.map(r => C.calcMonth(r._items || r.days.map(d => ({ date: d.date, sum: C.daySummary(d.doc, minsYm(r.period.ym), d.date) })), r.target, minsYm(r.period.ym)));
     const m = { daily: [], r10: {}, ta: {}, osum: {} }, seen = new Set();
     const totals = ['days', 'c4', 'd4', 'z', 'ev', 'hw', 'otherTotal', 'sumH_AT', 'f6', 'i6', 'g2', 'e4', 'f4', 'mf', 'mq'];
     totals.forEach(k => m[k] = 0);
@@ -12591,10 +12594,10 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
       r = multi ? Object.assign({}, results[0], { days: results.flatMap(x => x.days), target: 0, canSetTarget: false }) : results[0];
     } catch (e) { if (!stale()) main.innerHTML = '<div class="warn">' + esc(e.message) + '</div>'; return; }
     if (stale()) return;                                                 // 기다리는 동안 다른 사람·화면으로 옮김   // 매니저가 고친 내용·목표까지 항상 최신으로
-    const MY = minsYm(ym); let items = r.days.map(d => ({ date: d.date, sum: C.daySummary(d.doc, MY) }));
+    const MY = minsYm(ym); let items = r.days.map(d => ({ date: d.date, sum: C.daySummary(d.doc, MY, d.date) }));
     { const parts = multi ? results : [r];                                // v28.52 : 11월 귀속부터 지원 보정 (개인 화면도 같은 계산)
       for (const x of parts) { const xy = x.period && x.period.ym; if (!adjOn(xy)) continue;
-        try { const a = await adjPerson(u0, xy, x.days.map(d => ({ date: d.date, sum: C.daySummary(d.doc, minsYm(xy)) }))); if (a) x._items = a.items; } catch (e) { } }
+        try { const a = await adjPerson(u0, xy, x.days.map(d => ({ date: d.date, sum: C.daySummary(d.doc, minsYm(xy), d.date) }))); if (a) x._items = a.items; } catch (e) { } }
       if (stale()) return; if (!multi && r._items) items = r._items; }
     let m;
     const TG = multi ? 0 : effT(r.target, ym);   // v28.54 : 목표 기준 (개인 / 팀)
@@ -12606,7 +12609,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     if (state.mode === 'range') { for (let y = state.from; y <= state.to;) { expected.push(y); const d = new Date(+y.slice(0, 4), +y.slice(5, 7), 1); y = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); } }
     const missing = expected.filter(y => !selected.some(p => p.ym === y));
     const over = r.days.length > C.MAX_DAYS;
-    const RAW = {}; r.days.forEach(d => (RAW[d.date] = C.daySummary(d.doc, MY)));   // v28.54 : 표 칸용 원래 분·수량 (보정 전)
+    const RAW = {}; r.days.forEach(d => (RAW[d.date] = C.daySummary(d.doc, MY, d.date)));   // v28.54 : 표 칸용 원래 분·수량 (보정 전)
     const ADJ = {}; items.forEach(it => { if (it._adj) ADJ[it.date] = it._adj; });
     main.innerHTML = `<div class="pgb pmon">
     <div class="toolbar">
@@ -12688,7 +12691,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
   // ---- v28.52 : 심플 엑셀 (수식 없음 · 웹과 같은 값 · 지원 보정 포함) — 원본 양식은 '원본 양식' 버튼으로 따로
   async function simpleXlsxBlob(user, ym, target, days, share) {
     const EJ = await loadLib('ExcelJS', 'https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js');
-    const MY = minsYm(ym), raw = days.map(d => ({ date: d.date, sum: C.daySummary(d.doc, MY), doc: d.doc }));
+    const MY = minsYm(ym), raw = days.map(d => ({ date: d.date, sum: C.daySummary(d.doc, MY, d.date), doc: d.doc }));
     let items = raw.map(x => ({ date: x.date, sum: x.sum }));
     if (adjOn(ym)) { try { const a = await adjPerson(user, ym, items); if (a) items = a.items; } catch (e) { } }
     const m = C.calcMonth(items, target, MY), hits = dayHits(m.daily, target, ym), g = goalOf(ym), docOf = {}; raw.forEach(x => (docOf[x.date] = x.doc));
@@ -14094,7 +14097,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
         if (r.ver == null) { toast('저장 버전이 없습니다. 다시 불러오세요', true); return false; }
         lock(true);
         try {
-          const saved = await api('saveDay', { userId: u.id, date, doc: next, sum: C.daySummary(next, minsOf(date)), base: r.ver });
+          const saved = await api('saveDay', { userId: u.id, date, doc: next, sum: C.daySummary(next, minsOf(date), date), base: r.ver });
           if (!sameAccount()) return false;
           r.ver = saved.ver; doc = clone(next); draft = othLines(doc); baseline = JSON.stringify(draft); changed = true;
           dropPc(u.id); S._mcache = {}; S._adj = {}; S._gm = {}; S.stCache = {};
@@ -14238,7 +14241,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
       api('getPeriodDays', { userId: u.id, date }).then(r => {
         if (!r.period) { st = { f7: 0, i7: 0, c8: null, days: 0 }; draw(); return; }
         ym = r.period.ym; target = r.target || 0;
-        const items = Object.keys(r.days || {}).sort().map(d => ({ date: d, sum: C.daySummary(r.days[d].doc, minsOf(d)) }));
+        const items = Object.keys(r.days || {}).sort().map(d => ({ date: d, sum: C.daySummary(r.days[d].doc, minsOf(d), d) }));
         const m = C.calcMonth(items, target, minsYm(ym));
         st = { f7: m.f7, i7: m.i7, c8: m.c8, days: m.days - m.hw }; recent = m.daily.slice(-6).reverse();
         oth = []; Object.keys(r.days || {}).sort().filter(d => !q.day || d === date).forEach(d => othLines(r.days[d].doc || {}).forEach(x => oth.push(Object.assign({ date: d }, x))));   // v28.21 : 일일 현황에서 열면 그날만
@@ -16089,7 +16092,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     if (mins > 0) lines.push({ k: 'U7', r: ('프리미엄 사전안내 · ' + cnt + '건' + (ex ? ' · 추가 ' + ex + '분' : '')).slice(0, 60), m: mins, mr });
     doc.otherR = lines; doc.other = {}; lines.forEach(x => (doc.other[x.k] = (doc.other[x.k] || 0) + x.m));
     if (!lines.length) delete doc.otherR;
-    const q = { userId: uid, date, doc, sum: C.daySummary(doc, minsOf(date)) }; if (r.ver != null) q.base = r.ver;
+    const q = { userId: uid, date, doc, sum: C.daySummary(doc, minsOf(date), date) }; if (r.ver != null) q.base = r.ver;
     await api('saveDay', q);
     try { dropPc(uid); } catch (e) { } S._mcache = {}; S._adj = {}; S._gm = {}; S.stCache = {}; if (S.stv) { S.stv.key = ''; S.stv.data = null; }
   }
@@ -24766,7 +24769,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
           try {
             const g = await smDay(), i = g.doc.rows.findIndex(x => String(x.o || '').trim() === o && JSON.stringify(x.m || {}) === ms);
             if (i < 0) { toast('이미 지워졌습니다', true); } else {
-              g.doc.rows.splice(i, 1); const q = { userId: S.me.id, date: S.today, doc: g.doc, sum: C.daySummary(g.doc, minsOf(S.today)) }; if (g.r.ver != null) q.base = g.r.ver;
+              g.doc.rows.splice(i, 1); const q = { userId: S.me.id, date: S.today, doc: g.doc, sum: C.daySummary(g.doc, minsOf(S.today), S.today) }; if (g.r.ver != null) q.base = g.r.ver;
               await api('saveDay', q); smClean(); toast('지웠습니다');
             }
             V.doc = (await smDay()).doc; $('#smlist', bg).innerHTML = draw(); sync();
@@ -24786,7 +24789,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
         const g = await smDay();
         if (g.doc.rows.some(x => String(x.o || '').trim() === o && JSON.stringify(x.m || {}) === JSON.stringify(m))) { sync(); return toast('같은 내용을 이미 입력했습니다', true); }
         g.doc.rows.push({ o, q: V.q, m });
-        const q = { userId: S.me.id, date: S.today, doc: g.doc, sum: C.daySummary(g.doc, minsOf(S.today)) }; if (g.r.ver != null) q.base = g.r.ver;
+        const q = { userId: S.me.id, date: S.today, doc: g.doc, sum: C.daySummary(g.doc, minsOf(S.today), S.today) }; if (g.r.ver != null) q.base = g.r.ver;
         await api('saveDay', q); smClean();
         V.doc = g.doc; V.sel = {}; V.q = 1; V.tip = ''; V.dups = []; V.own = false; $('#smo').value = ''; $('#smq').value = 1;
         toast('저장했습니다'); sync(); $('#smo').focus();
@@ -26712,7 +26715,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
       const p = periodOf(row.date);
       const month = await api('getMonth', { userId: row.userId, ym: p.ym });
       if (token !== S.token) return;
-      const items = month.days.map(d => ({date:d.date,sum:C.daySummary(d.doc,minsYm(p.ym))}));
+      const items = month.days.map(d => ({date:d.date,sum:C.daySummary(d.doc,minsYm(p.ym),d.date)}));
       const att = await attOf(p.ym);
       const n = nmKey(row.name);
       const previewAtt = { ...att, reviews: { ...att.reviews, [n]: { ...(att.reviews?.[n] || {}), [row.date]: {...row,decision:'support'} } } };
@@ -26720,7 +26723,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
       const pv = prevYmP(p.ym);
       if (pv) {
         const before = await gmOf(row.userId,pv);
-        const prior = C.calcMonth(before.days.map(d=>({date:d.date,sum:C.daySummary(d.doc,minsYm(pv))})),0,minsYm(pv));
+        const prior = C.calcMonth(before.days.map(d=>({date:d.date,sum:C.daySummary(d.doc,minsYm(pv),d.date)})),0,minsYm(pv));
         if(prior.ev>0)previous=prior.f7;
       }
       const result = adjOne(row.name,p.ym,items,previous,previewAtt,row.group);
