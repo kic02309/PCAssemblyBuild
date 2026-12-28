@@ -9941,7 +9941,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v36.83';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v36.84';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -10349,10 +10349,12 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
       if (BL.test(c.tagName)) { nl(); walk(c); nl(); } else walk(c); } };
     walk(D.body); nl(); return out.join('\n');
   }
-  // v36.56 : 상황판 자동 읽기 (사양검토 도우미가 30분마다 화면을 건네줌) — 붙여넣기와 같은 계산·같은 저장
+  // v36.56 : 상황판 자동 읽기 (사양검토 도우미가 조립 출력 직후마다 화면을 건네줌, 시각은 FC_AT) — 붙여넣기와 같은 계산·같은 저장
   document.documentElement.dataset.fcx = '1';
   function fcTake(r) { const F = S.fc = S.fc || { cfg: null, snaps: [] }; F.canRep = !!r.canRep; F.early = +r.early || 0; F.cfg = r.cfg || F.cfg || {}; F.snaps = r.snaps || []; F.last = r.last || null; ['base', 'prt', 'roster', 'pace', 'tgt', 'team', 'carry', 'pcarry', 'skill'].forEach(k => { F[k] = r[k] || F[k] || null; }); F.prt = F.prt || []; F.roster = F.roster || []; F.pace = F.pace || []; F.tgt = F.tgt || []; F.pace2 = F.pace2 || []; F.prev = r.prev || null; F.pcd = r.pcd || null; F.loading = false; F.slot = fcSlot(); }
-  const fcSlot = () => Math.floor((fcNowM() - 2) / 30);
+  // v36.84 : 읽는 시각 = 조립 출력(매시 07·27·47분, 토요일 05분) 직후 · 야근하는 날은 20:50까지 (도우미 bg.js 와 같은 표)
+  const FC_AT = d => { const T = []; for (let h = 10; h <= 20; h++) (d === 6 && h < 19 ? [10, 40] : h === 17 ? [15, 45] : [10, 30, 50]).forEach(m => { T.push(h * 60 + m); }); return T; };
+  const fcSlot = () => { const m = fcNowM() - 2; return FC_AT(new Date().getDay()).filter(t => t <= m).length; };
   function fcRedraw() { const el = $('#fcchip'); if (el) el.outerHTML = fcChipHtml(); const fo = $('#fcout'); if (fo && S.fcK && !fo.querySelector('#fhout')) { fo.innerHTML = fcView(S.fcK); const h = $('#fcat'); if (h) h.innerHTML = fcHead(); } }
   function fcFromLast() {   // 마지막 분석(다른 매니저·자동)으로 화면 만들기
     const L = S.fc && S.fc.last; if (!L || !L.r || !L.r.cards) return;
@@ -10371,7 +10373,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     const rs = { outTot: R.outTot, procTot: R.procTot, out: R.out, proc: R.proc, cards: R.cards, people: R.people, miss: [], auto: 1 }, K = fcBuild(R, now, C, extra, carry, S.fc.snaps), t = fcFmt(now); if (K) K.prev = S.fc.prev;
     if (!K) { await api('fc', { op: 'save', early: true, s: { t, early: true, auto: 1, cards: R.cards.length }, r: rs }); S.fc.early++; S.fc.prev = fcPrevOf(R.cards, t); fcRedraw(); return { t, msg: '기록만 저장 (아직 속도 계산 전)' }; }
     const sm = Object.assign(fcSum(K.X, extra, carry), { extra, extraA: K.extra, eqU: Math.round(K.U.eq * 10) / 10, finU: K.U.mid, hiA: K.A.hi, hiU: K.U.hi, auto: 1, du: fcDu(R), pl: fcPlSm(K) });
-    if (now >= fcHm(C.close)) await api('fc', { op: 'repSave', rep: { t, r: rs, extra, carry, cfg: C, base: S.fc.base || null, pace: S.fc.pace, roster: S.fc.roster, tgt: S.fc.tgt, team: S.fc.team || null } });
+    if (now >= fcHm(C.close) && !S.fc.snaps.some(x => x.s && fcHm(x.s.t) >= fcHm(C.close))) await api('fc', { op: 'repSave', rep: { t, r: rs, extra, carry, cfg: C, base: S.fc.base || null, pace: S.fc.pace, roster: S.fc.roster, tgt: S.fc.tgt, team: S.fc.team || null } });
     await api('fc', { op: 'save', s: sm, r: rs });
     S.fc.prev = fcPrevOf(R.cards, t); S.fcK = K; S.fcKDay = day; S.fcAt = t + ' 기준 · 자동 갱신'; S.fc.snaps.push({ at: '', by: S.me.name, s: sm }); S.fc.last = { d: day, t, by: S.me.name, r: rs, extra, carry }; fcRedraw();
     return { t, msg: '완료 예상 ' + fcPlTx(sm.pl) };
@@ -10380,10 +10382,11 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
   window.addEventListener('message', async e => {
     if (e.source !== window || e.origin !== location.origin || !e.data) return; const m = e.data;
     if (m.__sr === 'boardNowDone') { toast(m.ok ? '지금 상황판으로 갱신했습니다' : m.msg || '갱신하지 못했습니다', !m.ok); const b = $('#fcnow'); if (b) b.disabled = false; return; }
+    if (m.__sr === 'ot') { let ok = false, v = '웹업무데이터에 로그인해 주세요'; if (S.me && S.token) try { v = String(+(await api('asmOt', { date: app_today() })).min || 0); ok = true; } catch (err) { v = String(err.message || err); } return window.postMessage({ __sr: 'done', id: m.id, ok, msg: v }, location.origin); }   // v36.84 : 도우미가 오늘 공식 야근(분)을 물음
     if (m.__sr !== 'board') return; const back = (ok, msg) => window.postMessage({ __sr: 'done', id: m.id, ok, msg: msg || '' }, location.origin);
     if (fcBusy) return back(false, '이미 갱신 중입니다'); fcBusy = 1; try { back(true, (await fcAuto(m.data && m.data.html)).msg); } catch (err) { back(false, String(err.message || err)); } finally { fcBusy = null; }
   });
-  setInterval(async () => {   // 다른 매니저 화면도 30분마다 새 결과 받기 (일일 업무현황을 보고 있을 때만)
+  setInterval(async () => {   // 다른 매니저 화면도 읽은 직후마다 새 결과 받기 (일일 업무현황을 보고 있을 때만)
     const F = S.fc; if (!F || F.loading || F.syncing || document.hidden || !$('#fcchip') || !canFc()) return; if (F.slot == null) { F.slot = fcSlot(); return; } if (F.slot === fcSlot()) return;
     F.syncing = 1; try { const old = F.last && F.last.t; fcTake(await api('fc', { op: 'get' })); if (S.fc.last && S.fc.last.t !== old) fcFromLast(); fcRedraw(); } catch (e) { F.slot = fcSlot(); } finally { F.syncing = 0; }
   }, 60000);
