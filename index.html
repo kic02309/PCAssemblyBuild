@@ -9968,7 +9968,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v36.95';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v36.96';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -17836,6 +17836,8 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
       });
       $('[data-sv]', bg).onclick = async () => {
         const data = {}; ['r', 'w'].forEach(b => { if (Object.keys(P[b]).length) data[b] = P[b]; });
+        { const t0 = app_today();   // v36.96 : 오늘이 아닌 날짜로 저장하면 한 번 묻기 (날짜 칸을 바꿨거나, 지난날 열어 둔 화면을 새로고침 없이 쓴 경우)
+          if (P.d !== t0 && !(await confirmBox(`<b>${msMD(P.d)}</b> 날짜로 저장합니다.<br>오늘(<b>${msMD(t0)}</b>)이 아닙니다. 이 날짜가 맞나요?${S.today !== t0 ? `<br><small style="color:#dc2626">이 화면은 ${msMD(S.today)}에 열어 둔 화면입니다 · 새로고침(F5) 후 다시 저장하는 것을 권합니다</small>` : ''}`, `${msMD(P.d)}로 저장`))) return; }
         try {
           if (Object.keys(data).length) await api('mfgStock', { op: 'save', d: P.d, data });
           if (P.u) await api('mfgStock', { op: 'unc', d: P.d, rows: P.u });   // v36.09 : 부품 미회수 (따로 저장 · 같은 날짜에 다시 붙이면 통째로 바꿈)
