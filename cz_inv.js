@@ -1,5 +1,5 @@
 /* PCAB-INV v1 (v36.23 웹 미회수 다시 붙이면 새로 받음) — 조립QC : 컴퓨존 모바일 재고조사 화면 위에 덧대는 화면
- *  - 앱(InvActivity)이 m.compuzone.co.kr/s_manager/ 페이지에 넣어 실행. 이 파일만 배포하면 APK 없이 바뀜
+ *  - 앱(InvActivity)이 컴퓨존 모바일 재고 화면에만 넣어 실행 (주소는 앱이 확인 · 이 파일에는 적지 않음). 이 파일만 배포하면 APK 없이 바뀜
  *  - 저장은 컴퓨존 화면의 수량 칸을 채우고 컴퓨존 [저장] 버튼을 대신 누름 (저장 요청을 따로 만들지 않음)
  *  - 컴퓨존의 [이전상품]/[다음 상품]도 저장 주소로 전송되므로 절대 누르지 않음
  *  - 대상 : 매출처 조립부품 · 아이웍스 / 추천조립 / 부품 (일반은 제외)
@@ -7,9 +7,9 @@
  */
 (function () {
   'use strict';
-  var BASE = '/s_manager/', CUST = '34097', KEY = 'pcabInv';
+  var BASE = location.pathname.replace(/[^\/]*$/, ''), CUST = '34097', KEY = 'pcabInv';
   var TABS = { iworks: '아이웍스', recom: '추천조립', parts: '부품' };
-  if (location.hostname !== 'm.compuzone.co.kr' || location.pathname.indexOf(BASE) !== 0) return;
+  if (location.protocol !== 'https:' || !/^\/[^\/]+\/$/.test(BASE)) return;
   if (window.__pcabInv) return;
   window.__pcabInv = 1;
 

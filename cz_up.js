@@ -1,5 +1,5 @@
 /* PCAB-UP v1 (v36.22) — 조립QC : 컴퓨존 '조립완료 사진 업로드' 목록·주문 화면 위에 덧대는 화면 (A 어두운 톤 · B 흰색 · C 한 건씩)
- *  - 앱(CzActivity 1.0.17+)이 m.compuzone.co.kr/s_manager/assemble_upload_list.htm · assemble_upload_img.htm 에만 넣어 실행. 이 파일만 배포하면 APK 없이 바뀜
+ *  - 앱(CzActivity 1.0.17+)이 컴퓨존 사진 업로드 목록·주문 화면에만 넣어 실행 (주소는 앱이 확인 · 이 파일에는 적지 않음). 이 파일만 배포하면 APK 없이 바뀜
  *  - 모양은 검수 설정 '컴퓨존 > 사진 업로드 화면' (앱이 window.__pcabUpSkin 으로 넣어 줌)
  *  - 사진 올림 여부 = 컴퓨존 목록의 연보라 줄(#ccccf3) 그대로 (서버 기준)
  *  - 컴퓨존 원래 화면은 사진을 고르자마자 [저장 하기]를 스스로 누름(=고객 알림톡). 덧댄 화면에서는 그걸 붙잡아 두고 [등록]을 눌러야 컴퓨존 저장을 그대로 부름
@@ -7,8 +7,8 @@
  */
 (function () {
   'use strict';
-  var BASE = '/s_manager/';
-  if (location.hostname !== 'm.compuzone.co.kr' || location.pathname.indexOf(BASE) !== 0) return;
+  var BASE = location.pathname.replace(/[^\/]*$/, '');
+  if (location.protocol !== 'https:' || !/^\/[^\/]+\/$/.test(BASE)) return;
   if (window.__pcabUp) return;
   window.__pcabUp = 1;
   var SK = String(window.__pcabUpSkin || 'A');
