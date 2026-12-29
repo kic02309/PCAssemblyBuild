@@ -9985,7 +9985,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v37.18';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v37.19';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -10066,7 +10066,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
   const PV_READ = new Set(['me', 'logout', 'orgView', 'prGet', 'prWho', 'listUsers', 'getMonth', 'getDay', 'getPeriodDays', 'listDates', 'daily', 'people', 'roster', 'stats', 'boardInfo', 'mfgList', 'mfgCheck', 'attList', 'goalCfg',
     'hrMeta', 'hrMonth', 'hrRank', 'hrCfg', 'hrHistory', 'hrAtt', 'hrMyAtt', 'hrLog', 'hrExportAll', 'lvGet', 'lvActualSyncInfo', 'eduList', 'eduNotice', 'accNotice', 'accList', 'accItem', 'accXlInfo', 'bkList', 'wtList', 'wtGet', 'mgList', 'calList', 'previewPeople', 'previewCheck', 'previewAccounts']);   // v34.29 : satPay 는 읽기/쓰기 모두 서버가 관리자만 허용
   const PV_COND = new Set(['editReq', 'asmOt', 'autoBkKey', 'trash', 'accAdmins']);   // 값 없이 부르면 조회
-  const pvRead = (a, d) => (a === 'satPlan' && d && ['get', 'pop'].includes(d.op)) || (a === 'otPlan' && d && ['get', 'stats'].includes(d.op)) || (a === 'mfgStock' && d && d.op === 'get') || (a === 'lo' && ['can','get','probe','watch','stats'].includes(d?.op)) || (S.pv&&a==='pa'&&['srCan','srGet','srStats','srAutoList','srAutoStats'].includes(d?.op)) || (S.pv?.mode==='lead' && ((a==='defect' && d && ['can','stats'].includes(d.op)) || (a==='pa' && d && ['can','get'].includes(d.op)))) || PV_READ.has(a) || (a === 'sp3') || (a === 'sp' && d && ['can', 'get', 'hist'].includes(d.op)) || (a === 'prMob' && d && d.op === 'list') || (PV_COND.has(a) && !['op', 'mode', 'min', 'id', 'name', 'names'].some(k => d && d[k] != null && d[k] !== ''));
+  const pvRead = (a, d) => (a === 'satPlan' && d && ['get', 'pop'].includes(d.op)) || (a === 'otPlan' && d && ['get', 'stats'].includes(d.op)) || (a === 'mfgStock' && d && ['get', 'saved'].includes(d.op)) || (a === 'lo' && ['can','get','probe','watch','stats'].includes(d?.op)) || (S.pv&&a==='pa'&&['srCan','srGet','srStats','srAutoList','srAutoStats'].includes(d?.op)) || (S.pv?.mode==='lead' && ((a==='defect' && d && ['can','stats'].includes(d.op)) || (a==='pa' && d && ['can','get'].includes(d.op)))) || PV_READ.has(a) || (a === 'sp3') || (a === 'sp' && d && ['can', 'get', 'hist'].includes(d.op)) || (a === 'prMob' && d && d.op === 'list') || (PV_COND.has(a) && !['op', 'mode', 'min', 'id', 'name', 'names'].some(k => d && d[k] != null && d[k] !== ''));
   // v35.99 : 전송량 절약 — 무거운 조회는 같은 요청이면 1분 안에는 받은 것을 다시 씀 · 저장·수정 요청을 보내면 모두 비움
   const API_CACHE = new Map(), API_CACHE_ACT = new Set(['listUsers', 'getMonth', 'attList', 'mgList', 'daily', 'accList', 'hrMonth', 'hrRank', 'people', 'roster', 'orgView', 'stats', 'getPeriodDays', 'listDates', 'boardInfo', 'eduList', 'wtList', 'calList', 'hrMeta', 'hrAtt']);
   async function api(action, data) {
@@ -17826,7 +17826,8 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     // v36.09 : 부품 미회수 수량 = 컴퓨존 '회수 및 반납 현황' 표 (구역 · 상품코드 · 미회수 · 회수완료 · 반납 … · 총) · 재고조사 앱이 미회수 칸에 미리 채움
     if (!got.length && /반납|미회수/.test(t)) { const u = msUnc(t); if (u.length) { out.u = u; got.push('u'); } }
     if (!got.length && !/반납|회수/.test(t)) { const b = msBad(t); if (b.rows.length) { out.b = b; got.push('b'); } }   // v36.65 : 부품 불량 (구역 · 상품코드 · 수량)
-    return { d, out, got };
+    // 회수 및 반납 현황의 '날짜'는 검색 기간(어제 ~ 오늘)이라 저장 날짜로 쓰지 않음 · 재고조사 화면의 날짜만 따름
+    return { d: got.some(k => /s$/.test(k)) ? d : null, out, got };
   }
   function msUnc(t) {   // cz_inv.js preParse 와 같은 규칙 : 미회수 = 상품코드 바로 뒤 한 칸 · 프리미엄반납 표는 빼기 · 같은 상품코드는 합침
     const m = {}; let skip = false;
@@ -17853,32 +17854,40 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
   function msPaste(onSaved) {
     const T0 = app_today();   // 어제부터 열어 둔 화면에서도 기본 날짜는 실제 오늘 (S.today 는 화면을 연 날)
     const P = { d: T0, r: {}, w: {}, u: null, b: null, got: {} };
-    const slot = (k, t, sub) => `<div class="mst-sl${P.got[k] ? ' ok' : ''}"><b>${t}${P.got[k] ? ' ✓' : ''}</b>${P.got[k] ? sub() : '미입력'}</div>`;
+    // 저장된 내용(SV)을 그 날짜로 불러와 보여 줌 · 새로 붙이면 그 칸만 초록 '저장 전'으로 바뀌고 저장하면 덮어씀
+    let SV = {}, svSeq = 0;
+    const chips = (rows, c) => `<br><small style="color:#64748b">${rows.slice().sort((x, y) => String(x[1]).localeCompare(String(y[1]), 'en', { numeric: true })).map(x => '<span style="display:inline-block;margin:2px 7px;white-space:nowrap">' + esc(x[1]) + ' ' + esc(x[0]) + ' <span style="font-weight:700;color:' + c + '">' + (+x[2] || 0) + '개</span></span>').join('')}</small>`;
+    const sum = rows => rows.reduce((a, x) => a + (+x[2] || 0), 0), hm = m => m && m.at ? `${esc(m.at)}${m.by ? ' ' + esc(m.by) : ''}` : '';
+    const slot = (k, t, has, sub, m) => P.got[k] ? `<div class="mst-sl ok"><b>${t} ✓</b><span style="color:#15803d;font-weight:700">새로 붙임 · 저장 전</span><br>${sub(true)}</div>`
+      : has ? `<div class="mst-sl" style="border-style:solid;background:#f5f8fd;border-color:#c9d8ee"><b>${t}</b><span style="color:#1d63cf;font-weight:700">저장됨${hm(m) ? ' · ' + hm(m) : ''}</span><br>${sub(false)}</div>` : `<div class="mst-sl"><b>${t}</b>미입력</div>`;
     const draw = bg => {
-      $('.mst-ps', bg).innerHTML = slot('rs', '추천 재고조사', () => `부품 ${P.r.part} · 완료 ${P.r.done} · 불량 ${P.r.bad}`) + slot('ws', '웍스 재고조사', () => `부품 ${P.w.part} · 완료 ${P.w.done} · 불량 ${P.w.bad}`)
-        + slot('ry', '추천 재고현황', () => `용산출고 ${P.r.ys}대 (${P.r.ysn}개 모델)`) + slot('wy', '웍스 재고현황', () => `용산출고 ${P.w.ys}대 (${P.w.ysn}개 모델)`)
-        + slot('u', '부품 미회수 수량', () => `${P.u.length}개 상품 · 미회수 합 ${P.u.reduce((a, x) => a + x[2], 0)}개 <span style="color:#64748b">· 재고조사 앱 미회수 칸에 미리 채움</span>`)
-        + slot('b', '부품 불량 수량', () => `${P.b.rows.length}개 상품 · 불량 합 ${P.b.rows.reduce((a, x) => a + x[2], 0)}개${P.b.miss.length ? ` <span style="color:#dc2626">· 못 읽은 줄 ${P.b.miss.length}개</span>` : ''}<br><small style="color:#64748b">${P.b.rows.map(x => '<span style="display:inline-block;margin:2px 7px;white-space:nowrap">' + esc(x[1]) + ' ' + x[0] + ' <span style="font-weight:700;color:#dc2626">' + x[2] + '개</span></span>').join('')}</small>${P.b.miss.length ? `<br><small style="color:#dc2626">${P.b.miss.slice(0, 5).map(esc).join('<br>')}</small>` : ''}`);
-      const r = msV(P.r), w = msV(P.w);
+      const D = SV.data || {}, src = (b, n) => n ? P[b] : D[b] || {}, su = n => n ? P.u : SV.unc.rows, sb = n => n ? P.b.rows : SV.bad.rows;
+      const js = b => n => { const v = src(b, n); return `부품 ${v.part} · 완료 ${v.done} · 불량 ${v.bad}`; }, jy = b => n => { const v = src(b, n); return `용산출고 ${v.ys}대${v.ysn ? ` (${v.ysn}개 모델)` : ''}`; };
+      $('.mst-ps', bg).innerHTML = slot('rs', '추천 재고조사', (D.r || {}).part != null, js('r'), SV.mfg) + slot('ws', '웍스 재고조사', (D.w || {}).part != null, js('w'), SV.mfg)
+        + slot('ry', '추천 재고현황', (D.r || {}).ys != null, jy('r'), SV.mfg) + slot('wy', '웍스 재고현황', (D.w || {}).ys != null, jy('w'), SV.mfg)
+        + slot('u', '부품 미회수 수량', SV.unc, n => `${su(n).length}개 상품 · 미회수 합 ${sum(su(n))}개${chips(su(n), '#b45309')}`, SV.unc)
+        + slot('b', '부품 불량 수량', SV.bad, n => `${sb(n).length}개 상품 · 불량 합 ${sum(sb(n))}개${n && P.b.miss.length ? ` <span style="color:#dc2626">· 못 읽은 줄 ${P.b.miss.length}개</span>` : ''}${chips(sb(n), '#dc2626')}${n && P.b.miss.length ? `<br><small style="color:#dc2626">${P.b.miss.slice(0, 5).map(esc).join('<br>')}</small>` : ''}`, SV.bad);
+      const r = msV(Object.assign({}, D.r, P.r)), w = msV(Object.assign({}, D.w, P.w));
       $('.mst-pv', bg).innerHTML = [['추천', r], ['웍스', w]].filter(z => z[1]).map(([n, v]) => `<b>${n}</b> 완료 ${msDone(v)} (조립 ${v.asm} / 용산 ${v.ys == null ? '-' : v.ys}) · 부품 ${v.part}`).join('<br>') || '<span class="muted">관리툴 화면을 Ctrl+A → Ctrl+C 해서 아래 칸에 붙여넣으세요 (재고조사 · 재고현황 둘 다, 추천 · 웍스 따로 여러 번 가능)</span>';
       $('[data-sv]', bg).disabled = !Object.keys(P.got).length;
     };
+    const loadSaved = async bg => { const n = ++svSeq, d = P.d; let r = {}; SV = {}; draw(bg); try { r = await api('mfgStock', { op: 'saved', d }); } catch (e) { return; } if (n !== svSeq || d !== P.d || !bg.isConnected) return; SV = r || {}; draw(bg); };
     modal(`${MS_CSS}<div class="dhd"><div><h3>📥 재고 붙여넣기</h3></div><button data-n>닫기</button></div>
       ${msAdm() ? `<label style="font-size:13px">날짜 <input type="date" data-d value="${P.d}" max="${T0}"> <span class="muted" style="font-size:12px">관리자만 날짜 변경 가능</span></label>` : `<div style="font-size:13px">날짜 <b>${msMD(P.d)}</b> <span class="muted" style="font-size:12px">· 오늘 날짜로만 저장 (지난 날짜 수정은 관리자)</span></div>`}
       <div class="mst-ps"></div>
       <textarea class="mst-ta" data-t placeholder="여기에 붙여넣기 (붙여넣을 때마다 자동 판별)"></textarea>
       <div class="mst-pv"></div>
-      <div class="muted" style="font-size:12px;margin-top:6px">완료 = 조립 완료(불량 포함) + 용산출고 · 같은 날짜에 다시 붙이면 붙인 항목만 덮어씀 · 재고현황 · 미회수는 날짜가 없어 위 날짜로 저장 · 미회수는 컴퓨존 회수 및 반납 현황 표를 붙이세요 · 불량은 <b>구역 상품코드 수량</b> 목록을 붙이세요 (예: Y-5 1381592 5개, 저장한 날짜 하루만 앱에 표시)</div>
+      <div class="muted" style="font-size:12px;margin-top:6px">완료 = 조립 완료(불량 포함) + 용산출고 · 저장한 내용은 다시 열어도 보임 · 같은 날짜에 다시 붙이면 붙인 항목만 덮어씀 · 재고현황 · 미회수는 날짜가 없어 위 날짜로 저장 · 미회수는 컴퓨존 회수 및 반납 현황 표를 붙이세요 · 불량은 <b>구역 상품코드 수량</b> 목록을 붙이세요 (예: Y-5 1381592 5개, 저장한 날짜 하루만 앱에 표시)</div>
       <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px"><button class="primary" data-sv disabled>저장</button></div>`, (bg, close) => {
-      draw(bg);
+      draw(bg); loadSaved(bg);
       $('[data-n]', bg).onclick = close;
-      if ($('[data-d]', bg)) $('[data-d]', bg).onchange = e => { P.d = e.target.value || T0; };   // v36.29 : 날짜 칸은 관리자만
+      if ($('[data-d]', bg)) $('[data-d]', bg).onchange = e => { P.d = e.target.value || T0; loadSaved(bg); };   // v36.29 : 날짜 칸은 관리자만
       $('[data-t]', bg).addEventListener('paste', e => {
         const t = (e.clipboardData || window.clipboardData).getData('text'); e.preventDefault();
         const R = msParse(t);
         if (!R.got.length) return toast('재고조사 · 재고현황 · 반납 현황 화면이 아닙니다 (합계 줄 · 용산출고 칸 · 상품코드 뒤 미회수 칸 · 불량 목록을 못 찾음)', true);
         if (R.out.u) { P.u = R.out.u; delete R.out.u; } if (R.out.b) { P.b = R.out.b; delete R.out.b; }
-        if (R.d) { if (R.d > T0) return toast('미래 날짜 재고조사입니다', true); if (!msAdm() && R.d !== T0) { e.target.value = ''; return toast(`붙인 화면 날짜가 ${msMD(R.d)}입니다 — 오늘(${msMD(T0)}) 날짜 화면만 저장할 수 있습니다`, true); } P.d = R.d; if ($('[data-d]', bg)) $('[data-d]', bg).value = R.d; }   // v36.29
+        if (R.d) { if (R.d > T0) return toast('미래 날짜 재고조사입니다', true); if (!msAdm() && R.d !== T0) { e.target.value = ''; return toast(`붙인 화면 날짜가 ${msMD(R.d)}입니다 — 오늘(${msMD(T0)}) 날짜 화면만 저장할 수 있습니다`, true); } const dd = P.d; P.d = R.d; if ($('[data-d]', bg)) $('[data-d]', bg).value = R.d; if (dd !== R.d) setTimeout(() => loadSaved(bg)); }   // v36.29
         ['r', 'w'].forEach(b => { if (R.out[b]) Object.assign(P[b], R.out[b]); });
         R.got.forEach(k => { P.got[k] = 1; });
         e.target.value = ''; draw(bg); toast('인식: ' + R.got.map(k => ({ rs: '추천 재고조사', ws: '웍스 재고조사', ry: '추천 재고현황', wy: '웍스 재고현황', u: '부품 미회수 수량', b: '부품 불량 수량' })[k]).join(' · '));
