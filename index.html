@@ -9985,7 +9985,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v37.19';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v37.20';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -17855,8 +17855,8 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     const T0 = app_today();   // 어제부터 열어 둔 화면에서도 기본 날짜는 실제 오늘 (S.today 는 화면을 연 날)
     const P = { d: T0, r: {}, w: {}, u: null, b: null, got: {} };
     // 저장된 내용(SV)을 그 날짜로 불러와 보여 줌 · 새로 붙이면 그 칸만 초록 '저장 전'으로 바뀌고 저장하면 덮어씀
-    let SV = {}, svSeq = 0;
-    const chips = (rows, c) => `<br><small style="color:#64748b">${rows.slice().sort((x, y) => String(x[1]).localeCompare(String(y[1]), 'en', { numeric: true })).map(x => '<span style="display:inline-block;margin:2px 7px;white-space:nowrap">' + esc(x[1]) + ' ' + esc(x[0]) + ' <span style="font-weight:700;color:' + c + '">' + (+x[2] || 0) + '개</span></span>').join('')}</small>`;
+    let SV = {}, svSeq = 0, uAll = false;   // uAll : 미회수 목록 펼침
+    const chips = (rows, c, max) => `<br><small style="color:#64748b">${rows.slice().sort((x, y) => String(x[1]).localeCompare(String(y[1]), 'en', { numeric: true })).slice(0, max || rows.length).map(x => '<span style="display:inline-block;margin:2px 7px;white-space:nowrap">' + esc(x[1]) + ' ' + esc(x[0]) + ' <span style="font-weight:700;color:' + c + '">' + (+x[2] || 0) + '개</span></span>').join('')}</small>`;
     const sum = rows => rows.reduce((a, x) => a + (+x[2] || 0), 0), hm = m => m && m.at ? `${esc(m.at)}${m.by ? ' ' + esc(m.by) : ''}` : '';
     const slot = (k, t, has, sub, m) => P.got[k] ? `<div class="mst-sl ok"><b>${t} ✓</b><span style="color:#15803d;font-weight:700">새로 붙임 · 저장 전</span><br>${sub(true)}</div>`
       : has ? `<div class="mst-sl" style="border-style:solid;background:#f5f8fd;border-color:#c9d8ee"><b>${t}</b><span style="color:#1d63cf;font-weight:700">저장됨${hm(m) ? ' · ' + hm(m) : ''}</span><br>${sub(false)}</div>` : `<div class="mst-sl"><b>${t}</b>미입력</div>`;
@@ -17865,8 +17865,9 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
       const js = b => n => { const v = src(b, n); return `부품 ${v.part} · 완료 ${v.done} · 불량 ${v.bad}`; }, jy = b => n => { const v = src(b, n); return `용산출고 ${v.ys}대${v.ysn ? ` (${v.ysn}개 모델)` : ''}`; };
       $('.mst-ps', bg).innerHTML = slot('rs', '추천 재고조사', (D.r || {}).part != null, js('r'), SV.mfg) + slot('ws', '웍스 재고조사', (D.w || {}).part != null, js('w'), SV.mfg)
         + slot('ry', '추천 재고현황', (D.r || {}).ys != null, jy('r'), SV.mfg) + slot('wy', '웍스 재고현황', (D.w || {}).ys != null, jy('w'), SV.mfg)
-        + slot('u', '부품 미회수 수량', SV.unc, n => `${su(n).length}개 상품 · 미회수 합 ${sum(su(n))}개${chips(su(n), '#b45309')}`, SV.unc)
+        + slot('u', '부품 미회수 수량', SV.unc, n => `${su(n).length}개 상품 · 미회수 합 ${sum(su(n))}개${chips(su(n), '#b45309', uAll ? 0 : 4)}${su(n).length > 4 ? `<br><button type="button" data-ua aria-expanded="${uAll}" style="margin-top:4px;padding:3px 12px;border:1px solid #cbd5e1;border-radius:999px;background:#fff;color:#1d63cf;font-size:12px;font-weight:700;cursor:pointer">${uAll ? '접기 ▴' : `외 ${su(n).length - 4}개 더 보기 ▾`}</button>` : ''}`, SV.unc)
         + slot('b', '부품 불량 수량', SV.bad, n => `${sb(n).length}개 상품 · 불량 합 ${sum(sb(n))}개${n && P.b.miss.length ? ` <span style="color:#dc2626">· 못 읽은 줄 ${P.b.miss.length}개</span>` : ''}${chips(sb(n), '#dc2626')}${n && P.b.miss.length ? `<br><small style="color:#dc2626">${P.b.miss.slice(0, 5).map(esc).join('<br>')}</small>` : ''}`, SV.bad);
+      if ($('[data-ua]', bg)) $('[data-ua]', bg).onclick = () => { uAll = !uAll; draw(bg); $('[data-ua]', bg)?.focus(); };
       const r = msV(Object.assign({}, D.r, P.r)), w = msV(Object.assign({}, D.w, P.w));
       $('.mst-pv', bg).innerHTML = [['추천', r], ['웍스', w]].filter(z => z[1]).map(([n, v]) => `<b>${n}</b> 완료 ${msDone(v)} (조립 ${v.asm} / 용산 ${v.ys == null ? '-' : v.ys}) · 부품 ${v.part}`).join('<br>') || '<span class="muted">관리툴 화면을 Ctrl+A → Ctrl+C 해서 아래 칸에 붙여넣으세요 (재고조사 · 재고현황 둘 다, 추천 · 웍스 따로 여러 번 가능)</span>';
       $('[data-sv]', bg).disabled = !Object.keys(P.got).length;
