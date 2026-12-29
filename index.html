@@ -9985,7 +9985,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v37.16';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v37.17';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -10421,7 +10421,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     const L = S.fc.last, C = fcCfg(), extra = !L || L.extra == null || L.extra === '' ? null : +L.extra || 0, carry = L ? +L.carry || 0 : 0;   // 직접 넣은 추가 출력·이월 값은 이어 씀
     const rs = { outTot: R.outTot, procTot: R.procTot, out: R.out, proc: R.proc, cards: R.cards, people: R.people, miss: [], auto: 1 }, K = fcBuild(R, now, C, extra, carry, S.fc.snaps), t = fcFmt(now); if (K) K.prev = S.fc.prev;
     if (!K) { await api('fc', { op: 'save', early: true, s: { t, early: true, auto: 1, cards: R.cards.length }, r: rs }); S.fc.early++; S.fc.prev = fcPrevOf(R.cards, t); fcRedraw(); return { t, msg: '기록만 저장 (아직 속도 계산 전)' }; }
-    const sm = Object.assign(fcSum(K.X, extra, carry), { extra, extraA: K.extra, eqU: Math.round(K.U.eq * 10) / 10, finU: K.U.mid, hiA: K.A.hi, hiU: K.U.hi, auto: 1, du: fcDu(R), pl: fcPlSm(K) });
+    const sm = Object.assign(fcSum(K.X, extra, carry), { extra, extraA: K.extra, eqU: Math.round(K.U.eq * 10) / 10, finU: K.U.mid, hiA: K.A.hi, hiU: K.U.hi, auto: 1, v: typeof APP_VER === 'undefined' ? '' : APP_VER, du: fcDu(R), pl: fcPlSm(K) });
     if (now >= fcHm(C.close) && !S.fc.snaps.some(x => x.s && fcHm(x.s.t) >= fcHm(C.close))) await api('fc', { op: 'repSave', rep: { t, r: rs, extra, carry, cfg: C, base: S.fc.base || null, pace: S.fc.pace, roster: S.fc.roster, tgt: S.fc.tgt, team: S.fc.team || null } });
     await api('fc', { op: 'save', s: sm, r: rs });
     S.fc.prev = fcPrevOf(R.cards, t); S.fcK = K; S.fcKDay = day; S.fcAt = t + ' 기준 · 자동 갱신'; S.fc.snaps.push({ at: '', by: S.me.name, s: sm }); S.fc.last = { d: day, t, by: S.me.name, r: rs, extra, carry }; fcRedraw();
@@ -10786,7 +10786,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     const fin = (g, ot = FCP_OT * k) => { if (V.rem < 0.5) return now; const u = U + g; if (now < close && u >= V.rem) { const z = f * (U > 0 ? u / U : 1); let w = 0; for (let t = now; t < close; t++) { w += fcpSum(t, t + 1) * z; if (w >= V.rem) return t + 1; } return close; } return Math.max(now, close) + Math.ceil((V.rem - (now < close ? u : 0)) / ot * 60); };
     return { n, asm, H, U, cur, same, from: c1 ? c1.t : null, need: H > 0 ? V.rem / H : null, left, lo, hi, close, now, ot: FCP_OT * k, fin: fin(0), fLo: fin(dv), fHi: fin(-dv), fHalf: fin(0, FCP_OT * k / 2), add: m => { const h = cap(m); return m < close - 14 && h > 0 && n > 0 && left >= 0.5 ? Math.ceil(left / (h / n)) : null; }, at: (t, q, o) => t < Math.max(now, close) ? null : Math.max(0, left + q - o * (t - Math.max(now, close)) / 60) };
   }
-  const fcPlSm = K => { const P = fcPlan(K, fcVol(K)), r = v => v == null ? null : Math.round(v); return { c: r(P.cur), nd: r(P.need), f: P.fin, fl: P.fLo, fh: P.fHi, lf: r(P.left), l1: r(P.lo), l2: r(P.hi) }; };   // 버튼·기록용 요약 (나중에 실제 결과와 비교)
+  const fcPlSm = K => { const P = fcPlan(K, fcVol(K)), r = v => v == null ? null : Math.round(v); let O = null; try { O = fcOtCrew(K, P); } catch (e) { } return { z: r(O ? O.at(P.close + 90, 0) : P.at(P.close + 90, 0, P.ot)), zn: O ? O.n : null,   /* v37.17 : 21:00 예상 잔여 · 야근 조립 인원 — 서버 fc_acc에 계속 쌓아 실제와 비교 */ c: r(P.cur), nd: r(P.need), f: P.fin, fl: P.fLo, fh: P.fHi, lf: r(P.left), l1: r(P.lo), l2: r(P.hi) }; };   // 버튼·기록용 요약 (나중에 실제 결과와 비교)
   function fcLates(K) { const M = {}; K.R.cards.forEach(c => { const k = c.sec || '기타', m = M[k] = M[k] || { t: 0, d: 0 }, u = isFinite(+c.units) ? +c.units : 1; m.t += u; if (c.st === '안정화중' || c.st === '조립완료') m.d += u; }); return Object.keys(M).filter(k => { const h = /^(\d{1,2})시$/.exec(k); if (!h || ['7시', '16시', '17시'].indexOf(k) >= 0) return false; const hh = +h[1] < 7 ? +h[1] + 12 : +h[1]; return K.now - hh * 60 >= 300 && Math.round(M[k].d / (M[k].t || 1) * 100) < 50; }); }
   function fcHead() {   // 제목줄 : 업데이트 시각 한 줄
     const K = S.fcK; if (!K) return ''; const auto = /자동/.test(S.fcAt || ''), nx = FC_AT(new Date(S.today + 'T00:00:00').getDay()).find(t => t > K.now) || 9999, L = fcLates(K);
