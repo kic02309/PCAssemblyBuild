@@ -7021,7 +7021,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     r.old = Array.from(new Set((r.old || []).concat([...dpay].filter(n => !hasH(n)))));
     const G = {}; r.staff.forEach(([n, g, t, st]) => (G[g] = G[g] || []).push({ n, t, st }));
     const groups = SPG.filter(g => G[g]).concat(Object.keys(G).filter(g => !SPG.includes(g)));
-    const canG = g => !r.conf && (me.adm || (me.mg || []).includes(g));
+    const canG = g => !r.conf && (me.adm || me.all || (me.mg || []).includes(g));   // v37.13 : 매니저 = 전체 그룹 수정 (확정은 관리자)
     const val = n => E[n] || r.plan[n] || [null, ''];
     const offOf = (n, st) => duty.has(n) ? null : spOffLab(r.off[n]) || (/육아|병가/.test(st) ? st : null);
     let tot = { duty: 0, pay: 0, h: {} }; const GS = {};
@@ -7092,7 +7092,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     const el = body(), r = L.otR, E = L.otE, me = r.me, D0 = r.d;
     const G = {}; r.staff.forEach(([n, g, t, st]) => (G[g] = G[g] || []).push({ n, t, st }));
     const groups = SPG.filter(g => G[g]).concat(Object.keys(G).filter(g => !SPG.includes(g)));
-    const canG = g => !r.conf && (me.adm || (me.mg || []).includes(g));
+    const canG = g => !r.conf && (me.adm || me.all || (me.mg || []).includes(g));   // v37.13 : 매니저 = 전체 그룹 수정 (확정은 관리자)
     const val = n => E[n] || r.plan[n] || [null, ''];
     const offOf = (n, st) => spOffLab(r.off[n]) || (/육아|병가|휴직/.test(st || '') ? st : null);
     const tot = { ot: 0, sn: 0, att: 0, q: 0, h: {} }, GS = {};
@@ -9978,7 +9978,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v37.12';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v37.13';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -12890,7 +12890,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     toast('엑셀을 내려받았습니다');
   }
 
-  // ------------------------------------------------ 일일 업무현황 (전 근무일 기본 · 사원은 전 근무일만)
+  // ------------------------------------------------ 일일 업무현황 (오늘 기본 · 근무가 없는 날은 전 근무일)
   const DD_OFFCLS = { 연차: 'lv', 반차: 'lv', 훈련: 'lv', 병가: 'lv', 경조: 'lv', 출산: 'lv', 대체: 'lv', 육아: 'lv' };
   // v28.21 : 월 업무현황 그룹 버튼 — 팀장 빼고 · 영상(업무 구분) = 제조 · 출력 + 지원 = 한 버튼
   const MG_CHIPS = [['1그룹', ['1그룹']], ['2그룹', ['2그룹']], ['3그룹', ['3그룹']], ['4그룹', ['4그룹']], ['라인', ['라인']], ['제조', ['제조', '영상']], ['안정화', ['안정화']], ['출력·지원', ['출력', '지원']]];
@@ -12932,9 +12932,9 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     const dates=ddQuickDates(anc,anc===r.today?r.prevWork:null), mon=C.addDays(anc,-((new Date(anc+'T00:00:00').getDay()+6)%7));
     const box=document.createElement('div'); box.className='ddq';
     const label=d=>`${+d.slice(5,7)}/${+d.slice(8)} (${C.WD[new Date(d+'T00:00:00').getDay()]})`;
-    box.innerHTML=`<div class="ddq-head"><b>날짜 선택</b><span>${esc(label(r.date))} 업무현황</span>${!isMgrUser() ? `<label class="ddq-staff-pick">주간 날짜 <select id="ddStaffDate">${dates.filter(d=>d<=r.today).map(d=>`<option value="${d}" ${d===r.date?'selected':''}>${label(d)}</option>`).join('')}</select></label>` : ''}<small><i class="ddq-blue"></i>기본 조회 <i class="ddq-green"></i>오늘</small></div><div class="ddq-dates" role="group" aria-label="일일업무현황 날짜 선택">${dates.map(d=>{
+    box.innerHTML=`<div class="ddq-head"><b>날짜 선택</b><span>${esc(label(r.date))} 업무현황</span>${!isMgrUser() ? `<label class="ddq-staff-pick">주간 날짜 <select id="ddStaffDate">${dates.filter(d=>d<=r.today).map(d=>`<option value="${d}" ${d===r.date?'selected':''}>${label(d)}</option>`).join('')}</select></label>` : ''}<small><i class="ddq-blue"></i>전 근무일 <i class="ddq-green"></i>오늘</small></div><div class="ddq-dates" role="group" aria-label="일일업무현황 날짜 선택">${dates.map(d=>{
       const def=d===r.prevWork, today=d===r.today, on=d===r.date, future=d>r.today;
-      const status=def?'기본'+(on?' ✓':' 조회'):today?'오늘'+(on?' ✓':''):on?'조회 중':future?'예정':new Date(d+'T00:00:00').getDay()===6?'토요근무':d<mon?'지난주':'';
+      const status=def?'전 근무일'+(on?' ✓':''):today?'오늘'+(on?' ✓':''):on?'조회 중':future?'예정':new Date(d+'T00:00:00').getDay()===6?'토요근무':d<mon?'지난주':'';
       return `<button type="button" class="ddq-day${def?' ddq-default':''}${today?' ddq-today':''}${on?' ddq-selected':''}" data-ddq-date="${d}" aria-label="${d} ${esc(status)}" aria-pressed="${on}" ${future?'disabled':''}><strong>${label(d)}</strong><small>${esc(status)||'&nbsp;'}</small></button>`;
     }).join('')}</div>`;
     const layout=document.createElement('div'); layout.className='ddq-layout';
@@ -13273,7 +13273,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     bindDailyTabs();
     const seq = S.ddSeq = (S.ddSeq || 0) + 1, tk = S.token;
     let r, lv = null;
-    try { [r, lv] = await Promise.all([api('daily', { date: S.ddDate || '', satPrev: 1 }), !staff && window.Leave ? window.Leave.prefetch().catch(() => null) : null]); }
+    try { [r, lv] = await Promise.all([api('daily', { date: S.ddDate || '', satPrev: 1, def: 'today' }), !staff && window.Leave ? window.Leave.prefetch().catch(() => null) : null]); }
     catch (e) { const b = $('#ddb'); if (b && seq === S.ddSeq) b.innerHTML = '<div class="warn">' + esc(e.message) + '</div>'; return; }
     if (seq !== S.ddSeq || tk !== S.token || S.view !== 'dash') return;
     if (staff && r.dailyVersion !== 2) { $('#ddb').innerHTML = '<div class="warn">사원 날짜 선택용 v28.95 SQL을 먼저 적용해 주세요.</div>'; return; }
@@ -13474,7 +13474,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     const tasks = r.tasks || [];
     const sh = s => s.replace(/\s*&\s*/g, '·').replace(/\s*\/\s*/g, '·');
     let h = '';
-    if (staff) h += '<div class="ddinfo">' + esc(dLabel(r.date)) + ' 업무현황' + (r.date === r.prevWork ? ' · 기본 조회' : r.date === r.today ? ' · 오늘 입력된 현황' : '') + '</div>';
+    if (staff) h += '<div class="ddinfo">' + esc(dLabel(r.date)) + ' 업무현황' + (r.date === r.prevWork ? ' · 전 근무일' : r.date === r.today ? ' · 오늘 입력된 현황' : '') + '</div>';
     const TI = !staff || !adjOn(D.GY) ? teamInfo(D) : null;   // v34.98 : 현황 브리핑 (팀 줄 → 제목 줄 + 카드)
     { const d0 = new Date(r.date + 'T00:00:00'), sat = Array.isArray(r.satDuty);
       const dot = c => `<i class="bfd" style="background:${c}"></i>`;
@@ -22262,7 +22262,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     main.innerHTML = `<div class="mhx mdx">${hd()}<div class="mdx-bd"><div class="mdx-c mdx-wait">불러오는 중…</div></div></div>`; bindTop(null);
     const seq = S.mdSeq = (S.mdSeq || 0) + 1, tk = S.token, alive = () => seq === S.mdSeq && tk === S.token && S.view === 'mdash';
     let r;
-    try { r = await api('daily', { date: S.mdDate || '', satPrev: 1 }); }   // v36.91 : 폰도 토요일
+    try { r = await api('daily', { date: S.mdDate || '', satPrev: 1, def: 'today' }); }   // v36.91 : 폰도 토요일
     catch (e) { if (alive()) $('.mdx-bd', main).innerHTML = '<div class="mdx-c mdx-wait">' + esc(e.message) + '</div>'; return; }
     if (!alive()) return;
     S.mdDate = r.date; if (Array.isArray(r.satDays)) S.ddSat = new Set(r.satDays); if (Array.isArray(r.dataDays)) S.ddData = new Set(r.dataDays); const staff = !!r.staff;
