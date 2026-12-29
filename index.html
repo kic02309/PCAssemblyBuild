@@ -4567,7 +4567,7 @@ html[data-theme=dark] .sp89-grid tr[style*="--gc"]>th,html[data-theme=dark] .sp6
 
 .fcchip{margin-left:auto;display:flex;align-items:center;gap:12px;min-height:44px;box-sizing:border-box;border-radius:12px;padding:8px 14px;font-size:13px;cursor:pointer;border:1.5px dashed #94a3b8;background:transparent;color:inherit;font-family:inherit}
 .fcchip.ok{background:#ecfdf5;border:1.5px solid #34d399}.fcchip.bad{background:#fef2f2;border:1.5px solid #f87171}.fcchip.old{opacity:.6}.fcchip.fcprev{margin-left:8px;border-style:solid;border-color:#cbd5e1}.fcchip.lock{border:1.5px solid #c7d2fe;background:#eef2ff;color:#3730a3}.fcchip.lock .muted{color:#6366f1}
-.fcchip small.fcms{color:#b45309;font-weight:700}.fcchip em{font-style:normal;font-weight:800;font-size:17px}.fcchip.ok em{color:#059669}.fcchip.bad em,.fcchip .r{color:#dc2626;font-weight:700}.fcchip small{color:#64748b;font-size:11px}
+.fcchip em{font-style:normal;font-weight:800;font-size:17px}.fcchip.ok em{color:#059669}.fcchip.bad em,.fcchip .r{color:#dc2626;font-weight:700}.fcchip small{color:#64748b;font-size:11px}
 .modal.modal.fcm{width:min(1560px,97vw)!important;max-width:97vw!important;height:min(940px,92vh)!important;max-height:92vh!important}.fcm{display:flex;flex-direction:column;box-sizing:border-box}.fcm>*{flex:none}.fcm #fcout{flex:1 1 auto;min-height:0;overflow:auto}.fcm .fc2ppl .fcppl{max-height:none}.fcm{width:min(1560px,97vw);max-height:92vh;overflow:auto}.fcm-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.fcm-h h3{margin:0}.fcm-h [data-n]{margin-left:auto}
 .fcin{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}.fcin textarea{flex:1;min-width:260px;height:64px;border:1.5px dashed #cbd5e1;border-radius:10px;padding:8px;font-size:12px}
 .fcopt{display:grid;gap:4px;font-size:12px}.fcopt label,.fccfg label{display:flex;gap:6px;align-items:center;justify-content:space-between}.fcopt input,.fccfg input{width:64px;padding:3px 6px}
@@ -9978,7 +9978,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v37.10';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v37.11';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -10463,14 +10463,15 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
   // 첫 화면 띠 : 21:00에 남을 대수 — 자세히 창의 '21:00 미완료'와 같은 계산 (야근조사 참여 인원 · 없으면 전원 연장)
   function fc21(s) {
     if (!s || !s.pl) return null; try { if ((!S.fcK || S.fcKDay !== S.today) && S.fc.last && S.fc.last.t === s.t) fcFromLast(); const K = S.fcK; if (!K || S.fcKDay !== S.today || fcFmt(K.now) !== s.t || K.repDate && K.repDate !== S.today) return null;
-      const Q = fcPlan(K, fcVol(K)), t = Q.close + 90, OC = fcOtCrew(K, Q), v = OC ? OC.at(t, 0) : Q.at(t, 0, Q.ot); return v == null ? null : { v: Math.round(v), fin: OC ? OC.fin : Q.fin, t, miss: OC ? OC.missTx && OC.missTx + ' 야근 미입력' : '야근조사 입력 전', by: OC ? OC.tx + ' 기준' + (OC.missTx ? ' · ' + OC.missTx + ' 미입력은 전원 가정' : '') : fcAllTx(Q.asm) + ' 연장 기준 (야근조사 입력 전)' }; } catch (e) { return null; } }
+      const Q = fcPlan(K, fcVol(K)), t = Q.close + 90, OC = fcOtCrew(K, Q), v = OC ? OC.at(t, 0) : Q.at(t, 0, Q.ot); return v == null ? null : { v: Math.round(v), fin: OC ? OC.fin : Q.fin, t, by: OC ? OC.tx + ' 기준' + (OC.missTx ? ' · ' + OC.missTx + ' 미입력은 전원 가정' : '') : fcAllTx(Q.asm) + ' 연장 기준 (야근조사 입력 전)' }; } catch (e) { return null; } }
   function fcChipHtml0() {
     const L = S.fc.snaps && S.fc.snaps[S.fc.snaps.length - 1], s = L && L.s, close = fcHm(fcCfg().close);
     if (fcLocked()) return `<button id="fcchip" class="fcchip lock" type="button" title="10시부터 상황판 붙여넣기 = 기록만 저장 · 예측은 ${esc(fcCfg().open)}부터"><b>⏱ 상황판 기록</b><span class="muted">${(() => { const n = (S.fc && S.fc.early) || 0; return n ? n + '회 저장 · ' : ''; })()}예측 ${esc(fcCfg().open)}부터</span></button>`;   // v33.99
     if (!s) return `<button id="fcchip" class="fcchip" type="button"><b>⏱ 마감 예측</b><span class="muted">관리툴 화면 붙여넣기</span></button>`;
     const stop = s.auto && fcNowM() - fcHm(s.t) > 45 && fcHm(s.t) < close, old = stop || !s.auto && (fcHm(fcFmt(new Date().getHours() * 60 + new Date().getMinutes())) - fcHm(s.t)) > 120, fins = (s.finU != null ? [s.finU] : [s.fin]).filter(v => v != null), bad = s.over > 0 || fins.some(v => v > close);
-    if (s.pl && s.pl.f != null) { const p = s.pl, z = p.lf ? fc21(s) : null;
-      return `<button id="fcchip" class="fcchip ${!p.lf ? 'ok' : p.l1 > 0 ? 'bad' : 'wn'}${old ? ' old' : ''}" type="button" title="${esc(L.by || '')} · ${esc(L.at || '')} · 예상 범위 ${p.l1}~${p.l2}대${z ? ' · 21시 = ' + esc(z.by) : ''}"><b>⏱ 마감 예측</b>${p.c != null ? `<span>시간당 <b>${p.c}대</b>${p.nd != null ? ` / 필요 ${p.nd}대` : ''}</span>` : ''}${z && z.v ? `<span>${fcCfg().close} 잔여 <b>${p.lf}대</b></span><span>${fcFmt(z.t)} 예상 잔여 <em>${z.v}대</em></span>${z.miss ? `<small class="fcms">${esc(z.miss)}</small>` : ''}` : `<span>완료 예상 <em>${fcTm(z ? z.fin : p.f)}</em></span><span>${p.lf ? '마감 시 ' + p.lf + '대 미완료' : '정시 마감 가능'}</span>`}<small>${esc(s.t)} 기준${s.auto ? (stop ? ' · 자동 갱신 멈춤' : ' · 자동') : old ? ' · 다시 붙여넣기' : ''}</small></button>`; }
+    if (s.pl && s.pl.f != null) { const p = s.pl, z = p.lf ? fc21(s) : null;   // v37.11 : 한 줄에 21:00 예상 잔여와 기준 시각만 (양매니저님 12/29) · 나머지는 마우스를 올리면
+      const tt = [p.c != null ? `시간당 ${p.c}대${p.nd != null ? ` / 필요 ${p.nd}대` : ''}` : '', p.lf ? `${fcCfg().close} 잔여 ${p.lf}대 (예상 범위 ${p.l1}~${p.l2}대)` : '정시 마감 가능', z ? '21:00 = ' + z.by : '', s.auto ? '자동 갱신' : '붙여넣기 ' + (L.by || '')].filter(Boolean).join('\n');
+      return `<button id="fcchip" class="fcchip ${!p.lf ? 'ok' : p.l1 > 0 ? 'bad' : 'wn'}${old ? ' old' : ''}" type="button" title="${esc(tt)}">${z && z.v ? `<span>${fcFmt(z.t)} 예상 잔여 <em>${z.v}대</em></span>` : p.lf && !z ? `<span>${fcCfg().close} 예상 잔여 <em>${p.lf}대</em></span>` : `<span>완료 예상 <em>${fcTm(z ? z.fin : p.f)}</em></span>`}<small>${esc(s.t)} 기준${stop ? ' · 갱신 멈춤' : old ? ' · 다시 붙여넣기' : ''}</small></button>`; }
     return `<button id="fcchip" class="fcchip ${bad ? 'bad' : 'ok'}${old ? ' old' : ''}" type="button" title="${esc(L.by || '')} · ${esc(L.at || '')}"><b>⏱ 마감 예측</b><span>종료 예상 <em>${fins.length > 1 && Math.abs(fins[1] - fins[0]) >= 5 ? fcFmt(fins[0]) + ' ~ ' + fcFmt(fins[1]) : fcFmt(fins[0])}</em></span><span class="${bad ? 'r' : ''}">${s.over > 0 ? '환산 ' + fcF1(s.over) + ' 이월 필요' : '마감 남는 물량 0'}</span><small>${esc(s.t)} 기준${s.extra ? ' · 추가 ' + s.extra + '대' : ''}${s.auto ? (stop ? ' · 자동 갱신 멈춤' : ' · 자동') : old ? ' · 다시 붙여넣기' : ''}</small></button>`;
   }
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#fcchip')) fcOpen(); });
