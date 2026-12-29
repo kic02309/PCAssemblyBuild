@@ -2025,7 +2025,7 @@ html[data-theme=dark] .ckr .m{color:#c3cad6}html[data-theme=dark] .kpi em,html[d
 
 /* v28.17 : 조립 야근 · 실제 평균 */
 .stat small.real,.stat .k .real{color:#0f766e}html[data-theme=dark] .stat small.real,html[data-theme=dark] .stat .k .real{color:#5eead4}
-#tops .otauto .ro{height:34px;min-width:64px;padding:0 8px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border:1.5px solid #c4b5fd;border-radius:8px;background:#f1ebff;color:#5b21b6;font-weight:700}html[data-theme=dark] #tops .otauto .ro{background:#2a2140;border-color:#5b4a8a;color:#c4b5fd}#tops .otauto label em{font-style:normal;font-size:11px;font-weight:800;color:#6d28d9;background:#f1ebff;border-radius:5px;padding:0 5px;margin-left:2px}html[data-theme=dark] #tops .otauto label em{background:#2a2140;color:#c4b5fd}
+#tops .otauto{cursor:help}#tops .otauto .ro{height:34px;min-width:64px;padding:0 8px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border:1.5px solid #c4b5fd;border-radius:8px;background:#f1ebff;color:#5b21b6;font-weight:700}html[data-theme=dark] #tops .otauto .ro{background:#2a2140;border-color:#5b4a8a;color:#c4b5fd}#tops .otauto label em{font-style:normal;font-size:11px;font-weight:800;color:#6d28d9;background:#f1ebff;border-radius:5px;padding:0 5px;margin-left:2px}html[data-theme=dark] #tops .otauto label em{background:#2a2140;color:#c4b5fd}
 #tops .asmset label em{font-style:normal;font-size:11px;font-weight:800;color:#6d28d9;background:#f1ebff;border-radius:5px;padding:0 5px;margin-left:2px}
 #tops .asmset input.min:disabled{background-color:#f1ebff!important;border-color:#c4b5fd!important;color:#5b21b6;opacity:1}
 .chip.asmc{background:#efe9ff;color:#5b21b6}.chip.hide{display:none}
@@ -10144,7 +10144,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v37.25';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v37.26';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -12088,7 +12088,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
       <div class="fld"><label>일수</label>${sel('days', [1, 0.5], D.half ? 0.5 : doc.days, x => x + '일', D.half)}</div>
       <div class="sep"></div>
       ${isManager() ? `<div class="fld"><label>야근</label>${sel('ot', C.OT_LIST, doc.ot, x => x + '분')}</div>
-      <div class="fld"><label>식사</label>${sel('meal', ['-', 'O', 'X'], doc.meal)}</div>` : (() => { const oc = D.pc && D.pc.otc ? D.pc.otc[S.date] : null, tip = oc != null ? '야근조사 최종 확정대로 자동 입력' : '야근조사가 최종 확정되면 자동으로 들어갑니다';   // v37.25 : 사원은 직접 입력 안 함
+      <div class="fld"><label>식사</label>${sel('meal', ['-', 'O', 'X'], doc.meal)}</div>` : (() => { const oc = D.pc && D.pc.otc ? D.pc.otc[S.date] : null, tip = (oc != null ? '야근조사대로 자동 입력' : '야근조사가 확정되면 자동 입력') + ' · 시간이 다르면 담당 매니저에게 문의';   // v37.25 : 사원은 직접 입력 안 함
         return `<div class="fld otauto" title="${tip}"><label>야근 <em>🔒 ${oc != null ? '야근조사' : '확정 전'}</em></label><div class="ro">${C.num(doc.ot)}분</div></div><div class="fld otauto" title="${tip}"><label>식사 <em>🔒 자동</em></label><div class="ro">${esc(doc.meal || '-')}</div></div>`; })()}
       <div class="fld"><label>실제야근</label><div class="ro" id="e4"></div></div>
       ${(() => { const am = D.pc && D.pc.asm ? D.pc.asm[S.date] : null, lock = am != null && !isManager();
@@ -12099,6 +12099,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
       <div class="fld"><label>기타시간 환산</label><div class="ro" id="w7"></div></div>`;
     $$('#tops input.min').forEach(i => { i.placeholder = i.classList.contains('oth') ? '＋ 입력' : '0'; const f = () => i.classList.toggle('has', !!+i.value); f(); i.addEventListener('input', f); });   // v28.17 : 넣은 칸만 노랗게
     $$('.oth').forEach(i => (i.onclick = () => othEditor(doc, i.dataset.k, { ro, title: dLabel(S.date) + ' 기타시간', onSave: () => { buildTops(); refreshCalc(); changed(); } })));
+    $$('#tops .otauto').forEach(x => (x.onclick = () => toast(x.title)));   // 눌러도 같은 안내
     if (ro) return;
     const bind = (id, fn) => ($('#' + id).onchange = e => { fn(e.target.value); changed(); });
     bind('kind', v => (doc.kind = v));
