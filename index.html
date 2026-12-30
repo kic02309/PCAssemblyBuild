@@ -6945,7 +6945,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
   // ------------------------------------------------------------ v34.56 : 토요 수당근무 조사 (조직도 형태 · 매니저 = 본인 그룹 · 팀장·관리자 = 전체 · 최종 확정 = 관리자)
   const SPG = ['1그룹', '2그룹', '3그룹', '4그룹', '라인', '제조', '안정화', '지원', '출력', '영상'];
   const SPC = { '1그룹': '#2563eb', '2그룹': '#e2701e', '3그룹': '#7c3aed', '4그룹': '#db2777', '라인': '#0891b2', '제조': '#a16207', '안정화': '#4d7c0f', '지원': '#64748b', '출력': '#c2410c', '영상': '#0f766e' };
-  const SPH = { 12: '#0369a1', 13: '#0e7490', 14: '#475569', 15: '#a14f06', 16: '#c2410c', 17: '#be123c', 18: '#6d28d9' };   // v34.83 : 마감 시간별 색 · v37.57 : 음영은 그룹 색 하나, 시간은 글씨 색으로만 (양매니저님 12/31)
+  const SPH = { 12: '#0369a1', 13: '#0e7490', 14: '#475569', 15: '#a14f06', 16: '#c2410c', 17: '#be123c', 18: '#6d28d9' };   // v34.83 : 마감 시간별 색 · v37.58 : 음영은 그룹 색 하나, 시간은 글씨 색으로만 (양매니저님 12/31)
   const sphS = h => SPH[h] ? `color:${SPH[h]} !important` : '';
   const spOffLab = k => !k ? k : ['일반', '휴가', '연차휴가'].includes(k) ? '연차' : k;   // v35.36 : 구분 '일반' = 연차 (일일 현황과 같은 이름)
   function spSat(off) { let d = L.spD; if (!d) { d = A.S.today; while (LC.dow(d) !== 6) d = LC.addDays(d, 1); } return off ? LC.addDays(d, off * 7) : d; }
@@ -7073,7 +7073,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
   // ------------------------------------------------------------ v35.32 : 평일 야근조사 (수당근무 조사와 같은 조직도 형태 · 19:30~22:00 · 20:30 넘으면 간식)
   const OTM = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150], OT_SNACK = 60;
   const otHm = m => { const t = 19 * 60 + 30 + m; return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
-  const otSty = m => { if (m == null) return ''; if (m === 0) return 'color:#64748b !important;font-weight:500';   // v35.40 : 야근 미참여 · v37.57 : 초록 대신 회색, 바탕은 그룹 색 (양매니저님 12/31)
+  const otSty = m => { if (m == null) return ''; if (m === 0) return 'color:#64748b !important;font-weight:500';   // v35.40 : 야근 미참여 · v37.58 : 초록 대신 회색, 바탕은 그룹 색 (양매니저님 12/31)
     const h = Math.floor((19 * 60 + 30 + m) / 60); return `color:${{ 19: '#334155', 20: '#1d4ed8', 21: '#6d28d9', 22: '#be185d' }[h] || '#334155'} !important`; };   // v35.33 : 시간대별 색 · v35.34 : 간식 표시 없음
   function otDay(off) { let d = L.otD || A.S.today; while (LC.dow(d) === 0 || LC.dow(d) === 6) d = LC.addDays(d, LC.dow(d) === 6 ? 2 : 1); if (!off) return d; const st = off > 0 ? 1 : -1; let k = Math.abs(off); while (k) { d = LC.addDays(d, st); if (LC.dow(d) !== 0 && LC.dow(d) !== 6) k--; } return d; }
   async function drawOt() {
@@ -10102,7 +10102,7 @@ html[data-theme=dark] .prep .tp{background:#1c2c47;color:#8ab8ff}
     const sKeys = Object.keys(sAll).sort((x, y) => /^(기타|증상 미기재)$/.test(x) - /^(기타|증상 미기재)$/.test(y) || sAll[y] - sAll[x]);
     // 종류 칸 아래 : 그 종류 안에서의 불량 구분 건수 · % (누르면 종류와 구분을 함께 거름)
     const cgBox = k => { const o = cgN(all.filter(r => r.kind === k)); return `<div class="pcg">${CG.map((g, i) => `<button type="button" data-pg="${k}|${g}" class="${o[g] ? '' : 'z'}${Z.fk === k && Z.fc === g ? ' on' : ''}" ${o[g] ? '' : 'disabled'}><span class="pcl ${CGC[i]}">${g}</span><b>${o[g] || 0}<small>건</small></b><em>${o[g] ? per(o[g], c[k]) : '-'}</em></button>`).join('')}</div>`; };
-    // v37.58 : 구분 · 증상도 종류별 구분처럼 건수 칸 아래에 이름 · 건수 · % 로 펼침 (양매니저님 12/31)
+    // v37.59 : 구분 · 증상도 종류별 구분처럼 건수 칸 아래에 이름 · 건수 · % 로 펼침 (양매니저님 12/31)
     const opBtn = (at, v, lab, cls, x, tot, on) => `<button type="button" ${at}="${esc(v)}" class="${x || on || !v ? '' : 'z'}${on ? ' on' : ''}" ${x || on || !v ? '' : 'disabled'}><span class="pcl ${cls}">${esc(lab)}</span><b>${x}<small>건</small></b><em>${x ? per(x, tot) : '-'}</em></button>`;
     const opBox = Z.op === 'c' ? `<div class="pcg pcx" role="group" aria-label="불량 구분">${opBtn('data-pf', '', '전체', '', kAll.length, kAll.length, !Z.fc)}${CG.map((g, i) => opBtn('data-pf', g, g, CGC[i], gAll[g] || 0, kAll.length, Z.fc === g)).join('')}</div>`
       : Z.op === 's' ? `<div class="pcg pcx" role="group" aria-label="증상">${opBtn('data-ps', '', '전체', '', sIn.length, sIn.length, !Z.fs)}${sKeys.map(g => opBtn('data-ps', g, g, SYC[g] || '', sAll[g], sIn.length, Z.fs === g)).join('')}</div>` : '';
@@ -28743,7 +28743,7 @@ html[data-theme=dark] .modal.fcm .fcc-tb .fcc-나머지 td{background:color-mix(
 html[data-theme=dark] .modal.fcm .fcc-tb td small,html[data-theme=dark] .modal.fcm .fcc-tb tr[class^=fcc-] td.w,html[data-theme=dark] .modal.fcm .fcc-tb td.w{color:#cbd5e1!important;opacity:1}html[data-theme=dark] .modal.fcm .fcc-tb td.a{color:#8fb4ff}html[data-theme=dark] .modal.fcm .fcc-tb td.s{color:#ffb454}html[data-theme=dark] .modal.fcm .fcc-tb td,html[data-theme=dark] .modal.fcm .fcc-tb th{border-color:#3a4150}
 html:not([data-theme=dark]) .modal.fcm .fcnote,html:not([data-theme=dark]) .modal.fcm td.fct2,html:not([data-theme=dark]) .modal.fcm .fc2pct em{color:#64748b}html[data-theme=dark] .modal.fcm td.fce.er{color:#ff9d94}html[data-theme=dark] .modal.fcm .fcp-c{color:#c4b5fd}html[data-theme=dark] .modal.fcm .fcc-c{opacity:1;color:#cbd5e1}
 </style>
-<style id="ot-v3757">/* v37.57 : 야근조사 · 수당근무 조사 — 한 줄의 바탕은 그룹 색 하나, 값은 글씨 색으로만 (양매니저님 12/31) */
+<style id="ot-v3758">/* v37.58 : 야근조사 · 수당근무 조사 — 한 줄의 바탕은 그룹 색 하나, 값은 글씨 색으로만 (양매니저님 12/31) */
 .spblk:not(.sum):not(.st) .spt td,.spblk:not(.sum):not(.st) .spt td.v{background:color-mix(in srgb,var(--gc) 6%,#fff)!important}.spblk:not(.sum):not(.st) .spt tr:has(td.pl) td{background:color-mix(in srgb,var(--gc) 10%,#fff)!important}.spblk:not(.sum):not(.st) .spt tr:has(td.mg) td{background:color-mix(in srgb,var(--gc) 16%,#fff)!important}
 .spblk:not(.sum):not(.st) .spt td.v.p{color:#c2410c}.spblk:not(.sum):not(.st) .spt td.v.t,html[data-theme=dark] .spblk:not(.sum):not(.st) .spt td.v.t{color:#1d4ed8}.spblk:not(.sum):not(.st) .spt td.v.off,html[data-theme=dark] .spblk:not(.sum):not(.st) .spt td.v.off{color:#c62828}.spblk:not(.sum):not(.st) .spt td.v.x{color:#64748b}.spblk:not(.sum):not(.st) .spt td.v select{color:inherit!important}
 .spsum .sphc span{background:#fff;border-color:#d9dee6;color:#475569}

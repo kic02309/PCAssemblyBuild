@@ -75,7 +75,7 @@
     const sKeys = Object.keys(sAll).sort((x, y) => /^(기타|증상 미기재)$/.test(x) - /^(기타|증상 미기재)$/.test(y) || sAll[y] - sAll[x]);
     // 종류 칸 아래 : 그 종류 안에서의 불량 구분 건수 · % (누르면 종류와 구분을 함께 거름)
     const cgBox = k => { const o = cgN(all.filter(r => r.kind === k)); return `<div class="pcg">${CG.map((g, i) => `<button type="button" data-pg="${k}|${g}" class="${o[g] ? '' : 'z'}${Z.fk === k && Z.fc === g ? ' on' : ''}" ${o[g] ? '' : 'disabled'}><span class="pcl ${CGC[i]}">${g}</span><b>${o[g] || 0}<small>건</small></b><em>${o[g] ? per(o[g], c[k]) : '-'}</em></button>`).join('')}</div>`; };
-    // v37.58 : 구분 · 증상도 종류별 구분처럼 건수 칸 아래에 이름 · 건수 · % 로 펼침 (양매니저님 12/31)
+    // v37.59 : 구분 · 증상도 종류별 구분처럼 건수 칸 아래에 이름 · 건수 · % 로 펼침 (양매니저님 12/31)
     const opBtn = (at, v, lab, cls, x, tot, on) => `<button type="button" ${at}="${esc(v)}" class="${x || on || !v ? '' : 'z'}${on ? ' on' : ''}" ${x || on || !v ? '' : 'disabled'}><span class="pcl ${cls}">${esc(lab)}</span><b>${x}<small>건</small></b><em>${x ? per(x, tot) : '-'}</em></button>`;
     const opBox = Z.op === 'c' ? `<div class="pcg pcx" role="group" aria-label="불량 구분">${opBtn('data-pf', '', '전체', '', kAll.length, kAll.length, !Z.fc)}${CG.map((g, i) => opBtn('data-pf', g, g, CGC[i], gAll[g] || 0, kAll.length, Z.fc === g)).join('')}</div>`
       : Z.op === 's' ? `<div class="pcg pcx" role="group" aria-label="증상">${opBtn('data-ps', '', '전체', '', sIn.length, sIn.length, !Z.fs)}${sKeys.map(g => opBtn('data-ps', g, g, SYC[g] || '', sAll[g], sIn.length, Z.fs === g)).join('')}</div>` : '';

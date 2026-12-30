@@ -174,7 +174,7 @@
   // ------------------------------------------------------------ v34.56 : 토요 수당근무 조사 (조직도 형태 · 매니저 = 본인 그룹 · 팀장·관리자 = 전체 · 최종 확정 = 관리자)
   const SPG = ['1그룹', '2그룹', '3그룹', '4그룹', '라인', '제조', '안정화', '지원', '출력', '영상'];
   const SPC = { '1그룹': '#2563eb', '2그룹': '#e2701e', '3그룹': '#7c3aed', '4그룹': '#db2777', '라인': '#0891b2', '제조': '#a16207', '안정화': '#4d7c0f', '지원': '#64748b', '출력': '#c2410c', '영상': '#0f766e' };
-  const SPH = { 12: '#0369a1', 13: '#0e7490', 14: '#475569', 15: '#a14f06', 16: '#c2410c', 17: '#be123c', 18: '#6d28d9' };   // v34.83 : 마감 시간별 색 · v37.57 : 음영은 그룹 색 하나, 시간은 글씨 색으로만 (양매니저님 12/31)
+  const SPH = { 12: '#0369a1', 13: '#0e7490', 14: '#475569', 15: '#a14f06', 16: '#c2410c', 17: '#be123c', 18: '#6d28d9' };   // v34.83 : 마감 시간별 색 · v37.58 : 음영은 그룹 색 하나, 시간은 글씨 색으로만 (양매니저님 12/31)
   const sphS = h => SPH[h] ? `color:${SPH[h]} !important` : '';
   const spOffLab = k => !k ? k : ['일반', '휴가', '연차휴가'].includes(k) ? '연차' : k;   // v35.36 : 구분 '일반' = 연차 (일일 현황과 같은 이름)
   function spSat(off) { let d = L.spD; if (!d) { d = A.S.today; while (LC.dow(d) !== 6) d = LC.addDays(d, 1); } return off ? LC.addDays(d, off * 7) : d; }
@@ -302,7 +302,7 @@
   // ------------------------------------------------------------ v35.32 : 평일 야근조사 (수당근무 조사와 같은 조직도 형태 · 19:30~22:00 · 20:30 넘으면 간식)
   const OTM = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150], OT_SNACK = 60;
   const otHm = m => { const t = 19 * 60 + 30 + m; return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
-  const otSty = m => { if (m == null) return ''; if (m === 0) return 'color:#64748b !important;font-weight:500';   // v35.40 : 야근 미참여 · v37.57 : 초록 대신 회색, 바탕은 그룹 색 (양매니저님 12/31)
+  const otSty = m => { if (m == null) return ''; if (m === 0) return 'color:#64748b !important;font-weight:500';   // v35.40 : 야근 미참여 · v37.58 : 초록 대신 회색, 바탕은 그룹 색 (양매니저님 12/31)
     const h = Math.floor((19 * 60 + 30 + m) / 60); return `color:${{ 19: '#334155', 20: '#1d4ed8', 21: '#6d28d9', 22: '#be185d' }[h] || '#334155'} !important`; };   // v35.33 : 시간대별 색 · v35.34 : 간식 표시 없음
   function otDay(off) { let d = L.otD || A.S.today; while (LC.dow(d) === 0 || LC.dow(d) === 6) d = LC.addDays(d, LC.dow(d) === 6 ? 2 : 1); if (!off) return d; const st = off > 0 ? 1 : -1; let k = Math.abs(off); while (k) { d = LC.addDays(d, st); if (LC.dow(d) !== 0 && LC.dow(d) !== 6) k--; } return d; }
   async function drawOt() {
