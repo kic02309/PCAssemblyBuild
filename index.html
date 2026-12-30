@@ -10336,7 +10336,7 @@ html[data-theme=dark] .prep .rc.w{border-color:#6b4a24}html[data-theme=dark] .pr
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v37.40';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v37.41';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -26918,10 +26918,10 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
       'CPU·보드':()=>many?{s:'CPU와 메인보드가',b:'서로 다른 세트'}:{p:['CPU',v,'메인보드',w],m:'ne'},'메모리':()=>many?{s:'메모리와 메인보드가',b:'서로 다른 세트'}:{p:['메모리',v,'메인보드',w],m:'ne'},'자료 부족':()=>i.need?.length?{s:srShort(i.need[0][1]),b:i.need[0][2]+' 필요'}:{s:t,b:'정보 없음'}};
     if(/^등록 /.test(i.k))return {s:'',b:t};
     const k=i.k.replace(/ 확인건$/,'').replace(/^메모리 개수 불가$/,'메모리 개수'),f=S[k];if(!f||i.lv==='miss'||i.lv==='etc'||many&&!/^(CPU·보드|메모리|자료 부족)$/.test(k))return null;
-    const q=i.qty,qn={'메모리 개수':['메모리','메인보드 슬롯'],'SSD 개수':['M.2 SSD','메인보드 슬롯'],'SATA 개수':['SATA 장치','메인보드 포트']}[k],o=q&&qn?{p:[qn[0],q.tot+'개',qn[1],q.cap+'개'],m:'gt',note:q.spare?`${q.nb}대에 꽂고 ${q.over}개 남음 · 여분인지 확인`:q.nb+'대 합계'}:f();return /undefined|NaN/.test(JSON.stringify(o))?null:o;}
+    const q=i.qty,qn={'메모리 개수':['메모리','메인보드 슬롯'],'SSD 개수':['M.2 SSD','메인보드 슬롯'],'SATA 개수':['SATA 장치','메인보드 포트']}[k],o=q&&qn?{p:[qn[0],q.tot+'개',qn[1],q.cap+'개'],m:'gt',note:q.spare?`${q.nb}대에 꽂고 ${q.over}개 남음 · 여분인지 확인`:q.nb+'대 합계'}:f();if(i.say)o.note=i.say;return /undefined|NaN/.test(JSON.stringify(o))?null:o;}
   const SR_AR='<svg class="ar" viewBox="0 0 26 12" aria-hidden="true"><path d="M1 6h22M18 1.5 23.5 6 18 10.5"/></svg>',SR_NE='<svg class="ar ne" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8"/><path d="M5.6 7.2h6.8M5.6 10.8h6.8M11 4.9 7 13.1"/></svg>';
   const srSayTx=i=>{const y=srSay(i);return y?`<span class="vs">${y.p?`${esc(y.p[0])} <b>${esc(y.p[1])}</b>${y.m==='ne'?SR_NE:SR_AR}${esc(y.p[2])} <b>${esc(y.p[3])}</b>`:`${esc(y.s)} <b>${esc(y.b)}</b>`}${y.note?`<i class="nt"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2v4.2a2 2 0 0 0 2 2h5M7.2 5.8 9.8 8.2 7.2 10.6"/></svg>${esc(y.note)}</i>`:''}</span>`:'';};
-  function srCatOf(i){if(i.lv==='miss')return 'miss';if(i.qty?.spare)return 'ask';if(i.k==='CPU·보드 불일치'&&/^CPU 1700 \/ 보드 1851/.test(i.t)&&/Ultra|울트라/i.test(i.p?.[0]?.[1]||'')){i.lv='chk';return 'self';}if(i.lv==='unk'||i.lv==='etc'||/^(SSD|SATA) 개수/.test(i.k)&&!i.sure)return 'self';const h=i.past?.res;return i.lv==='bad'||i.sure||srHard(i)?(h==='fit'?'ask':'no'):h==='no'?'no':'ask';}
+  function srCatOf(i){if(i.lv==='miss')return 'miss';if(i.ask)return i.past?.res==='no'?'no':'ask';if(i.qty?.spare)return 'ask';if(i.k==='CPU·보드 불일치'&&/^CPU 1700 \/ 보드 1851/.test(i.t)&&/Ultra|울트라/i.test(i.p?.[0]?.[1]||'')){i.lv='chk';return 'self';}if(i.lv==='unk'||i.lv==='etc'||/^(SSD|SATA) 개수/.test(i.k)&&!i.sure)return 'self';const h=i.past?.res;return i.lv==='bad'||i.sure||srHard(i)?(h==='fit'?'ask':'no'):h==='no'?'no':'ask';}
   // v37.02 : 세트 주문 — 메인보드가 서로 다르거나 베어본(보드·케이스·전원 일체)가 같이 있으면, 맞는 부품끼리 짝을 지어 보고 짝이 다 맞으면 '안 맞음'에서 뺌. 조립 대수 = 상황판 수량(조립비 개수와 같음, 12/29 확인)
   const srSock=n=>/Z890|B860|H810/.test(n)?'1851':/Z[67]90|B[67]60|H[67]70|H610|W680/.test(n)?'1700':/A[45]20|B[45]50|X[45]70|[AX]300/.test(n)?'AM4':/A620|B650|B840|B850|X670|X870|X600/.test(n)?'AM5':'';
   const srCpu=n=>{const a=/라이젠/.test(n)&&n.match(/\b([3-9])\d{3}(X3D2?|GE?|XT|X|F)?\b/),t=n.match(/Ultra\s*\d[^\d]*?(\d{3})(K?F?)\b/i)||n.match(/i[3579]-(1[2-4]\d{3})(K?F?S?)\b/);return a?{sock:/[345]/.test(a[1])?'AM4':'AM5',ig:/[345]/.test(a[1])?/^G/.test(a[2]||''):a[2]!=='F'}:t?{sock:/Ultra/i.test(n)?'1851':'1700',ig:!/F/.test(t[2]||'')}:{sock:'',ig:true};};
@@ -26942,7 +26942,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
   // v37.04 : 관리툴 · 쇼핑몰 사양을 못 읽는 제품 — 제조사 · 쇼핑몰에서 확인한 값 (12/29). m2/sata = 개수, eps = CPU 보조전원 핀, rad = 수랭 열, h/ch = 쿨러 높이/케이스 한도 mm, psu = 파워 규격
   const SR_SPEC=[[/MAG B860M 박격포/,{m2:3,sata:4}],[/MEG X870E 에이스 맥스/,{m2:5,sata:4}],[/PRO B860M-A WIFI6E/,{m2:3,sata:4}],[/PRO B760M-E DDR4/,{m2:1,sata:4}],[/H610M K D4/,{m2:1,sata:2}],[/H610M H V2 D4/,{m2:1,sata:4}],
     [/PRIME B860M-KS?(?![\w-])/,{m2:2,sata:4}],[/PRIME H610M-K D4/,{m2:1,sata:4}],[/Z890 AORUS ELITE WIFI7 PLUS/,{m2:4,sata:4}],[/B860 AORUS ELITE WIFI7 ICE/,{m2:3,sata:4}],[/B550M X AORUS ELITE WIFI7/,{m2:2,sata:4}],[/마일스톤 H610M 2\.5G V3/,{m2:1,sata:4,eps:8}],[/B860M-HDVP/,{m2:2,sata:4}],[/B850M FORCE V2/,{m2:3,sata:4}],[/B650M Pro-A Gen5/,{m2:3,sata:4}],
-    [/Classic II EV .*\[750W\]/,{psu:'ATX'}],[/D7 Mesh 세븐팬/,{psu:'ATX'}],[/DS900 ARGB/,{psu:'ATX'}],[/GUARDIAN 5000M BTF/,{psu:'ATX'}],[/Antec\] Ultra 360/,{rad:3}],[/발키리\] MA360/,{rad:3}],[/CHRONIX V3/,{rad:3}]];
+    [/Classic II EV .*\[750W\]/,{psu:'ATX'}],[/Classic II EV .*\[(850|1000)W\].*풀모듈러/,{psu:'ATX',eps:16}],[/NEW FOCUS V4 GOLD .*GX-(850|1000)/,{psu:'ATX',eps:16}],[/Classic II 80PLUS GOLD 풀모듈러 ATX3\.1.*\[(850|1050)W/,{psu:'ATX',eps:16}],[/MWE GOLD V2 풀모듈러 ATX3\.0.*\[1250W\]/,{psu:'ATX',eps:16}],[/WIZMAX 우퍼 딥톤/,{psu:'ATX'}],[/D7 Mesh 세븐팬/,{psu:'ATX'}],[/DS900 ARGB/,{psu:'ATX'}],[/GUARDIAN 5000M BTF/,{psu:'ATX'}],[/Antec\] Ultra 360/,{rad:3}],[/발키리\] MA360/,{rad:3}],[/CHRONIX V3/,{rad:3}]];
   const srKey=n=>String(n||'').replace(/[★▶◀].*$/,'').replace(/\([^)]*\)?|\[(벌크|블랙|화이트|미들타워|미니타워|빅타워|CPU쿨러)[^\]]*\]?/g,'').replace(/\s+/g,' ').trim().slice(0,120);
   const srSpec=(n,X)=>Object.assign({},(SR_SPEC.find(r=>r[0].test(n))||[])[1],(X||{})[srKey(n)]);
   // 입력 칸 : [이름, 앞 글자, 뒤 글자, 최소, 최대]
@@ -26978,8 +26978,30 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
   function srQty(x){const mb=(x.parts||[]).filter(p=>p[0]==='메인보드'),nb=mb.reduce((s,p)=>s+(Number(p[3])||0),0);if(nb<2)return;
     x.issues=(x.issues||[]).filter(i=>{if(!/^(메모리|SSD|SATA) 개수/.test(i.k))return true;const n=[...String(i.t||'').matchAll(/([\d.]+)\s*개/g)].map(m=>Number(m[1]));if(n.length<2)return true;
       const tot=Math.round(n[0]*nb),cap=n[1]*nb;if(tot<=cap)return false;i.qty={tot,cap,nb,over:tot-cap,spare:mb.length===1&&tot-cap<nb};if(i.qty.spare)i.lv='chk';return true;});}
+  // v37.41 : 담당자 특이사항 반영 (12/30) — 관리툴 사양 칸이 실제와 다른 제품 바로잡기 · 구성이 다른 여러 대는 수량이 같은 부품끼리만 비교 · 별도 발송 메모리 · EEB 보드 · 내장그래픽 있는 라이젠
+  const SR_CODE={'1395037':{eps:16}};   // 650W를 사면 750W로 나가는 행사 상품 (담당자 확인). 행사가 끝나면 이 줄을 지움
+  const srPin=t=>/3개/.test(t)?24:/8\+8|\)? ?2개/.test(t)?16:/8\+4|8핀[^(]*, *4핀/.test(t)?12:/8|4\+4/.test(t)?8:4;
+  function srSure(x,X){const L=x.parts||[],of=k=>L.filter(p=>p[0]===k),N=a=>a.reduce((s,p)=>s+(Number(p[3])||0),0),mb=of('메인보드'),nb=N(mb)||1,row=(k,n)=>of(k).find(p=>p[2]===n),sp=(k,n)=>Object.assign({},srSpec(n,X),SR_CODE[(row(k,n)||[])[1]]);
+    // 같은 본체의 부품인가 : 본체 종류마다 대수가 다르고 그 부품 수량도 똑같이 나뉠 때만 판단. 모르면 null
+    const same=(K,b,o)=>{if(mb.length<2)return true;const q=a=>a.map(p=>Number(p[3])).sort().join(),O=of(K),B=row('메인보드',b[1]),R=row(K,o[1]);return !B||!R||new Set(mb.map(p=>Number(p[3]))).size<mb.length||q(O)!==q(mb)?null:Number(B[3])===Number(R[3]);};
+    const RK={'미니ITX':0,'M-ATX':1,ATX:2,'E-ATX':3,CEB:3,EEB:4},list=t=>String(t||'').split(/[·,]/).map(v=>v.trim()).filter(Boolean);
+    const RULE=[[/^보조 [48]핀/,'파워',(b,o)=>(sp('파워',o[1]).eps||srPin(o[2]))<(sp('메인보드',b[1]).eps||srPin(b[2])),(b,o)=>`보드 ${b[2]} / 파워 ${o[2]}`],
+      [/^보드·케이스 크기/,'케이스',(b,o)=>!(RK[b[2]]<=Math.max(-1,...list(o[2]).map(v=>RK[v]??-1))),(b,o)=>`보드 ${b[2]} / 케이스 ${o[2]}`],[/^C타입/,'케이스',()=>true,null]];
+    x.issues=(x.issues||[]).filter(i=>{const P=k=>(i.p||[]).filter(p=>p[0]===k);
+      if(i.k==='파워 크기 확인건'){const K=P('케이스'),W=P('파워'),left=K.filter(k=>{const v=sp('케이스',k[1]).psu;return !v||W.some(w=>!list(w[2]).includes(v));});return !K.length||left.length>0;}
+      if(i.k==='그래픽카드 없음'){const c=P('CPU');if(!c.length)return true;const k=c.filter(p=>!/라이젠[^(]*\b\d{4}G[ET]?\b/.test(p[1]));if(k.length)i.p=i.p.filter(p=>p[0]!=='CPU'||k.includes(p));return k.length>0;}
+      if(mb.length===1&&/^메모리 (불일치|개수)/.test(i.k)){const D=n=>(String(n).match(/DDR[345]/)||[])[0],lap=p=>/노트북용|SO-?DIMM/i.test(p[2]),bad=(x.issues.find(z=>z.k==='메모리 불일치')||{}).p||[],w=(bad.find(p=>p[0]==='메인보드')||[])[2],M=of('메모리'),good=M.filter(p=>D(p[2])===w&&!lap(p)),rest=M.filter(p=>!good.includes(p));
+        if(w&&N(good)>=nb&&rest.length){if(/불일치/.test(i.k)){if(rest.every(lap))return false;i.lv='chk';i.ask=1;i.say='맞는 메모리가 따로 있음 · 별도 발송분인지 확인';}
+          else{const c=Number((String(i.t).match(/슬롯 ([\d.]+)/)||[])[1]);if(c&&N(good)<=c*nb)return false;}}
+        return true;}
+      const r=RULE.find(z=>z[0].test(i.k));if(!r)return true;const B=P('메인보드'),O=P(r[1]);if(!B.length||!O.length)return true;
+      const all=B.flatMap(b=>O.map(o=>[b,o,same(r[1],b,o)])),pr=all.filter(([b,o,m])=>m!==false&&r[2](b,o));if(!pr.length)return false;
+      if(pr.length<all.length&&r[3]){i.p=[...new Set(pr.flatMap(([b,o])=>[b,o]))];i.t=[...new Set(pr.map(([b,o])=>r[3](b,o)))].join(' · ');}
+      if(pr.every(q=>q[2]===null)&&!B.some(b=>of(r[1]).every(o=>pr.some(q=>q[0][1]===b[1]&&q[1][1]===o[2])))){i.ask=1;i.lv='chk';i.say='구성이 다른 여러 대 · 어느 본체 부품인지 확인';}
+      if(r[1]==='케이스'&&r[3]&&pr.every(([b,o])=>b[2]==='EEB'&&/E-ATX/.test(o[2]))){i.ask=1;i.lv='chk';i.say='EEB는 E-ATX급 크기 · 나사 위치 확인';}
+      return true;});}
   function srAutoSet(P,a){if(!(a&&P.scope!=='all'&&(a.rows||[]).length+Object.keys(a.count||{}).length)){P.auto=null;return;}
-    P.specOk=!!a.spec;const fx=[];a.rows=(a.rows||[]).filter(x=>{const h=(x.issues||[]).length;srSets(x,P.rows.find(o=>o.no===x.no)?.board?.qty);srFill(x,a.spec);srQty(x);if(h&&!x.issues.length){fx.push(x.no);return false;}return true;});
+    P.specOk=!!a.spec;const fx=[];a.rows=(a.rows||[]).filter(x=>{const h=(x.issues||[]).length;srSets(x,P.rows.find(o=>o.no===x.no)?.board?.qty);srFill(x,a.spec);srQty(x);srSure(x,a.spec);if(h&&!x.issues.length){fx.push(x.no);return false;}return true;});
     for(const x of a.rows){for(const i of x.issues||[]){const r=(x.res||{})[i.k];i.res=r&&r.t===i.t?r:null;i.past=(x.past||{})[i.k]||null;i.cat=srCatOf(i);if(i.cat==='no'&&i.lv==='chk')i.lv='bad';}
       const o=i=>SR_CO.indexOf(i.cat);x.issues.sort((p,q)=>o(p)-o(q)||(p.cat==='miss'?0:srKo(p.k)-srKo(q.k)));}
     P.auto={run:a.run,count:{...(a.count||{}),ok:(Number(a.count?.ok)||0)+fx.length},boardAt:a.boardAt||'',fixed:new Set((a.fixed||[]).concat(fx)),map:Object.fromEntries((a.rows||[]).map(x=>[x.no,x]))};
