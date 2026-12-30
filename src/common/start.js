@@ -5,7 +5,7 @@
   async function satPop() {
     if (!S.me || isRO()) return; let r; try { r = await api('satPlan', { op: 'pop' }); } catch (e) { return; }
     const x = (r.list || [])[0]; if (!x) return;
-    const C = { '1그룹': '#2563eb', '2그룹': '#059669', '3그룹': '#7c3aed', '4그룹': '#db2777', '라인': '#0891b2', '제조': '#a16207', '안정화': '#4d7c0f', '지원': '#64748b', '출력': '#c2410c', '영상': '#0f766e' };
+    const C = { '1그룹': '#2563eb', '2그룹': '#e2701e', '3그룹': '#7c3aed', '4그룹': '#db2777', '라인': '#0891b2', '제조': '#a16207', '안정화': '#4d7c0f', '지원': '#64748b', '출력': '#c2410c', '영상': '#0f766e' };
     const me = S.me.name, myP = x.pay.find(p => p[0] === me), myD = x.duty.some(p => p[0] === me), dd = x.d;
     // v34.87 : 팝업 간소화 — 본인 상태 크게 · 그룹별 한 줄(펼치기 없음) · 수당은 끝나는 시각별 묶음
     const GO = ['1그룹', '2그룹', '3그룹', '4그룹', '라인', '제조', '안정화', '지원', '출력', '영상'], go = g => (GO.indexOf(g) + 1) || 99;
