@@ -5,7 +5,7 @@
   let A = null;
   const $ = (s, el) => (el || document).querySelector(s), $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const KC = { '추천': '#db2777', '웍스': '#9333ea', '일반': '#4f46e5', '특수': '#a16207' }, KINDS = Object.keys(KC);
+  const KC = { '추천': '#16a34a', '웍스': '#d97706', '일반': '#3b82f6', '특수': '#e11d48' }, KINDS = Object.keys(KC);
   const HEAD = ['상황판 날짜', '선출고 주문번호', '조립 종류', '대수', '모델', 'CPU', '메인보드', '메모리', '그래픽카드', '저장장치', 'CPU쿨러', '케이스', '파워', '기타', '변경으로 빠진 부품', '비고'], PART = HEAD.slice(5, 14);
   const Z0 = () => ({ main: null, data: null, at: 0, seq: 0, mode: '일간', day: null, ym: null, year: null, range: null, fk: '', fc: '', fs: '', st: false, op: '', q: '', init: false });
   let Z = Z0();

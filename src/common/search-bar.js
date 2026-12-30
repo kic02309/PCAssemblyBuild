@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const $ = (s,el) => (el||document).querySelector(s);
-  const groupColors={'1그룹':'#547ed7','2그룹':'#e2701e','3그룹':'#8655d9','4그룹':'#ce4189','라인':'#0792ae','제조':'#a57520','안정화':'#528721','지원':'#66778f','출력':'#d76022','출력·지원':'#d76022'};
+  const groupColors={'1그룹':'#547ed7','2그룹':'#119c79','3그룹':'#8655d9','4그룹':'#ce4189','라인':'#0792ae','제조':'#a57520','안정화':'#528721','지원':'#66778f','출력':'#d76022','출력·지원':'#d76022'};
   const clean=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
   const lab=s=>/^\d{4}-\d\d$/.test(s)?s.slice(0,4)+'년 '+(+s.slice(5))+'월':/^\d{4}-\d\d-\d\d$/.test(s)?s.slice(0,4)+'년 '+(+s.slice(5,7))+'월 '+(+s.slice(8))+'일':String(s||'—');
   const wrapButton=(txt,cl,attrs)=>`<button type="button" class="${cl}" ${attrs||''}>${txt}</button>`;

@@ -59,7 +59,7 @@
   // v34.88 : 관리툴 미등록 팝업 — 업데이트 담당자 한 명만 확인 · 메시지 복사 · 취소된 것만 삭제
   root.lvUnregPop=async function(A){
    let r;try{r=await A.api('lvUnreg',{op:'list'});}catch(e){return;}
-   const L0=r.list||[];if(!L0.length)return;const esc=A.esc,GC={'1그룹':'#2563eb','2그룹':'#e2701e','3그룹':'#7c3aed','4그룹':'#db2777','라인':'#0891b2','제조':'#a16207','안정화':'#4d7c0f','지원':'#64748b','출력':'#c2410c'},GO=Object.keys(GC);
+   const L0=r.list||[];if(!L0.length)return;const esc=A.esc,GC={'1그룹':'#2563eb','2그룹':'#059669','3그룹':'#7c3aed','4그룹':'#db2777','라인':'#0891b2','제조':'#a16207','안정화':'#4d7c0f','지원':'#64748b','출력':'#c2410c'},GO=Object.keys(GC);
    const W='일월화수목금토',md=d=>+d.slice(5,7)+'/'+ +d.slice(8)+'('+W[new Date(d+'T00:00:00').getDay()]+')',kn=k=>k==='주말근무'?'토요근무':k==='대체주휴일'?'대체휴무':k==='연차휴가'?'연차':k;
    const gs=[...new Set(L0.map(x=>x.grp))].sort((a,b)=>((GO.indexOf(a)+1)||99)-((GO.indexOf(b)+1)||99));
    const ppl=new Set(L0.map(x=>x.name)).size;
