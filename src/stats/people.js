@@ -118,7 +118,7 @@
     const P = S._ppl, g = S.pG || '', f = S.pF || '', targetYm = (S._pplTargets || {}).ym, teamTarget = targetYm && goalOf(targetYm).team;
     const rows = PF.filter(pBase())
       .sort((a, b) => (P.groups.indexOf(a.grp) - P.groups.indexOf(b.grp)) || listRank(a) - listRank(b) || (a.empno ? String(a.empno).padStart(12, '0') : '999999999999').localeCompare((b.empno ? String(b.empno).padStart(12, '0') : '999999999999')) || a.name.localeCompare(b.name, 'ko'));
-    const acc = x => !x.acct ? '<span class="muted">미등록</span>' : (x.acct.role !== '일반' ? '<span class="rtag">' + esc(x.acct.role) + '</span> ' : '') + (x.acct.nopin ? '<span class="rtag" style="background:#fff2ed;color:#c83229">비밀번호 없음</span>' : x.acct.tmp ? '<span class="rtag">임시 비밀번호</span>' : '등록됨');
+    const acc = x => !x.acct ? '<span class="muted">미등록</span>' : (x.acct.role !== '일반' ? '<span class="rtag">' + esc(x.acct.role) + '</span> ' : '') + (x.acct.nopin ? '<span class="rtag" style="background:#fdecea;color:#c62828">비밀번호 없음</span>' : x.acct.tmp ? '<span class="rtag">임시 비밀번호</span>' : '등록됨');
     $('#pbody').innerHTML = `<div class="toolbar">
         <input id="pq" placeholder="이름 검색" value="${esc(S.pQ || '')}" style="width:150px">
         <span class="pgch">${[''].concat(P.groups).map(x => { const on = x ? g.split(',').includes(x) : !g; return `<button type="button" data-pgc="${esc(x)}" class="${on ? 'on' : ''}">${x ? gdot(x) : '전체 그룹'}</button>`; }).join('')}</span>
@@ -138,7 +138,7 @@
         ${P.extra.map(u => `<tr><td><b>${esc(u.name)}</b></td><td>${esc(u.group)}</td><td>${esc(u.role)}</td><td class="num">${u.days}</td><td>${esc(u.last || '-')}</td>
           <td style="white-space:nowrap">${isAdm0() && !isRO() ? `<button data-rn="${esc(u.id)}">이름 바꾸기</button>${u.role === '일반' ? ` <button class="danger" data-ud="${esc(u.id)}">계정 삭제</button>` : ''}` : ''}</td></tr>`).join('')}</tbody></table></div>` : ''}
       ${isAdm0() && !isRO() ? `<div class="card vwcard" style="margin-top:14px"><h4 style="margin:0 0 4px">👁 보기 전용 계정 <span class="muted">명단 밖 · 이사님 등 · 볼 수만 있고 명단 · 조직도 · 업무 현황 · 통계 · 연차에는 안 나옴</span></h4>
-        <div class="muted" style="font-size:13px;margin-bottom:10px">보안을 위해 <b>새 보기 전용 계정은 만들 수 없습니다</b> (v29.70). 지금 있는 계정의 비밀번호 초기화 · 빼기만 됩니다.</div>
+        <div class="muted" style="font-size:12.5px;margin-bottom:10px">보안을 위해 <b>새 보기 전용 계정은 만들 수 없습니다</b> (v29.70). 지금 있는 계정의 비밀번호 초기화 · 빼기만 됩니다.</div>
         <table class="list"><thead><tr><th>이름</th><th>상태</th><th>마지막 로그인</th><th></th></tr></thead><tbody>
         ${(P.viewers || []).map(v => `<tr><td><b>${esc(v.name)}</b></td><td>${v.reg ? (v.tmp ? '<span class="lst">임시 비밀번호</span>' : '<span class="lst ok">등록됨</span>') : '<span class="muted">등록 전 (등록 불가)</span>'}</td><td class="muted">${esc(v.last ? v.last.slice(5, 16).replace('T', ' ') : '-')}</td>
           <td style="white-space:nowrap">${v.reg ? `<button data-vp="${esc(v.id)}" data-vn="${esc(v.name)}">비밀번호 초기화</button> ` : ''}<button class="danger" data-vd="${esc(v.name)}">빼기</button></td></tr>`).join('') || '<tr><td colspan="4" class="muted" style="padding:12px">없음</td></tr>'}</tbody></table></div>` : ''}

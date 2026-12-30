@@ -83,7 +83,7 @@
     const ADJ = {}; items.forEach(it => { if (it._adj) ADJ[it.date] = it._adj; });
     main.innerHTML = `<div class="pgb pmon">
     <div class="toolbar">
-      <b style="font-size:14px">${esc(r.user.name)}</b><span class="muted">${esc(r.user.group)}</span>
+      <b style="font-size:15px">${esc(r.user.name)}</b><span class="muted">${esc(r.user.group)}</span>
       <div class="seg">
         ${[['month', '월별'], ['range', '월범위'], ['year', '연간']].map(([k, t]) => '<button data-pmode="' + k + '" class="' + (state.mode === k ? 'on' : '') + '">' + t + '</button>').join('')}
       </div>
