@@ -44,8 +44,7 @@
     const end=[...new Set(u.map(x=>x.to))].sort().pop();if(!end)return null;const a=u.filter(x=>x.to===end),start=a[0]?.from;if(locs.some(p=>!a.some(x=>x.p===p&&x.from===start)))return null;return {qty:a.reduce((n,x)=>n+Number(x.qty),0),from:start,to:end};
   }
   // v33.64 : 소모품 — 그룹별 배경색 · 호수별 색
-  const SPGC={'1그룹':'#3b82f6','2그룹':'#10b981','3그룹':'#8b5cf6','4그룹':'#ec4899','제조파트':'#f59e0b','안정화파트':'#06b6d4','안정화':'#06b6d4','서비스팀':'#64748b','파렛트 보관':'#94a3b8'};
-  const spGc=n=>SPGC[String(n||'').trim()]||'#94a3b8';
+  const spGc=n=>gcol(String(n||'').trim().replace(/파트$/,''));   // v37.47 : 조직도와 같은 그룹 색
   const SPSC={'40호':'#0d9488','60호':'#ea580c','80호':'#4338ca'};
   const spSc=s=>SPSC[String(s||'').trim()]||'';
   const spSpecTh=s=>{const c=spSc(s.s);return c?`<span class="sp64-spec" style="--sc:${c}">${esc(s.s)}</span>`:esc(s.s||'수량');};
