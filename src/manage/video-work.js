@@ -56,7 +56,7 @@
     const defD = today >= D.period.start && today <= D.period.end ? today : D.period.end < today ? D.period.end : D.period.start;
     main.innerHTML = pageHead('영상업무 <small class="muted" style="font-size:14px;font-weight:500">월간 업무표</small>', '', adm ? '<button id="wtcfg">⚙ 업무표 사용 설정</button>' : '') + `<div class="pgb wtpg">
       <div class="toolbar">
-        ${L.length > 1 || isManager() ? `<select id="wtu">${L.map(w => `<option value="${w.id}" ${w.id === D.user.id ? 'selected' : ''}>${esc(w.name)} · ${esc(w.group)}${w.to ? ' (' + ymLabel(w.to) + '까지)' : ''}</option>`).join('')}</select>` : `<b style="font-size:15px">${esc(D.user.name)}</b><span class="muted">${esc(D.user.group)}</span>`}
+        ${L.length > 1 || isManager() ? `<select id="wtu">${L.map(w => `<option value="${w.id}" ${w.id === D.user.id ? 'selected' : ''}>${esc(w.name)} · ${esc(w.group)}${w.to ? ' (' + ymLabel(w.to) + '까지)' : ''}</option>`).join('')}</select>` : `<b style="font-size:14px">${esc(D.user.name)}</b><span class="muted">${esc(D.user.group)}</span>`}
         <button id="wtp">‹</button><select id="wtym">${periodOptions(ym)}</select><button id="wtn">›</button>${periodChip(D.period)}
         ${D.on ? '<span class="chip open">업무표 사용 중</span>' : '<span class="chip none">이 달은 업무표 미사용 (수량 입력 달)</span>'}
         <span style="flex:1"></span>${ed ? '' : '<span class="chip none">보기 전용</span>'}<button class="primary" id="wtxl">⬇ 엑셀 (업무표 모양)</button>
