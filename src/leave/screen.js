@@ -174,8 +174,8 @@
   // ------------------------------------------------------------ v34.56 : 토요 수당근무 조사 (조직도 형태 · 매니저 = 본인 그룹 · 팀장·관리자 = 전체 · 최종 확정 = 관리자)
   const SPG = ['1그룹', '2그룹', '3그룹', '4그룹', '라인', '제조', '안정화', '지원', '출력', '영상'];
   const SPC = { '1그룹': '#2563eb', '2그룹': '#e2701e', '3그룹': '#7c3aed', '4그룹': '#db2777', '라인': '#0891b2', '제조': '#a16207', '안정화': '#4d7c0f', '지원': '#64748b', '출력': '#c2410c', '영상': '#0f766e' };
-  const SPH = { 12: ['#e0f2fe', '#0369a1'], 13: ['#ccfbf1', '#0f766e'], 14: ['#dcfce7', '#15803d'], 15: ['#fef3c7', '#b45309'], 16: ['#ffedd5', '#c2410c'], 17: ['#ffe4e6', '#be123c'], 18: ['#ede9fe', '#6d28d9'] };   // v34.83 : 마감 시간별 색
-  const sphS = h => SPH[h] ? `background:${SPH[h][0]} !important;color:${SPH[h][1]} !important;border-color:${SPH[h][0]}` : '';
+  const SPH = { 12: '#0369a1', 13: '#0e7490', 14: '#475569', 15: '#a14f06', 16: '#c2410c', 17: '#be123c', 18: '#6d28d9' };   // v34.83 : 마감 시간별 색 · v37.57 : 음영은 그룹 색 하나, 시간은 글씨 색으로만 (양매니저님 12/31)
+  const sphS = h => SPH[h] ? `color:${SPH[h]} !important` : '';
   const spOffLab = k => !k ? k : ['일반', '휴가', '연차휴가'].includes(k) ? '연차' : k;   // v35.36 : 구분 '일반' = 연차 (일일 현황과 같은 이름)
   function spSat(off) { let d = L.spD; if (!d) { d = A.S.today; while (LC.dow(d) !== 6) d = LC.addDays(d, 1); } return off ? LC.addDays(d, off * 7) : d; }
   async function drawSatPay() {
@@ -253,7 +253,7 @@
         if (duty.has(x.n)) { const al = (r.alt || {})[x.n];   // v35.60 : 토요근무 → 수당 전환 (대체일이 오늘 이후일 때만)
           v = ed && al ? `<td class="v t"><select data-spc="${A.esc(x.n)}"><option value="">토요근무</option>${al > (r.today || '') ? `<option value="conv">💰 수당 전환 (18시까지) · 대체 ${+al.slice(5, 7)}/${+al.slice(8)} 삭제</option>` : `<option value="" disabled>수당 전환 불가 (대체휴무 사용 ${+al.slice(5, 7)}/${+al.slice(8)})</option>`}</select></td>` : '<td class="v t">토요근무</td>'; /* v35.77 : 대체휴무 사용자 안내 */ tot.duty++; dk++; }
         else if (off) { v = `<td class="v off">${A.esc(off)}</td>`; ok++; }
-        else if ((r.conv || []).includes(x.n) || (dpay.has(x.n) && !hh)) { v = ed && (r.conv || []).includes(x.n) ? `<td class="v p" style="background:#fff7ed;color:#c2410c" title="토요근무 → 수당 (18시)"><select data-spu="${A.esc(x.n)}" style="color:#c2410c"><option value="">토요→수당</option><option value="unconv">↩ 토요근무로 되돌리기 (대체휴무 복구)</option></select></td>` : '<td class="v p" style="background:#fff7ed;color:#c2410c" title="토요근무 → 수당 (18시)">토요→수당</td>';   /* v35.86 : 수당 전환 되돌리기 */ k++; tot.pay++; tot.h['토수'] = (tot.h['토수'] || 0) + 1; }   // v35.68 : 시간 표시 없음 · 18시 고정
+        else if ((r.conv || []).includes(x.n) || (dpay.has(x.n) && !hh)) { v = ed && (r.conv || []).includes(x.n) ? `<td class="v p" style="color:#c2410c !important" title="토요근무 → 수당 (18시)"><select data-spu="${A.esc(x.n)}" style="color:#c2410c"><option value="">토요→수당</option><option value="unconv">↩ 토요근무로 되돌리기 (대체휴무 복구)</option></select></td>` : '<td class="v p" style="color:#c2410c !important" title="토요근무 → 수당 (18시)">토요→수당</td>';   /* v35.86 : 수당 전환 되돌리기 */ k++; tot.pay++; tot.h['토수'] = (tot.h['토수'] || 0) + 1; }   // v35.68 : 시간 표시 없음 · 18시 고정
         else if (!hh && (r.old || []).includes(x.n)) { v = '<td class="v p" title="이전 방식 기록 (근무 시간 없음)">수당 (시간 미기록)</td>'; k++; tot.pay++; tot.h['미기록'] = (tot.h['미기록'] || 0) + 1; }   // v34.72 : 지난 기록
         else { if (hh) { k++; tot.pay++; tot.h[hh] = (tot.h[hh] || 0) + 1; }
           v = ed ? `<td class="v ${hh ? 'p' : ''}" style="${sphS(hh)}"><select data-sph="${A.esc(x.n)}"><option value="">–</option>${[12, 13, 14, 15, 16, 17, 18].map(h => `<option value="${h}" ${+hh === h ? 'selected' : ''}>${h}시까지</option>`).join('')}</select></td>` : `<td class="v ${hh ? 'p' : 'x'}" style="${sphS(hh)}">${hh ? hh + '시까지' : '–'}</td>`; }
@@ -266,7 +266,7 @@
     const hs = Object.keys(tot.h).sort((a, b) => a - b).map(h => `<tr><td class="l">　${h === '토수' ? '토요→수당' : h === '미기록' ? '시간 미기록' : h + '시까지'}</td><td>${tot.h[h]}</td></tr>`).join('');
     el.innerHTML = `      <div class="spwrap"><div class="sprow">${bl}</div>
       <div class="spsum"><div class="spk"><div><small>토요근무</small><b style="color:#1d4ed8">${tot.duty}</b></div><div><small>수당근무</small><b style="color:#c2410c">${tot.pay}</b></div><div><small>총 근무</small><b>${tot.duty + tot.pay}</b></div></div>
-        ${Object.keys(tot.h).length ? `<div class="sphc">${Object.keys(tot.h).sort((a, b) => isNaN(a) - isNaN(b) || a - b).map(h => `<span style="${h === '토수' ? 'background:#fff7ed;color:#c2410c' : sphS(h)}">${h === '미기록' ? '시간 미기록' : h === '토수' ? '토요→수당' : h + '시까지'} <b>${tot.h[h]}</b>명</span>`).join('')}</div>` : ''}
+        ${Object.keys(tot.h).length ? `<div class="sphc">${Object.keys(tot.h).sort((a, b) => isNaN(a) - isNaN(b) || a - b).map(h => `<span style="${h === '토수' ? 'color:#c2410c !important' : sphS(h)}">${h === '미기록' ? '시간 미기록' : h === '토수' ? '토요→수당' : h + '시까지'} <b>${tot.h[h]}</b>명</span>`).join('')}</div>` : ''}
         <table class="spt spst2"><tr><th>그룹</th><th>총원</th><th>토요</th><th>수당</th><th>휴무</th></tr>${groups.map(g => { const v = GS[g] || [0, 0, 0, 0]; return `<tr><td class="l" style="border-left:4px solid ${SPC[g] || '#94a3b8'}">${A.esc(g)}</td><td>${v[0]}</td><td style="color:#1d4ed8">${v[1] || '–'}</td><td style="color:#c2410c">${v[2] || '–'}</td><td style="color:#c62828">${v[3] || '–'}</td></tr>`; }).join('')}<tr><td class="l tt">합계</td>${[0, 1, 2, 3].map(i => `<td class="tt">${groups.reduce((s0, g) => s0 + ((GS[g] || [])[i] || 0), 0)}</td>`).join('')}</tr></table>
         ${me.fadm ? `<button class="primary" id="spcf" style="margin-top:8px;width:100%">${r.conf ? '확정 취소' : '✔ 최종 확정'}</button>` : ''}</div></div>
       ${spNotes(r, val)}
@@ -302,8 +302,8 @@
   // ------------------------------------------------------------ v35.32 : 평일 야근조사 (수당근무 조사와 같은 조직도 형태 · 19:30~22:00 · 20:30 넘으면 간식)
   const OTM = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150], OT_SNACK = 60;
   const otHm = m => { const t = 19 * 60 + 30 + m; return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
-  const otSty = m => { if (m == null) return ''; if (m === 0) return 'background:#ecfdf5 !important;color:#047857 !important;font-weight:600';   // v35.40 : 야근 미참여 = 초록
-    const h = Math.floor((19 * 60 + 30 + m) / 60), c = { 19: ['#f1f5f9', '#475569'], 20: ['#dbeafe', '#1d4ed8'], 21: ['#ede9fe', '#6d28d9'], 22: ['#fce7f3', '#be185d'] }[h] || ['#f1f5f9', '#475569']; return `background:${c[0]} !important;color:${c[1]} !important`; };   // v35.33 : 시간대별 색 · v35.34 : 간식 표시 없음
+  const otSty = m => { if (m == null) return ''; if (m === 0) return 'color:#64748b !important;font-weight:500';   // v35.40 : 야근 미참여 · v37.57 : 초록 대신 회색, 바탕은 그룹 색 (양매니저님 12/31)
+    const h = Math.floor((19 * 60 + 30 + m) / 60); return `color:${{ 19: '#334155', 20: '#1d4ed8', 21: '#6d28d9', 22: '#be185d' }[h] || '#334155'} !important`; };   // v35.33 : 시간대별 색 · v35.34 : 간식 표시 없음
   function otDay(off) { let d = L.otD || A.S.today; while (LC.dow(d) === 0 || LC.dow(d) === 6) d = LC.addDays(d, LC.dow(d) === 6 ? 2 : 1); if (!off) return d; const st = off > 0 ? 1 : -1; let k = Math.abs(off); while (k) { d = LC.addDays(d, st); if (LC.dow(d) !== 0 && LC.dow(d) !== 6) k--; } return d; }
   async function drawOt() {
     if (L.otStat) return otStats();
