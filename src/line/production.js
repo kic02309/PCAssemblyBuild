@@ -121,7 +121,7 @@
       <div class="fld"><label>휴식 (분)</label><input id="ps_r" type="number" min="0" max="600" value="${+c.rest || 0}" ${dis}></div>
       <div class="fld"><label>메모</label><input id="ps_n" maxlength="100" value="${esc(c.note || '')}" placeholder="예: 점심 12:00~13:00, 오전·오후 휴식 각 15분" ${dis}></div>
       <h4 style="margin:12px 0 4px">재고 적재구역 (공동작업 표 [구역] 칸)</h4>
-      <div class="muted" style="font-size:12.5px">운영 설정 → 제품코드 목록 → <b>본체 목록 붙여넣기</b>에서 함께 저장됩니다 · 현재 ${Object.keys(R.zones || {}).length}건</div>
+      <div class="muted" style="font-size:12px">운영 설정 → 제품코드 목록 → <b>본체 목록 붙여넣기</b>에서 함께 저장됩니다 · 현재 ${Object.keys(R.zones || {}).length}건</div>
       ${adm ? '' : '<div class="muted">수정은 관리자만 할 수 있습니다</div>'}${R.by ? `<div class="muted" style="margin-top:6px">마지막 수정 ${esc(R.by)} ${esc((R.at || '').slice(5, 16))}</div>` : ''}
       <div class="acts"><button data-c>${adm ? '취소' : '닫기'}</button>${adm ? '<button class="primary" data-s>저장</button>' : ''}</div>`, (bg, close) => {
       $('[data-c]', bg).onclick = close;
@@ -486,7 +486,7 @@
       <div class="pxseg"><button type="button" data-pk="asm" class="${k === 'asm' ? 'on' : ''}">개별 조립</button><button type="button" data-pk="oth" class="${k === 'oth' ? 'on' : ''}">기타업무</button></div>
       ${k === 'asm' ? `<div class="pxcard"><div class="pxlb">제조번호 · 수량</div><div class="pxord"><input class="pxin" id="pmno" ${edit ? 'readonly title="수정 중 제조번호는 변경할 수 없습니다"' : ''} inputmode="text" enterkeyhint="next" maxlength="40" placeholder="151886306" autocomplete="off" spellcheck="false"><div class="pxqty"><button type="button" data-q="-1">−</button><input id="pmq" type="number" value="1" min="1"><button type="button" data-q="1">+</button></div></div>
         <div class="pxgap"></div><div class="pxlb">모델명</div><input class="pxtxt" id="pmmodel" inputmode="text" enterkeyhint="next" maxlength="60" placeholder="예: R-5193 (웍스는 X-0291)" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
-        <div class="pxcard"><div class="pxlb">케이스 난이도</div>${btns(PR_CS, 'pmcs', 'g6')}<div class="pxgap"></div><div class="pxlb">CPU쿨러 난이도</div>${btns(PR_CL, 'pmcl', 'g7').replace('data-v="없음">', 'data-v="없음" style="font-size:11.5px">')}</div>`
+        <div class="pxcard"><div class="pxlb">케이스 난이도</div>${btns(PR_CS, 'pmcs', 'g6')}<div class="pxgap"></div><div class="pxlb">CPU쿨러 난이도</div>${btns(PR_CL, 'pmcl', 'g7').replace('data-v="없음">', 'data-v="없음" style="font-size:12px">')}</div>`
         : `<div class="pxcard"><div class="pxlb">항목</div>${btns(PR_OTH, 'pmcat', 'g3')}</div>
         <div class="pxcard"><div class="pxlb">시간 (분)</div>${btns([10, 20, 30, 40, 60, 90, 120], 'pmmin', 'g7')}<div class="pxgap" style="height:10px"></div><input class="pxtxt" id="pmmins" type="number" inputmode="numeric" min="1" max="720" placeholder="직접 입력 (분)"></div>
         <div class="pxcard"><div class="pxlb">사유</div><input class="pxtxt" id="pmrs" maxlength="200" placeholder="예: 2층 앵글 정리"></div>`}
