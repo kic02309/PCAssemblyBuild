@@ -78,7 +78,7 @@
   const PV_READ = new Set(['me', 'logout', 'orgView', 'prGet', 'prWho', 'listUsers', 'getMonth', 'getDay', 'getPeriodDays', 'listDates', 'daily', 'people', 'roster', 'stats', 'boardInfo', 'mfgList', 'mfgCheck', 'attList', 'goalCfg',
     'hrMeta', 'hrMonth', 'hrRank', 'hrCfg', 'hrHistory', 'hrAtt', 'hrMyAtt', 'hrLog', 'hrExportAll', 'lvGet', 'lvActualSyncInfo', 'eduList', 'eduNotice', 'accNotice', 'accList', 'accItem', 'accXlInfo', 'bkList', 'wtList', 'wtGet', 'mgList', 'calList', 'previewPeople', 'previewCheck', 'previewAccounts']);   // v34.29 : satPay 는 읽기/쓰기 모두 서버가 관리자만 허용
   const PV_COND = new Set(['editReq', 'asmOt', 'autoBkKey', 'trash', 'accAdmins']);   // 값 없이 부르면 조회
-  const pvRead = (a, d) => (a === 'satPlan' && d && ['get', 'pop'].includes(d.op)) || (a === 'otPlan' && d && ['get', 'stats'].includes(d.op)) || (a === 'mfgStock' && d && ['get', 'saved'].includes(d.op)) || (a === 'lo' && ['can','get','probe','watch','stats'].includes(d?.op)) || (S.pv&&a==='pa'&&['srCan','srGet','srStats','srAutoList','srAutoStats'].includes(d?.op)) || (S.pv?.mode==='lead' && ((a==='defect' && d && ['can','stats'].includes(d.op)) || (a==='pa' && d && ['can','get'].includes(d.op)))) || PV_READ.has(a) || (a === 'pre' && d && d.op === 'get') || (a === 'sp3') || (a === 'sp' && d && ['can', 'get', 'hist'].includes(d.op)) || (a === 'prMob' && d && d.op === 'list') || (PV_COND.has(a) && !['op', 'mode', 'min', 'id', 'name', 'names'].some(k => d && d[k] != null && d[k] !== ''));
+  const pvRead = (a, d) => (a === 'satPlan' && d && ['get', 'pop'].includes(d.op)) || (a === 'otPlan' && d && ['get', 'stats'].includes(d.op)) || (a === 'mfgStock' && d && ['get', 'saved'].includes(d.op)) || (a === 'lo' && ['can','get','probe','watch','stats'].includes(d?.op)) || (S.pv&&a==='pa'&&['srCan','srGet','srStats','srAutoList','srAutoStats'].includes(d?.op)) || (S.pv?.mode==='lead' && ((a==='defect' && d && ['can','stats'].includes(d.op)) || (a==='pa' && d && ['can','get'].includes(d.op)))) || PV_READ.has(a) || (a === 'pre' && d && ['get', 'rep'].includes(d.op)) || (a === 'sp3') || (a === 'sp' && d && ['can', 'get', 'hist'].includes(d.op)) || (a === 'prMob' && d && d.op === 'list') || (PV_COND.has(a) && !['op', 'mode', 'min', 'id', 'name', 'names'].some(k => d && d[k] != null && d[k] !== ''));
   // v35.99 : 전송량 절약 — 무거운 조회는 같은 요청이면 1분 안에는 받은 것을 다시 씀 · 저장·수정 요청을 보내면 모두 비움
   const API_CACHE = new Map(), API_CACHE_ACT = new Set(['listUsers', 'getMonth', 'attList', 'mgList', 'daily', 'accList', 'hrMonth', 'hrRank', 'people', 'roster', 'orgView', 'stats', 'getPeriodDays', 'listDates', 'boardInfo', 'eduList', 'wtList', 'calList', 'hrMeta', 'hrAtt']);
   async function api(action, data) {
@@ -184,7 +184,7 @@
   }
   const isManager = () => S.me && S.me.role !== '일반';
   // 그룹 색 (모든 화면 공통 · 행 왼쪽 띠 + 그룹 앞 점)
-  const GCOL = { '1그룹': '#2563eb', '2그룹': '#059669', '3그룹': '#7c3aed', '4그룹': '#db2777', '라인': '#0891b2', '제조': '#a16207', '안정화': '#4d7c0f', '지원': '#64748b', '출력': '#c2410c', '영상': '#9333ea', '팀장': '#334155' };
+  const GCOL = { '1그룹': '#2563eb', '2그룹': '#059669', '3그룹': '#7c3aed', '4그룹': '#db2777', '라인': '#0891b2', '제조': '#a16207', '안정화': '#4d7c0f', '지원': '#64748b', '출력': '#c2410c', '영상': '#0f766e', '팀장': '#334155' };
   const gcol = g => GCOL[g] || '#94a3b8';
   const gdot = g => `<span class="gdot" style="background:${gcol(g)}"></span>${esc(g || '')}`;
   // ---- v28.51 : 팀 목표 · 달성 기준 (귀속월마다, 안 바꾸면 다음 달로 이어짐) · 목표 기준 [개인 | 팀]

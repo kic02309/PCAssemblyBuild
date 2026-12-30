@@ -10,7 +10,7 @@
   let A = null;
   const Z = { year: null, ym: null, mode: '월간', range: null, detail: false, data: null, q: '', nameQ: '', fk: '', fg: '', at: 0 };
   const KINDS = ['오조립', '파손', '오발송', '미발송', '품질지적', '지시불이행'];
-  const KC = { 오조립: '#dc2626', 파손: '#6b7280', 오발송: '#ca8a04', 미발송: '#1e3a8a', 품질지적: '#65a30d', 지시불이행: '#111827' };   // v34.80 : 그룹 색과 안 겹치게
+  const KC = { 오조립: '#c83229', 파손: '#6b7280', 오발송: '#b0801f', 미발송: '#3f5a92', 품질지적: '#5f8f22', 지시불이행: '#334155' };   // v34.80 : 그룹 색과 안 겹치게
   // 표시만 정리: 저장된 원문과 내보내기 자료는 보존
   function accProductName(value) {
     let name = String(value || '').replace(/^(?:(?:본|[gGvV])(?=\s|\[)|[ⓖⒼⓥⓋ])\s*/u, '').trim();
@@ -44,7 +44,7 @@
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
   const ymLab = ym => ym ? ym.slice(0, 4) + '년 ' + (+ym.slice(5, 7)) + '월' : '';
   const md = d => d ? (+d.slice(5, 7)) + '/' + (+d.slice(8, 10)) : '';
-  const kTag = k => `<span class="acck" style="background:${KC[k] || '#64748b'}">${esc(k)}</span>`;
+  const kTag = k => `<span class="acck soft" style="--k:${KC[k] || '#64748b'}">${esc(k)}</span>`;
   const store = { get(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } } };
 
   function init(app) { A = app; }
@@ -85,7 +85,7 @@
     Z.main = main;
     const today = A.S.today || new Date().toISOString().slice(0, 10);
     if (!Z.year) Z.year = ymOf(today).slice(0, 4);
-    const head = () => A.pageHead(scope() === 'self' ? '내 사고' : '사고', `<span class="muted" style="font-size:13px">${scope() === 'self' ? '나에게 등록된 사고 내역 · 궁금한 점은 담당 매니저에게' : scope() === 'mg' ? '담당 그룹 (' + esc((A.S.me.mg || []).join(', ')) + ') 사고' : '전체 그룹 사고'}${canEdit() ? ' · 등록 · 고치기 가능' : ''}</span>`);
+    const head = () => A.pageHead(scope() === 'self' ? '내 사고' : '사고 현황', `<span class="muted" style="font-size:13px">${scope() === 'self' ? '나에게 등록된 사고 내역 · 궁금한 점은 담당 매니저에게' : scope() === 'mg' ? '담당 그룹 (' + esc((A.S.me.mg || []).join(', ')) + ') 사고' : '전체 그룹 사고'}${canEdit() ? ' · 등록 · 고치기 가능' : ''}</span>`);
     if (!Z.data || !Z.data._key) main.innerHTML = head() + '<div class="pgb"><div class="card muted" style="padding:30px">불러오는 중…</div></div>';
     try { await load(opt && opt.force); } catch (e) { main.innerHTML = head() + `<div class="pgb"><div class="warn">${esc(e.message)}</div></div>`; return; }
     if (A.S.view !== 'acc') return;

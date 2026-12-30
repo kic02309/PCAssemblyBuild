@@ -297,14 +297,14 @@
   }
   function setNav() {
     const cur = S.view;     // v28.10 : 보기 전용의 [조직도] = 인원 화면의 조직도 탭
-    $$('[data-v]').forEach(b => b.classList.toggle('on', ((b.dataset.v === cur && (!b.dataset.tab || cur !== 'leave' || lvSecOf(S.lvSec) === lvSecOf(b.dataset.tab))) || (b.dataset.v === 'line' && cur === 'linestats') || (b.dataset.v === 'dash' && S.view === 'manage') || (b.dataset.v === 'admin' && (isSetView(S.view) || S.view === 'people' || S.view === 'stats' || S.view === 'goal'))) && !(S.target && S.target.id !== S.me.id && b.dataset.v === 'input')));
+    $$('[data-v]').forEach(b => b.classList.toggle('on', ((b.dataset.v === cur && (!b.dataset.tab || cur !== 'leave' || lvSecOf(S.lvSec) === lvSecOf(b.dataset.tab))) || (b.dataset.v === 'line' && cur === 'linestats') || (b.dataset.v === 'acc' && cur === 'accpre') || (b.dataset.v === 'dash' && S.view === 'manage') || (b.dataset.v === 'admin' && (isSetView(S.view) || S.view === 'people' || S.view === 'stats' || S.view === 'goal'))) && !(S.target && S.target.id !== S.me.id && b.dataset.v === 'input')));
     if ($('.czn')) {                                                      // v28.17 : 분류 켜짐 + 위 막대 세부 메뉴
       const v = S.view, cat = v === 'sp' ? 'sp' : v === 'mgr' ? 'mgr' : v === 'wt' ? 'video' : ['prod', 'line', 'linestats', 'pmob'].includes(v) ? 'prod' : v === 'org' ? 'org' : ['education'].includes(v) ? 'education' : ['leave'].includes(v) ? 'leave' : v === 'hr' ? 'hr' : ['acc', 'accpre'].includes(v) ? 'acc' : ['admin', 'settings', 'people', 'stats', 'qcr', 'qcp', 'goal', 'setperiod', 'setrates', 'setbackup', 'setimport'].includes(v) ? 'adm' : 'work';
       $$('.czr [data-cat]').forEach(b => b.classList.toggle('on', b.dataset.cat === cat));
       let it = cat === 'work' ? (isManager() ? [['dash', '일일 업무현황'], ['manage', '월 업무현황'], ['input', '업무데이터 입력'], ['mfg', '제조 내역']].concat(isRO() ? [] : [['ptarget', '개인 목표']])
           : wtSelf() ? [['dash', '일일 업무현황'], ['wt', '월간 업무표']] : [['dash', '일일 업무현황'], ['input', '업무데이터 입력'], ['month', '월 통계 · 엑셀']])
         : cat === 'adm' ? ADM_MENU().filter(x => x[2]).map(x => [x[0], x[1]])
-        : cat === 'mgr' ? [] : cat === 'sp' ? [['sp', spTitle()]] : cat === 'video' ? [['wt', '월간 업무표']] : cat === 'prod' ? (canProd() ? [['prod', '라인생산']] : []).concat([['line', '상황판']]) : cat === 'org' ? [['org', '조직도']] : cat === 'education' ? [['education', '교육일정']] : cat === 'acc' ? (S.me.acc && S.me.acc.scope === 'self' ? [['acc', '내 사고']] : [['acc', '사고 목록'], ['accpre', '선출고 목록']])
+        : cat === 'mgr' ? [] : cat === 'sp' ? [['sp', spTitle()]] : cat === 'video' ? [['wt', '월간 업무표']] : cat === 'prod' ? (canProd() ? [['prod', '라인생산']] : []).concat([['line', '상황판']]) : cat === 'org' ? [['org', '조직도']] : cat === 'education' ? [['education', '교육일정']] : cat === 'acc' ? (S.me.acc && S.me.acc.scope === 'self' ? [['acc', '내 사고']] : [['acc', '사고 현황'], ['accpre', '선출고 현황']])
         : [[cat, cat === 'leave' ? '연차 · 토요' : '데이터 마감']];
       if (cat === 'work' && canPa()) it = it.concat([['pa', '프리미엄 사전안내']]);   // v29.37
       if (cat === 'work' && dfCan()) it = it.concat([['df', '조립 불량 관리']]); // v29.81 : 사전안내 바로 오른쪽
@@ -382,7 +382,7 @@
       opt = opt || {};
       if (view === 'people' && !opt.tab && !opt._pop) opt.tab = 'list';
       if (view === 'people' && opt.tab) S.pTab = opt.tab;                  // 위쪽 막대 [인원 현황] / [조직도] 켜짐이 바로 맞게
-      if (!['home', 'dash', 'manage', 'stats', 'people', 'leave', 'acc', 'education', 'wt', 'mgr', 'prod', 'line', 'linestats', 'org', 'pa', 'sr', 'sp', 'qcr', 'mstk'].includes(view) && !(view === 'df' && dfStatCan()) && !(S.target && ['input', 'month'].includes(view))) view = 'home';
+      if (!['home', 'dash', 'manage', 'stats', 'people', 'leave', 'acc', 'accpre', 'education', 'wt', 'mgr', 'prod', 'line', 'linestats', 'org', 'pa', 'sr', 'sp', 'qcr', 'mstk'].includes(view) && !(view === 'df' && dfStatCan()) && !(S.target && ['input', 'month'].includes(view))) view = 'home';
     }
     if (view === 'admin' && canHub()) {                                    // v28.8 : 고르기 화면 없이 바로 (마지막에 본 탭 → 인원 → 설정 → 통계)
       const ok = k => { const m = ADM_MENU().find(x => x[0] === k); return !!(m && m[2]); };
@@ -485,7 +485,10 @@
     if (await confirmBox('<b>저장 안 된 입력</b>이 있습니다 (인터넷 확인).<br>이동하면 사라집니다. 이동할까요?', '그래도 이동')) { S.dirty = false; clearTimeout(S.timer); return true; }
     return false;
   }
-  const pageHead = (title, mid, right) => `<div class="ph"><h1>${title}</h1>${mid || ''}<span style="flex:1"></span>${right || ''}</div>`;
+  // 팀장(보기 전용) 화면은 위쪽 세부 메뉴가 없어서, 사고 · 선출고는 제목 자리에서 바꿔 봄
+  const RO_PAIR = [['acc', '사고 현황', '사고'], ['accpre', '선출고 현황', '선출고']], roPair = t => isRO() && RO_PAIR.some(x => x[1] === t);
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-ropair]'); if (b && S.view !== b.dataset.ropair) go(b.dataset.ropair); });
+  const pageHead = (title, mid, right) => `<div class="ph">${roPair(title) ? `<h1 class="ropair" role="tablist">${RO_PAIR.map(([v, t, n]) => `<button type="button" role="tab" aria-selected="${t === title}" data-ropair="${v}" class="${t === title ? 'on' : ''}">${n}</button>`).join('<i></i>')}</h1>` : `<h1>${title}</h1>${mid || ''}`}<span style="flex:1"></span>${right || ''}</div>`;
   // 관리자 설정 안쪽 화면 머리 : ‹ 고르기 화면으로 + 옆 화면 바로 가기 (관리자만)
   const admHead = (title, cur, mid, right) => !canHub() || isRO() ? pageHead(title, mid, right)
     : `<div class="ph"><h1>${title}</h1><div class="seg admseg">${ADM_MENU().filter(x => x[2]).map(([k, t]) => `<button data-go="${k}" class="${cur === k ? 'on' : ''}">${t}</button>`).join('')}</div>${mid || ''}<span style="flex:1"></span>${right || ''}</div>`;

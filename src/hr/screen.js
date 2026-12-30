@@ -7,6 +7,7 @@
   const f1 = (v, d = 1) => { const n = num(v); return n === null ? '-' : (Math.round(n * 10 ** d) / 10 ** d).toString(); };
   const fixedAvg = v => { const n=num(v); return n===null?'-':n.toFixed(2); };
   const pct = v => { const n = num(v); return n === null ? '-' : (n * 100).toFixed(1) + '%'; };
+  const rcl = v => { if (v === null || v === undefined || !isFinite(v)) return ''; const g = A.goalOf(ST.month), p = Math.round(v * 1000) / 10; return p >= g.ok ? 'hr-hi' : p >= g.warn ? 'hr-md' : 'hr-lo'; };   // v37.29 : 달성률 색 = 업무현황과 같은 달성 기준
   const dash = v => (v === null || v === undefined || v === '') ? '-' : esc(v);
   const ymLab = m => m ? m.slice(0, 4) + '년 ' + (+m.slice(5)) + '월' : '';
   const toast = (m, e) => A.toast(m, !!e);
@@ -276,11 +277,11 @@
     const EF = A.colFilter({ key: 'hrev', scope: '#plist', base: () => d.list, redraw: () => renderPList(), cols: [
       ['grade', '레벨', x => x.person.grade]] });
     const rows = EF.filter(d.list).filter(x => !ST.hrv4keyword || x.person.name.includes(ST.hrv4keyword)).map(x => {
-      const dt = x.data, low = dt.달성률 !== null && dt.달성률 < 1;
+      const dt = x.data;
       return `<tr class="${x.person.name === ST.sel ? 'on' : ''}" data-n="${esc(x.person.name)}">
         <td class="nm">${esc(x.person.name)}${x.person.role === '파트장' ? ' <span class="badge lead">파트장</span>' : ''}</td>
         <td class="c">${esc(x.person.grade || '-')}</td>
-        <td class="c">${dt.일평균 === null ? '-' : fixedAvg(dt.일평균)}</td><td class="c ${low ? 'low' : ''}">${dt.달성률 === null ? '-' : Math.round(dt.달성률 * 100) + '%'}</td></tr>`;
+        <td class="c">${dt.일평균 === null ? '-' : fixedAvg(dt.일평균)}</td><td class="c ${rcl(dt.달성률)}">${dt.달성률 === null ? '-' : Math.round(dt.달성률 * 100) + '%'}</td></tr>`;
     }).join('');
     const av = d.list.map(x => x.data.일평균).filter(v => v !== null);
     const avg = a => a.length ? a.reduce((p, q) => p + q, 0) / a.length : null;
@@ -326,13 +327,13 @@
     const teamTarget = A.goalOf(ST.data.month).team;
     const teamRate = d.일평균 !== null && teamTarget > 0 ? d.일평균 / teamTarget : null;
     const targetQty = v => v == null ? '-' : f1(v, 2) + '대';
-    const cells=arr=>arr.map(([k,v,c])=>`<span><small>${k}</small><b${c?` class="${c}"`:''}>${v}</b></span>`).join('');
+    const cells=arr=>arr.map(([k,v,c])=>{const z=/^(-|0(\.0+)?)$/.test(String(v))?' hr-z':'';return `<span><small>${k}</small><b class="${(c||'')+z}">${v}</b></span>`;}).join('');   // v37.29 : 0건은 빨강으로 표시하지 않음
     const row=(kind,arr)=>`<div class="eval-fact-row eval-${kind==='실적'?'production':kind==='사고'?'accident':'attendance'}"><strong>${kind}</strong><div>${cells(arr)}</div></div>`;
     const val=v=>v==null?'-':fixedAvg(v);
     $('#side').innerHTML=`${d.hasData?'':'<div class="banner warn">업무데이터 없음 · 원본 이름과 실적 반영 상태를 확인하세요.</div>'}
       ${x.productionRecheck?`<div class="banner warn">제조 환산 수정 후 재반영이 필요합니다. 웹 계산 ${val(x.productionRecheck.average)} · 제조 ${x.productionRecheck.manufacturing}. 아래는 기존에 반영된 실적입니다.</div>`:''}
       <div class="eval-summary"><div class="eval-facts">
-      ${row('실적',[['팀목표 수량',targetQty(teamTarget)],['팀 달성율',pct(teamRate)],['개인목표 수량',targetQty(d.개인목표)],['개인 달성율',pct(d.달성률)],['총수량',val(d.총수량)],['일평균',val(d.일평균)],['근무일',dash(d.근무일수)],['전월평균',val(d.전월평균)]])}
+      ${row('실적',[['팀목표 수량',targetQty(teamTarget)],['팀 달성율',pct(teamRate)],['개인목표 수량',targetQty(d.개인목표)],['개인 달성율',pct(d.달성률),rcl(d.달성률)],['총수량',val(d.총수량)],['일평균',val(d.일평균)],['근무일',dash(d.근무일수)],['전월평균',val(d.전월평균)]])}
       ${row('사고',[['품질지적',dash(d.품질지적)],['미/오발송',dash(d.미오발송)],['오조립',dash(d.오조립)],['파손',dash(d.파손)],['지시불이행',dash(d.지시불이행)]])}
       ${row('근태',[['지각',dash(d.지각)],['조퇴',dash(d.조퇴)],['결근',dash(d.결근)],['당일연차',dash(d.당일연차)]])}<div class="eval-rank-note">총량 ${dash(d.총수량순위)}위 · 평균 ${dash(d.평균순위)}위 · 파트 ${d.파트순위?d.파트순위+'/'+d.파트인원:'-'} <span>｜</span> ${esc(Object.keys(a).map(k=>k+' '+a[k]).join(' · ')||'근태 기록 없음')} · <a href="#" id="attGo">근태 탭</a></div></div>
       <aside class="eval-part"><strong>파트 성과 · ${esc(x.person.part)}</strong><small>실적·목표 반영 ${pt.valid}/${pt.count}명</small><div>${cells([['목표',val(pt.goal)],['실적',val(pt.actual)],['달성률',pct(pt.ratio)],['사고 건수',pt.accidents==null?'-':pt.accidents,'hr-red'],['인당 사고',val(pt.perPerson),'hr-red']])}</div><div class="eval-part-progress" role="img" aria-label="달성률 ${pct(pt.ratio)}"><i style="width:${pt.ratio==null?0:Math.max(0,Math.min(100,pt.ratio*100))}%"></i></div><small>목표·실적은 반영 인원의 일평균 합계</small></aside></div>`;
@@ -376,7 +377,7 @@
       $('#ovBar').innerHTML = `<span class="muted">${rows.length}명</span>` + OF.bar();
       $('#ovTbl').innerHTML = `<thead><tr>${OF.th('part')}<th>이름</th>${OF.th('role')}${OF.th('grade', 'c')}<th class="r">총수량</th><th class="r">일평균</th><th class="r">달성률</th><th class="r">근무일</th><th></th></tr></thead><tbody>` +
         rows.map(x => `<tr class="gc" style="--gc:${A.gcol(x.person.part)}"><td>${A.gdot(x.person.part)}</td><td><b>${esc(x.person.name)}</b></td><td>${esc(x.person.role)}</td><td class="c">${esc(x.person.grade || '-')}</td>
-          <td class="r">${x.data.총수량 === null || x.data.총수량 === undefined ? '-' : fixedAvg(x.data.총수량)}</td><td class="r">${x.data.일평균 === null ? '-' : fixedAvg(x.data.일평균)}</td><td class="r">${pct(x.data.달성률)}</td><td class="r">${dash(x.data.근무일수)}</td>
+          <td class="r">${x.data.총수량 === null || x.data.총수량 === undefined ? '-' : fixedAvg(x.data.총수량)}</td><td class="r">${x.data.일평균 === null ? '-' : fixedAvg(x.data.일평균)}</td><td class="r ${rcl(x.data.달성률)}">${pct(x.data.달성률)}</td><td class="r">${dash(x.data.근무일수)}</td>
           <td class="r"><button class="sm" data-open="${esc(x.person.name)}" data-part="${esc(x.person.part)}">열기</button></td></tr>`).join('') + '</tbody>';
       OF.bind();
       $('#ovTbl').querySelectorAll('[data-open]').forEach(b => (b.onclick = () => { ST.part = b.dataset.part; ST.sel = b.dataset.open; ST.tab = 'eval'; document.querySelectorAll('#hrTabs [data-hrt]').forEach(t => t.classList.toggle('on', t.dataset.hrt === 'eval')); viewEval(true); attachHrFilter(); }));

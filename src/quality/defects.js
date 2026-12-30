@@ -63,7 +63,7 @@
     if(Object.hasOwn(dict,value))return dict[value];
     let h=0;for(const ch of String(value))h=(h*31+ch.codePointAt(0))>>>0;return h%7;
   };
-  const dfChip = (value,kind) => `<span class="df-chip df-tone-${dfTagTone(value,kind)}">${esc(value)}</span>`;
+  const dfChip = (value,kind) => `<span class="df-chip k-${kind} df-tone-${dfTagTone(value,kind)}" data-v="${esc(value)}">${esc(value)}</span>`;
   function dfHead(P) {
     const same=P.rows.filter(x=>x.work_date===P.date),count=k=>same.filter(x=>x.state===k).length;
     return `<section class="df-hd"><div class="df-title"><small>ASSEMBLY QUALITY</small><h2>조립 불량 관리</h2><div class="df-headmeta"><span class="df-datenav"><button type="button" data-dfday="-1" aria-label="이전 날">◀</button><b>${esc(dLabel(P.date))}</b><button type="button" data-dfday="1" aria-label="다음 날"${P.date>=S.today?' disabled':''}>▶</button>${P.date!==S.today?'<button type="button" data-dfday="0">오늘</button>':''}</span><span class="df-owner"><span>담당</span><b>${esc(P.primary_name||'미지정')}</b></span></div></div>
