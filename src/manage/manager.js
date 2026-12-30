@@ -293,7 +293,7 @@
     let body = '';
     if (!SG.length) body = '<div class="card m2c"><div class="m2e">이 화면에서 볼 그룹이 없습니다</div></div>';
     else if (multi && !v.fbg) {
-      body = `<div class="m2gg">${SG.map(g => { const q = gst(g, DS), pc = q.tot ? Math.round(q.ok / q.tot * 100) : 0; return `<button class="m2gc ${q.miss ? '' : 'calm'}" data-gg="${esc(g)}" style="border-left:3px solid ${gcol(g)}"><span class="m2gh">${gdot(g)}<span style="flex:1"></span>${q.miss ? `<span class="m2gb">미달성 ${q.ppl}명 / 달성 ${q.hitPpl}명</span>` : q.tot ? `<span class="m2gb ok">미달성 0명 / 달성 ${q.hitPpl}명</span>` : '<span class="m2gb off">집계 기록 없음</span>'}</span>
+      body = `<div class="m2gg">${SG.map(g => { const q = gst(g, DS), pc = q.tot ? Math.round(q.ok / q.tot * 100) : 0; return `<button class="m2gc ${q.miss ? '' : 'calm'}" data-gg="${esc(g)}" style="--gc:${gcol(g)}"><span class="m2gh">${gdot(g)}<span style="flex:1"></span>${q.miss ? `<span class="m2gb">미달성 ${q.ppl}명 / 달성 ${q.hitPpl}명</span>` : q.tot ? `<span class="m2gb ok">미달성 0명 / 달성 ${q.hitPpl}명</span>` : '<span class="m2gb off">집계 기록 없음</span>'}</span>
           <span class="m2gn"><span>근무기록<b>${q.tot}</b></span><span>달성<b class="c-ok">${q.ok}</b></span><span>미달<b class="${q.miss ? 't-lo' : ''}">${q.miss}</b></span></span><span class="m2pb"><i style="width:${pc}%"></i></span>
           <span class="m2gf">${q.miss ? `미작성 <b class="${q.todo ? 't-lo' : ''}">${q.todo}</b> · 작성완료 <b>${q.done}</b>` : (q.tot ? '달성자에게도 피드백을 작성할 수 있습니다' : '선택 기간에 저장된 근무 기록이 없습니다 (미입력·휴무 등은 미달로 계산하지 않음)')}</span></button>`; }).join('')}</div>`;
     } else {
@@ -466,7 +466,7 @@
     if (!SG.length) body = '<div class="card m2c"><div class="m2e">담당 그룹이 없습니다</div></div>';
     else if (!v.mmg) {
       body = `<div class="m2gg">${SG.map(g => { const L = allRows.filter(r => r.x.group === g), q = gs(L), pc = q.n ? Math.round(q.done / q.n * 100) : 0;
-        return `<button class="m2gc ${q.need || q.over ? '' : 'calm'}" data-mg="${esc(g)}" style="border-left:3px solid ${gcol(g)}"><span class="m2gh">${gdot(g)}<span style="flex:1"></span>${q.over ? `<span class="m2gb">기한 초과 ${q.over}</span>` : q.need ? `<span class="m2gb">면담 필요 ${q.need}</span>` : '<span class="m2gb ok">양호</span>'}</span>
+        return `<button class="m2gc ${q.need || q.over ? '' : 'calm'}" data-mg="${esc(g)}" style="--gc:${gcol(g)}"><span class="m2gh">${gdot(g)}<span style="flex:1"></span>${q.over ? `<span class="m2gb">기한 초과 ${q.over}</span>` : q.need ? `<span class="m2gb">면담 필요 ${q.need}</span>` : '<span class="m2gb ok">양호</span>'}</span>
           <span class="m2gn"><span>인원<b>${q.n}</b></span><span>면담 필요<b class="${q.need ? 't-lo' : ''}">${q.need}</b></span><span>예약<b>${q.bk}</b></span><span>기간 내 면담<b class="c-ok">${q.cm}</b></span></span><span class="m2pb"><i style="width:${pc}%"></i></span>
           <span class="m2gf">최근 ${cfg.cycle}일 면담 완료 <b>${q.done}/${q.n}명</b> · 누적 <b>${q.cnt}회</b></span></button>`; }).join('')}</div>`;
     } else {
