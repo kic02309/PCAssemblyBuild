@@ -10337,7 +10337,7 @@ html[data-theme=dark] .prep .tp{background:#1c2c47;color:#8ab8ff}
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v37.56';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v37.57';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -11123,9 +11123,9 @@ html[data-theme=dark] .prep .tp{background:#1c2c47;color:#8ab8ff}
   // v35.31 : 마감예측 인원 = 웹 출근 기준 (그룹 출근 − 매니저 − 업무배정 지원) · 상황판은 확인용
   function fcWeb() {
     const W = S._fcWeb && S._fcWeb.d === S.today ? S._fcWeb : null;
-    if (!W && !S._fcWebL) { S._fcWebL = 1; api('daily', { date: S.today }).then(r => { const D = ddModel(r), M = ['매니저', '팀장'], o = { d: S.today, total: D.total, off: D.off.length, asm: [], line: 0, mfg: 0, stb: 0, sup: 0, mgr: 0, etc: 0 };
+    if (!W && !S._fcWebL) { S._fcWebL = 1; api('daily', { date: S.today }).then(r => { const D = ddModel(r), M = ['매니저', '팀장'], o = { d: S.today, total: D.total, off: D.off.length, asm: [], line: 0, mfg: 0, stb: 0, sup: 0, mgr: 0, etc: 0, ms: [] };
       (D.G || []).forEach(g => (g.L || []).forEach(p => { if (p.off || p.kind === 'off') return; if (M.includes(p.title)) { o.mgr++; return; } if (p.task) { o.sup++; return; }
-        if (/^[1-4]그룹$/.test(g.g)) o.asm.push(p.name); else if (g.g === '라인') o.line++; else if (g.g === '제조') o.mfg++; else if (g.g === '안정화') o.stb++; else o.etc++; }));
+        if (/^[1-4]그룹$/.test(g.g)) o.asm.push(p.name); else if (g.g === '라인') o.line++; else if (g.g === '제조') { o.mfg++; o.ms.push(p.name); } else if (g.g === '안정화') { o.stb++; o.ms.push(p.name); } else o.etc++; }));
       S._fcWeb = o; fcChipRe(); { const h = $('#fcat'); if (h && S.fcK) h.innerHTML = fcHead(); } const fo = $('#fcout'); if (fo && S.fcK && (S.fcTab || 'sum') !== 'rep') fo.innerHTML = fcView(S.fcK); }).catch(() => { }).finally(() => { S._fcWebL = 0; }); }
     return W;
   }
@@ -11134,18 +11134,28 @@ html[data-theme=dark] .prep .tp{background:#1c2c47;color:#8ab8ff}
   const FCP_H = { 8: 2, 9: 17, 10: 33, 11: 57, 12: 48, 13: 48, 14: 91, 15: 95, 16: 101, 17: 110, 18: 106, 19: 122 }, FCP_OT = 82, FCP_N = 57;   // 19시는 19:00~19:30을 1시간으로 환산 · 19:30 뒤 전원 연장 = 시간당 82대(12/14·21·23·28 평균, 날마다 56~119대)
   const FCP_ASM = 47.75;   // 위 8일의 하루 평균 조립 인원(1~4그룹, 업무데이터) → 야근 없이 1인 하루 = 769 ÷ 47.75 = 16.1대 (12/28 실적도 19:30까지 805대 ÷ 50명 = 16.1대)
   const fcpSum = (a, b) => { let w = 0; for (let t = a; t < b; t++) w += (t < 1170 ? FCP_H[Math.floor(t / 60)] || 0 : FCP_OT) / 60; return w; };
+  // v37.57 : 야근 처리량 = 사람마다 (최근 60일 평일 1일 평균 웹 환산 ÷ 510분) × 본인 야근 시간의 합 × FC_OTK (양매니저님 12/31 : 어림잡지 말고 개인별 속도로)
+  //   FC_OTK = 실제 완료 대수 ÷ 개인 속도 합. 12/28 1.25 · 12/29 1.22 · 12/30 1.17, 합쳐서 1.216 (그날을 빼고 맞힌 오차 평균 5대, 고정 82대일 때 약 47대)
+  //   조립 1~4그룹 + 제조 · 안정화 (야근 때 조립을 도움 · 라인은 완료 기록이 없어 뺌). 기록 5일 미만 = 조립은 조립 평균, 제조 · 안정화는 0
+  const FC_OTK = 1.216;
+  function fcOtV(W) {   // 이름 → 분당 대수 (기록을 아직 못 받았으면 null → 전처럼 고정 속도)
+    const SK = S.fc && S.fc.skill; if (!SK || !W || !W.asm.length) return null; const M = {}; Object.keys(SK).forEach(k => { const v = SK[k]; if (v && +v[1] >= 5 && +v[0] > 0) M[normName(k)] = +v[0]; });
+    const kn = W.asm.map(n => M[normName(n)]).filter(v => v > 0); if (kn.length < W.asm.length / 2) return null; const av = kn.reduce((a, b) => a + b, 0) / kn.length;
+    return (n, ms) => (M[normName(n)] || (ms ? 0 : av)) / 510 * FC_OTK;
+  }
+  const fcOtAll = W => { const v = fcOtV(W); return v ? 60 * (W.asm.reduce((a, n) => a + v(n), 0) + (W.ms || []).reduce((a, n) => a + v(n, 1), 0)) : null; };   // 전원 연장일 때 시간당 대수
   // v37.16 : 17시 이후 출력분은 웍스 = 오늘 출고, 추천 = 다음 날 이월 (양매니저님 12/29 · 지난 상황판 7일과 일치)
   const fcpStb = (c, SB, now) => c.st === '준비중' && (c.sec === '안정화' || SB.has(String(c.no)) || now >= 1020 && /추천/.test(c.type || '') && fcHm(c.t) >= 1020 && fcHm(c.t) <= now);   // 안정화 준비중 = 오후에 다음 날로 이월 (상황판 왼쪽 묶음 '안정화')
   function fcVol(K, inc) { const SB = !K.repDate || K.repDate === S.today ? fcStbSet() : new Set(), o = { D: 0, done: 0, sw: 0, ext: Math.max(0, Math.round(K.extra || 0)) }; K.R.cards.forEach(c => { const v = isFinite(+c.units) ? +c.units : 1; if (fcpStb(c, SB, K.now)) { o.sw += v; if (!inc) return; } o.D += v; if (c.st === '조립완료') o.done += v; }); o.all = o.D + o.ext; o.rem = o.all - o.done; return o; }
   const fcDu = R => R.cards.reduce((a, c) => a + (c.st === '조립완료' ? (isFinite(+c.units) ? +c.units : 1) : 0), 0);
   function fcPlan(K, V) {
-    const C = K.C, now = K.now, close = fcHm(C.close), n = (K.X.act || []).length, W = !K.repDate || K.repDate === S.today ? fcWeb() : null, asm = W ? W.asm.length : n, k = n >= 45 ? 1 : n / FCP_N, H = Math.max(0, close - now) / 60, du = fcDu(K.R);
+    const C = K.C, now = K.now, close = fcHm(C.close), n = (K.X.act || []).length, W = !K.repDate || K.repDate === S.today ? fcWeb() : null, asm = W ? W.asm.length : n, k = n >= 45 ? 1 : n / FCP_N, H = Math.max(0, close - now) / 60, du = fcDu(K.R), otI = fcOtAll(W), otR = otI || FCP_OT * k;
     const pv = K.prev || (S.fc && S.fc.prev), L = (K.snaps || []).map(x => x.s).filter(x => x && x.t && x.du != null).map(x => ({ t: fcHm(x.t), du: x.du })); if ((!K.repDate || K.repDate === S.today) && pv && pv.c && pv.t) L.push({ t: fcHm(pv.t), du: pv.c.reduce((a, c) => a + (c[1] === '조립완료' ? +c[3] || 0 : 0), 0) });
     const near = (g, lo, hi) => L.filter(x => now - x.t >= lo && now - x.t <= hi && du >= x.du).sort((a, b) => Math.abs(now - a.t - g) - Math.abs(now - b.t - g))[0], c1 = near(60, 25, 130), c2 = near(110, 55, 160);
     const cur = c1 ? (du - c1.du) / ((now - c1.t) / 60) : null, same = c1 ? fcpSum(c1.t, now) * k / ((now - c1.t) / 60) : null, us2 = c2 ? fcpSum(c2.t, now) * k : 0, r = us2 > 20 ? Math.max(0.5, Math.min(1.5, (du - c2.du) / us2)) : 1, f = k * (1 + 0.25 * (r - 1));   // 최근 속도는 25%만 반영 (그대로 이으면 오차 11~17%)
     const cap = m => fcpSum(m, close) * f, U = now < close ? cap(now) : 0, er = now >= 1080 ? 0.11 : now >= 840 ? 0.07 : 0.1, dv = Math.max(5, Math.hypot(U * er, (V.ext || 0) * 0.25)), left = Math.max(0, V.rem - U), lo = Math.max(0, V.rem - U - dv), hi = Math.max(0, V.rem - U + dv);
-    const fin = (g, ot = FCP_OT * k) => { if (V.rem < 0.5) return now; const u = U + g; if (now < close && u >= V.rem) { const z = f * (U > 0 ? u / U : 1); let w = 0; for (let t = now; t < close; t++) { w += fcpSum(t, t + 1) * z; if (w >= V.rem) return t + 1; } return close; } return Math.max(now, close) + Math.ceil((V.rem - (now < close ? u : 0)) / ot * 60); };
-    return { n, asm, H, U, cur, same, from: c1 ? c1.t : null, need: H > 0 ? V.rem / H : null, left, lo, hi, close, now, ot: FCP_OT * k, fin: fin(0), fLo: fin(dv), fHi: fin(-dv), fHalf: fin(0, FCP_OT * k / 2), add: m => { const h = cap(m); return m < close - 14 && h > 0 && n > 0 && left >= 0.5 ? Math.ceil(left / (h / n)) : null; }, at: (t, q, o) => t < Math.max(now, close) ? null : Math.max(0, left + q - o * (t - Math.max(now, close)) / 60) };
+    const fin = (g, ot = otR) => { if (V.rem < 0.5) return now; const u = U + g; if (now < close && u >= V.rem) { const z = f * (U > 0 ? u / U : 1); let w = 0; for (let t = now; t < close; t++) { w += fcpSum(t, t + 1) * z; if (w >= V.rem) return t + 1; } return close; } return Math.max(now, close) + Math.ceil((V.rem - (now < close ? u : 0)) / ot * 60); };
+    return { n, asm, H, U, cur, same, from: c1 ? c1.t : null, need: H > 0 ? V.rem / H : null, left, lo, hi, close, now, ot: otR, otI: !!otI, fin: fin(0), fLo: fin(dv), fHi: fin(-dv), fHalf: fin(0, otR / 2), add: m => { const h = cap(m); return m < close - 14 && h > 0 && n > 0 && left >= 0.5 ? Math.ceil(left / (h / n)) : null; }, at: (t, q, o) => t < Math.max(now, close) ? null : Math.max(0, left + q - o * (t - Math.max(now, close)) / 60) };
   }
   const fcPlSm = K => { const P = fcPlan(K, fcVol(K)), r = v => v == null ? null : Math.round(v); let O = null; try { O = fcOtCrew(K, P); } catch (e) { } return { z: r(O ? O.at(P.close + 90, 0) : P.at(P.close + 90, 0, P.ot)), zn: O ? O.n : null,   /* v37.17 : 21:00 예상 잔여 · 야근 조립 인원 — 서버 fc_acc에 계속 쌓아 실제와 비교 */ c: r(P.cur), nd: r(P.need), f: P.fin, fl: P.fLo, fh: P.fHi, lf: r(P.left), l1: r(P.lo), l2: r(P.hi) }; };   // 버튼·기록용 요약 (나중에 실제 결과와 비교)
   function fcLates(K) { const M = {}; K.R.cards.forEach(c => { const k = c.sec || '기타', m = M[k] = M[k] || { t: 0, d: 0 }, u = isFinite(+c.units) ? +c.units : 1; m.t += u; if (c.st === '안정화중' || c.st === '조립완료') m.d += u; }); return Object.keys(M).filter(k => { const h = /^(\d{1,2})시$/.exec(k); if (!h || ['7시', '16시', '17시'].indexOf(k) >= 0) return false; const hh = +h[1] < 7 ? +h[1] + 12 : +h[1]; return K.now - hh * 60 >= 300 && Math.round(M[k].d / (M[k].t || 1) * 100) < 50; }); }
@@ -11175,10 +11185,11 @@ html[data-theme=dark] .prep .tp{background:#1c2c47;color:#8ab8ff}
     // v37.08 : 아무도 입력하지 않은 조립 그룹은 전원 90분으로 가정 (0분을 넣으면 안 하는 것) · miss = 미입력 그룹, all = 팀 전체 참여, real = 입력된 조립 참여
     const has = k => P[k] && P[k][0] !== '' && P[k][0] != null, G = O.g || {}, ent = W.asm.filter(n => has(normName(n))).length; if (!ent) return null;
     const inG = new Set(Object.keys(P).filter(has).map(k => G[k])), gap = n => { const g = G[normName(n)]; return !!g && !inG.has(g); }, miss = [...new Set(W.asm.filter(gap).map(n => G[normName(n)]))].sort();
-    const mins = W.asm.map(n => { if (gap(n)) return 90; const m = has(normName(n)) ? +P[normName(n)][0] : NaN; return isFinite(m) && m > 0 ? Math.min(m, 180) : 0; });
+    const mOf = n => { if (gap(n)) return 90; const m = has(normName(n)) ? +P[normName(n)][0] : NaN; return isFinite(m) && m > 0 ? Math.min(m, 180) : 0; }, mins = W.asm.map(mOf);
     const real = W.asm.filter(n => !gap(n) && +(P[normName(n)] || [])[0] > 0).length, all = Object.keys(P).filter(k => +P[k][0] > 0).length, missTx = miss.length ? miss.map(g => g.replace('그룹', '')).join('·') + '그룹' : '';
     const perP = Q.ot / Q.asm, n = mins.filter(m => m > 0).length, full = mins.filter(m => m >= 90).length;
-    const done = x => perP * mins.reduce((a, m) => a + Math.min(m, Math.max(0, x)), 0) / 60;
+    const V = fcOtV(W), PP = V ? W.asm.map((n, i) => [mins[i], V(n)]).concat((W.ms || []).map(n => [mOf(n), V(n, 1)])) : mins.map(m => [m, perP / 60]);   // [야근 분, 분당 대수]
+    const done = x => PP.reduce((a, [m, v]) => a + v * Math.min(m, Math.max(0, x)), 0);
     const at = (t, q) => t < Math.max(Q.now, Q.close) ? null : Math.max(0, Q.left + q - done(t - Math.max(Q.now, Q.close)));
     let fin = null; if (Q.left < 0.5) fin = Q.now; else for (let x = 1; x <= 180; x++) if (done(x) >= Q.left) { fin = Math.max(Q.now, Q.close) + x; break; }
     return { n, full, part: n - full, perP, at, fin, real, all, missTx, tx: `야근 인원 ${all}명 (조립 ${real}명)`, outTx: (() => { const M = {}; mins.forEach(m => { if (m > 0) M[m] = (M[m] || 0) + 1; }); const k = Object.keys(M).map(Number).sort((a, b) => a - b); return k.length > 1 ? '조립 ' + k.map(m => `${fcFmt(Q.close + m)}까지 ${M[m]}명`).join(' · ') : ''; })() };   // outTx : 퇴근 시각별 조립 인원 (모두 같으면 비움)
@@ -11212,7 +11223,7 @@ html[data-theme=dark] .prep .tp{background:#1c2c47;color:#8ab8ff}
         <div><b class="q">연장 근무 시 이월 예상 <small>${lateU ? '( ) 안은 17:30 출력분 포함 · ' : ''}단위: 대</small></b><table><tr><th>구분</th>${OT.map(t => `<th>${fcFmt(t)}</th>`).join('')}</tr>${OC ? `<tr class="fcp-oc"><td><b>${OC.tx}</b>${OC.missTx ? `<small>${OC.missTx} 미입력은 전원 가정</small>` : ''}${OC.outTx ? `<small>${OC.outTx}</small>` : ''}</td>${OT.map(t => { const v = OC.at(t, 0), w = lateU ? OC.at(t, lateU) : null; return v == null ? '<td class="muted">-</td>' : `<td><b class="${Math.round(v) ? '' : 'fcp-g'}">${n0(v)}</b>${w != null ? ` <small>(${n0(w)})</small>` : ''}</td>`; }).join('')}</tr>` : ''}<tr><td>${allTx}</td>${OT.map(t => cell(Q.ot, t)).join('')}</tr>${OC ? '' : `<tr><td>조립 절반 ${half}명</td>${OT.map(t => cell(Q.ot / 2, t)).join('')}</tr>`}</table>${OC ? '' : '<small class="muted">야근조사 입력 전 · 입력되면 참여 인원으로 계산</small>'}</div></div>
       <table class="fcc-tb"><colgroup>${[8, 7, 11, 9, 9, 10, 8, 7, 7, 11, 7, 6].map(w => `<col style="width:${w}%">`).join('')}</colgroup><tr class="fcc-g"><th colspan="2"></th><th colspan="4" class="g1">상황판 대수 <small>(웹 환산)</small></th><th colspan="3" class="g2">그중 안정화 · 이월</th><th colspan="3" class="g3">마감 예측</th></tr><tr><th>분류</th><th>조립자</th><th class="fcc-sp">전체</th><th>준비중</th><th>조립중</th><th>조립완료</th><th class="fcc-sp">준비중 <small>(익일 이월)</small></th><th>안정화중</th><th>조립중</th><th class="fcc-sp">남은 대수 <small>(웹 환산)</small></th><th>완료 기준 <small>(${fcFmt(now)})</small></th><th>차이</th></tr>${FC_CAT.concat('합계').map(k => row(k, M[k])).join('')}</table>
       ${(h => /\binl\b/.test(h) ? '' : h)(fcTmrHtml())}
-      <div class="fcc-nt">${(h => /\binl\b/.test(h) ? h + ' ' : '')(fcTmrHtml())}마감까지 완료 예상 = 12월 평일 8일의 같은 시간대 완료 대수(최근 속도 25% 반영) · 완료 기준 = ${esc(C.close)}에 마감하려면 지금까지 완료되어 있어야 할 대수 · 연장 근무 = 조립 전원 시간당 ${FCP_OT}대</div>`;
+      <div class="fcc-nt">${(h => /\binl\b/.test(h) ? h + ' ' : '')(fcTmrHtml())}마감까지 완료 예상 = 12월 평일 8일의 같은 시간대 완료 대수(최근 속도 25% 반영) · 완료 기준 = ${esc(C.close)}에 마감하려면 지금까지 완료되어 있어야 할 대수 · 연장 근무 = ${Q.otI ? '개인별 속도 × 본인 야근 시간' : `조립 전원 시간당 ${FCP_OT}대`}</div>`;
   }
   function fcGlanceHtml(K) {   // v34.26 : 한눈에 보기 — 숫자만 (완료·안정화·조립중·준비중 · 인원 · 진행률 · 지금쯤 필요 · 차이 · 예상 완료)
     const { R, C, now, U } = K, u = c => isFinite(+c.units) ? +c.units : 1, by = { 조립완료: 0, 안정화중: 0, 조립중: 0, 준비중: 0 }, nk = { 조립완료: 0, 안정화중: 0, 조립중: 0, 준비중: 0 }, M = {};
