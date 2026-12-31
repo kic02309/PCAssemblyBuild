@@ -17,7 +17,7 @@
   const hrDefaultMonth = () => A.curPeriod()?.ym || hrMonths()[0];
   const admin = () => !!(META && META.admin);
   const ro = () => !!(META && META.ro);                                 // v28 : 보기 전용 관리자 (팀장님)
-  const slim = () => !!document.querySelector('.czn') && window.innerWidth > 700;   // v37.88 : PC 는 큰 제목을 빼고 한 줄로 (팀장 보기 · 휴대폰은 그대로)
+  const slim = () => !!document.querySelector('.czn') && window.innerWidth > 700;   // v37.89 : PC 는 큰 제목을 빼고 한 줄로 (팀장 보기 · 휴대폰은 그대로)
   const superA = () => !!(META && META.superAdmin && !META.ro);
 
   function init(app) { A = app; window.addEventListener('beforeunload', e => { if (ST.dirty || ST.orderDirty) { e.preventDefault(); e.returnValue = ''; } }); }
@@ -126,7 +126,7 @@
         <span style="flex:1"></span><span class="muted">${whoTxt()}</span></div>
       <nav class="hrt" id="hrTabs">${tabs.map(([k, t]) => `<button data-hrt="${k}" class="${k === ST.tab ? 'on' : ''}">${t}</button>`).join('')}</nav>
       <div id="hrFilterHost" class="czf-hr-host"></div><div id="hrb" class="pgb hrw"></div>`;
-    { const cz = document.querySelector('.czn'), nv = $('#hrTabs'); if (cz && nv) { nv.classList.add('top'); cz.replaceChildren(nv); } }   // v28.19 : 탭 = 위 막대 세부 메뉴
+    { const cz = document.querySelector('.czn'), nv = $('#hrTabs'); if (cz && nv) { nv.classList.add('top'); cz.replaceChildren(nv); nv.querySelectorAll('button').forEach(x => { const t = x.firstChild; if (t && t.nodeType === 3) { const z = document.createElement('span'); z.className = 'nvt'; z.dataset.t = z.textContent = t.textContent.trim(); t.replaceWith(z); } }); } }   // v28.19 : 탭 = 위 막대 세부 메뉴
     $('#hrTabs').querySelectorAll('[data-hrt]').forEach(b => (b.onclick = () => go(b.dataset.hrt)));
     $('#hrMonth').onchange = async e => {
       const v = e.target.value; e.target.value = ST.month;
