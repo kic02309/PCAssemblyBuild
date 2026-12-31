@@ -1103,7 +1103,7 @@ table.monthly-record-table th:nth-child(2)::before{background:#9aa3af}table.mont
 #main table.monthly-record-table td:nth-child(5){text-align:center!important}
 .modal #fnt,.modal #ffb,.modal #ftk,.modal #fhl{font-family:inherit;font-size:13.5px!important;color:#111827!important;font-weight:500;line-height:1.55}.modal #fnt::placeholder,.modal #ffb::placeholder,.modal #ftk::placeholder{color:#9aa3af;font-weight:400}
 .monthly-text-fold summary span{white-space:normal!important}
-.sgrid.sgrid1{grid-template-columns:minmax(0,1fr)!important}.sgrid.sgrid1 .scol:empty{display:none}
+.sgrid.sgrid1{grid-template-columns:minmax(0,1fr)!important}.sgrid.sgrid1 .scol:not(:has(*)){display:none}
 /* v30.80 데이터 마감 정리 */
 #main:has(.czf-v4) #partSel,#main:has(.czf-v4) #atPart{display:none}
 .cfgr-g,.mactg{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
@@ -3645,6 +3645,10 @@ html[data-theme=dark] .mlist b.z,html[data-theme=dark] .mhm i { color:#6b7687; }
 .pl-c + .pl-c,.pl-y + .pl-c { margin-left:5px; }
 .pl-c.bad { background:#fff2ed;color:#c83229; } .pl-c.tmp { background:#fff4e5;color:#b45309; } .pl-c.wait { background:#f5f3ff;color:#6d28d9; }
 .pl-fs { display:flex;flex-wrap:wrap;gap:8px;max-width:1240px;margin-top:10px; }
+/* v37.68 : 백업 · 보관함 — 보관함 · 자동 백업 나란히, 가끔 쓰는 것은 접어 둠 */
+.set-t { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px;margin-top:14px; }
+.set-t>div { display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:10px;padding:12px 14px; } .set-t p { flex:1;min-width:0;margin:0;display:grid;gap:3px; } .set-t p .muted { font-size:12px;line-height:1.5; }
+.set-f { max-width:none;margin-top:14px; } #main .scard #bkbox { border:0;padding:0; }
 .pl-f { flex:0 0 auto;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;background:var(--panel); }
 .pl-f[open] { flex:1 1 100%;min-width:0; }
 .pl-f>summary { cursor:pointer;list-style:none;padding:8px 14px;font-size:13px;color:var(--ink);white-space:nowrap; }
@@ -10386,7 +10390,7 @@ html[data-theme=dark] .prep .tp{background:#1c2c47;color:#8ab8ff}
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v37.67';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v37.68';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -11772,9 +11776,10 @@ html[data-theme=dark] .prep .tp{background:#1c2c47;color:#8ab8ff}
   };
   const SIDE_VIEWS = ['education', 'dash', 'manage', 'people', 'leave', 'hr', 'settings', 'admin', 'stats', 'mfg', 'mstk', 'acc', 'goal', 'ptarget', 'setperiod', 'setrates', 'setbackup', 'setimport', 'qcr', 'qc1', 'qcp'];
   // v30.81 : 운영 설정 = 인원 현황/관리 · 월 기간·마감 · 목표 · 항목별 분 · 백업·보관함 · 엑셀 가져오기 · 통계
-  const SET_SECS = () => [['setperiod', '월 기간 · 마감', !!(S.me && S.me.period)], ['setrates', '항목별 분', !!(S.me && S.me.period)], ['setbackup', '백업 · 보관함', can('hr')], ['setimport', '엑셀 가져오기', !isRO() && canSetPage()]];
+  const impOwn = () => !isRO() && canSetPage() && !can('hr');   // v37.68 : 엑셀 가져오기는 백업 · 보관함 안에 있음 — 백업 권한 없이 기간 권한만 있는 사람에게만 따로 메뉴
+  const SET_SECS = () => [['setperiod', '월 기간 · 마감', !!(S.me && S.me.period)], ['setrates', '항목별 분', !!(S.me && S.me.period)], ['setbackup', '백업 · 보관함', can('hr')], ['setimport', '엑셀 가져오기', impOwn()]];
   const isSetView = v => v === 'settings' || ['setperiod', 'setrates', 'setbackup', 'setimport'].includes(v);
-  const ADM_MENU = () => [['people', '인원 현황/관리', can('people')], ['setperiod', '월 기간 · 마감', !!(S.me && S.me.period)], ['goal', '목표', isAdm0() && !isRO()], ['setrates', '항목별 분', !!(S.me && S.me.period)], ['setbackup', '백업 · 보관함', can('hr')], ['setimport', '엑셀 가져오기', !isRO() && canSetPage()], ['stats', '통계', can('stats')], ['qc1', '1차 검수 현황', !!(S.me && ['관리자', '팀장'].includes(S.me.role))], ['qcp', '제품코드 목록', canQcp()]];
+  const ADM_MENU = () => [['people', '인원 현황/관리', can('people')], ['setperiod', '월 기간 · 마감', !!(S.me && S.me.period)], ['goal', '목표', isAdm0() && !isRO()], ['setrates', '항목별 분', !!(S.me && S.me.period)], ['setbackup', '백업 · 보관함', can('hr')], ['setimport', '엑셀 가져오기', impOwn()], ['stats', '통계', can('stats')], ['qc1', '1차 검수 현황', !!(S.me && ['관리자', '팀장'].includes(S.me.role))], ['qcp', '제품코드 목록', canQcp()]];
   // v28 : 관리자 · 보기 전용 관리자 · 추가 권한 받은 매니저
   const isAdm0 = () => !!(S.me && S.me.role === '관리자');
   const canQcp = () => !!(S.me && S.me.role === '관리자' && !S.me.ro && !S.me.readonly && !S.pv && !S.mpv);   // v31.38 : 제품코드 목록 = 관리자(보기 전용 아님)만 · 매니저 · 팀장 · 이사 안 보임
@@ -12040,6 +12045,7 @@ html[data-theme=dark] .prep .tp{background:#1c2c47;color:#8ab8ff}
       const ok = k => { const m = ADM_MENU().find(x => x[0] === k); return !!(m && m[2]); };
       view = [S.admLast, ...ADM_MENU().map(x => x[0])].find(k => k && ok(k)) || 'settings';
     }
+    if (view === 'setimport' && can('hr')) view = 'setbackup';             // v37.68 : 예전 주소 → 백업 · 보관함
     if (view === 'settings') view = (SET_SECS().find(x => x[2]) || ['setperiod'])[0];   // v30.81 : 예전 '기간 · 백업 · 설정' 주소 → 첫 세부 메뉴
     if (['people', 'stats', 'qcr', 'qcp', 'goal', 'setperiod', 'setrates', 'setbackup', 'setimport'].includes(view)) S.admLast = view;
     const lay = layoutOf(view);
@@ -18683,6 +18689,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     };
     draw();
   }
+  const IMP_T = '여러 명의 기존 개인 엑셀을 한꺼번에 (파일 이름으로 인원 찾기)', IMP_B = '<button id="bimp">📥 여러 명 엑셀 가져오기</button>';   // v37.68 : 백업 화면 안으로 (백업 권한이 없으면 예전처럼 따로 메뉴)
   function renderSettings(sec) {
     const main = $('#main'), me = S.me;
     sec = sec || (isSetView(S.view) && S.view !== 'settings' ? S.view : (SET_SECS().find(x => x[2]) || ['setperiod'])[0]);
@@ -18692,14 +18699,15 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
       <div class="scol">
       ${me.period && on('setrates') ? `<section class="card scard"><div class="sct"><b>항목별 분 · 설명</b><span>귀속월마다 적용 · 항목 이름은 못 바꿈</span></div>
         <div class="row"><span class="muted" style="flex:1">${(S.rates || []).length ? '설정된 달 : ' + S.rates.map(r => ymLabel(r.ym)).join(', ') : '지금은 기본값(원본 엑셀)으로 계산 중'}</span><button class="primary" id="prt">항목별 분 · 설명 열기</button></div></section>` : ''}
-      ${isRO() || !on('setimport') ? '' : `<section class="card scard"><div class="sct"><b>예전 엑셀 가져오기</b><span>여러 명의 기존 개인 엑셀을 한꺼번에 (파일 이름으로 인원 찾기)</span></div>
-        <div class="row"><span class="muted" style="flex:1">처음 옮길 때만 쓰는 기능</span><button id="bimp">📥 여러 명 엑셀 가져오기</button></div></section>`}
+      ${isRO() || !on('setimport') ? '' : `<section class="card scard"><div class="sct"><b>예전 엑셀 가져오기</b><span>${IMP_T}</span></div>
+        <div class="row"><span class="muted" style="flex:1">처음 옮길 때만 쓰는 기능</span>${IMP_B}</div></section>`}
       </div>
       ${can('hr') && on('setbackup') ? `<section class="card scard" style="grid-column:1/-1"><div class="sct"><b>월 백업 · 오래된 달 정리</b><span>한 달 자료를 파일 1개로 · 마감 후 받아 두세요</span></div>
         <div id="bkbox"><div class="muted">불러오는 중…</div></div>
-        ${isAdm0() ? `<div class="row" style="margin-top:12px"><span class="muted" style="flex:1">지우거나 바꾼 자료는 180일 동안 보관됩니다</span><button id="trashb">🗂 지운 자료 보관함</button></div>` : ''}
-        ${isAdm0() ? `<div class="row" style="margin-top:12px"><span class="muted" style="flex:1" id="abst">자동 백업 (매일) : 확인 중…</span><button id="abkey">🔑 자동 백업 열쇠</button></div>` : ''}
-        ${me.period && me.role === '관리자' ? '<div class="row" style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)"><span class="muted" style="flex:1">운영 전 시험 데이터 삭제용 · <b>한 달만</b> = 그 귀속월의 일일 입력 · 근태 · 일일 현황만 (기간 · 목표 · 다른 달 그대로)</span><button class="danger" id="pmwipe">한 달 데이터만 지우기…</button><button class="danger" id="pwipe">데이터 전체 삭제…</button></div>' : ''}</section>` : ''}
+        ${isAdm0() ? `<div class="set-t"><div><p><b>지운 자료 보관함</b><span class="muted">지우거나 바꾼 자료는 180일 동안 보관됩니다</span></p><button id="trashb">보관함 열기</button></div>
+          <div><p><b>자동 백업</b><span class="muted" id="abst">매일 · 확인 중…</span></p><button id="abkey">열쇠 관리</button></div></div>` : ''}
+        <div class="pl-fs set-f">${isRO() ? '' : `<details class="pl-f"><summary>예전 엑셀 가져오기 <span>처음 옮길 때만</span></summary><div class="pl-fb"><div class="row"><span class="muted" style="flex:1">${IMP_T}</span>${IMP_B}</div></div></details>`}
+        ${me.period && me.role === '관리자' ? '<details class="pl-f"><summary>시험 자료 지우기 <span>평소에는 쓰지 않음</span></summary><div class="pl-fb"><div class="row"><span class="muted" style="flex:1">운영 전 시험 데이터 삭제용 · <b>한 달만</b> = 그 귀속월의 일일 입력 · 근태 · 일일 현황만 (기간 · 목표 · 다른 달 그대로)</span><button class="danger" id="pmwipe">한 달 데이터만 지우기…</button><button class="danger" id="pwipe">데이터 전체 삭제…</button></div></div></details>' : ''}</div></section>` : ''}
       </div></div>`;
     if (me.period && on('setperiod')) bindPeriodPanel();
     if ($('#prt')) $('#prt').onclick = editRates;
@@ -18861,9 +18869,9 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
   async function autoBkStatus() {
     const el = $('#abst'); if (!el) return;
     try { const r = await api('autoBkKey');
-      el.innerHTML = !r.on ? '자동 백업 (매일) : <b class="t-lo">꺼짐</b> · 열쇠를 GitHub 비공개 저장소에 넣으면 켜집니다'
-        : '자동 백업 (매일) : <b>켜짐</b> · 마지막 자동 백업 ' + (r.last ? '<b>' + esc(r.last.slice(0, 16)) + '</b> (' + r.lastRows.toLocaleString() + '행)' + (Date.now() - new Date(r.last.replace(' ', 'T') + '+09:00') > 2 * 864e5 ? ' <b class="t-lo">· 2일 넘게 안 됨 → GitHub 확인</b>' : '') : '<span class="t-lo">아직 없음</span>');
-    } catch (e) { el.textContent = '자동 백업 : ' + e.message; }
+      el.innerHTML = !r.on ? '매일 · <b class="t-lo">꺼짐</b> · 열쇠를 GitHub 비공개 저장소에 넣으면 켜집니다'
+        : '매일 · <b>켜짐</b> · 마지막 자동 백업 ' + (r.last ? '<b>' + esc(r.last.slice(0, 16)) + '</b> (' + r.lastRows.toLocaleString() + '행)' + (Date.now() - new Date(r.last.replace(' ', 'T') + '+09:00') > 2 * 864e5 ? ' <b class="t-lo">· 2일 넘게 안 됨 → GitHub 확인</b>' : '') : '<span class="t-lo">아직 없음</span>');
+    } catch (e) { el.textContent = '확인 못 함 : ' + e.message; }
   }
   async function autoBkModal() {
     let r; try { r = await api('autoBkKey'); } catch (e) { return toast(e.message, true); }
