@@ -155,7 +155,7 @@
       </div>`}
       <nav class="lvtabs">${tabs.map(([k, t, n]) => `<button data-lt="${k}" class="${L.tab === k ? 'on' : ''}${k === 'satpay' ? ' lvsp' : k === 'ot' ? ' lvsp lvot' : ['cal', 'rec'].includes(k) ? ' lvgv' : ''}">${t}${n ? ' <b>' + n + '</b>' : ''}</button>`).join('')}</nav>
       <div id="lvbody" class="${side || one ? 'pgb' : ''}"></div>`;
-    { const cz = document.querySelector('.czn'), nv = main.querySelector('.lvtabs'); if (cz && nv) { nv.classList.add('top'); cz.replaceChildren(nv); } }   // v28.19 : 탭 = 위 막대 세부 메뉴
+    { const cz = document.querySelector('.czn'), nv = main.querySelector('.lvtabs'); if (cz && nv) { nv.classList.add('top'); cz.replaceChildren(nv); nv.querySelectorAll('button').forEach(x => { const t = x.firstChild; if (t && t.nodeType === 3) { const z = document.createElement('span'); z.className = 'nvt'; z.dataset.t = z.textContent = t.textContent.trim(); t.replaceWith(z); } }); } }   // v28.19 : 탭 = 위 막대 세부 메뉴
     const go = k => { if (one && L.tab === 'cal' && L.vw === 'w') { L.wk = LC.addDays(wk8m(), 7 * k); L.ym = LC.ymOf(LC.addDays(L.wk, 3)); if (+L.ym.slice(0, 4) !== L.year) render(main); else draw(); return; }
       L.wk = null; const ny = +nextYm(L.ym, k).slice(0, 4); L.ym = nextYm(L.ym, k); if (ny !== L.year) render(main); else draw(); };
     A.$('#lvp').onclick = () => go(-1); A.$('#lvn').onclick = () => go(1);

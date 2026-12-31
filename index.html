@@ -3616,6 +3616,13 @@ html[data-theme=dark] body:has(.czn) .mft.a b { color:#5cc3d8; } html[data-theme
 @media(min-width:900px) { #main .ph-0+.pgb .og-tb { margin:0 0 10px auto!important; } }
 @media(min-width:701px) { #main .ph.ph-s:has(#prd)>.row { margin-left:0!important; } #main .ph.ph-s:has(#prd,#prRangeBack) { padding:12px 18px 0; } #main .ph.ph-s+.prpg { padding-top:10px; } }
 @media(min-width:701px) { body:has(.czn) #main>.ph.mgph { min-height:0;padding:10px 30px 0; } body:has(.czn) #main>.mgph .mg-heading-row>h1 { position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%); } body:has(.czn) #main>.mgph+.mgpg { padding-top:10px; } }
+/* v37.87 : 연차·토요 · 데이터 마감의 탭도 같은 강조 */
+.czn nav.top.top button:is(.on,.tap) { box-shadow:none!important;align-self:center;height:40px;border-radius:10px; } .czn nav.top.top button.on.on { background:#24477f!important;color:#fff!important;font-size:17px;font-weight:800; }
+.czn nav.top.top button.on.on:hover { background:#1f3f74!important; } .czn nav.top.top button.tap:not(.on) { background:#d3ddee!important;color:#1f3f74!important; }
+html[data-theme=dark] .czn nav.top.top button.on.on { background:#3a5c96!important; } html[data-theme=dark] .czn nav.top.top button.tap:not(.on) { background:#303d54!important;color:#c8d6ef!important; }
+.czn nav.top.top button.lvsp::before { opacity:1!important; } .czn nav.top.top button.lvsp.on::before { background:#cfe0ff!important; }
+.czn nav.top.top button.on:not(.lvsp)::before,.czn nav.top.top button.on+button:not(.lvsp)::before { opacity:0; }
+@media(min-width:701px) and (max-width:1700px) { .czn nav.top.top button.on.on { font-size:15px; } }
 /* v37.67 : 월 업무현황 표 — 달성·미달 한 칸, 수량 이름표는 머리글에 한 번만 */
 #main table.mlist th { padding:8px 10px;white-space:nowrap; } #main table.mlist tr[data-u]>td { height:36px;box-sizing:border-box;white-space:nowrap;line-height:1.35; }
 #main table.mlist tr.ghd>td { padding:4px 12px!important;height:32px; }
@@ -7036,7 +7043,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
       </div>`}
       <nav class="lvtabs">${tabs.map(([k, t, n]) => `<button data-lt="${k}" class="${L.tab === k ? 'on' : ''}${k === 'satpay' ? ' lvsp' : k === 'ot' ? ' lvsp lvot' : ['cal', 'rec'].includes(k) ? ' lvgv' : ''}">${t}${n ? ' <b>' + n + '</b>' : ''}</button>`).join('')}</nav>
       <div id="lvbody" class="${side || one ? 'pgb' : ''}"></div>`;
-    { const cz = document.querySelector('.czn'), nv = main.querySelector('.lvtabs'); if (cz && nv) { nv.classList.add('top'); cz.replaceChildren(nv); } }   // v28.19 : 탭 = 위 막대 세부 메뉴
+    { const cz = document.querySelector('.czn'), nv = main.querySelector('.lvtabs'); if (cz && nv) { nv.classList.add('top'); cz.replaceChildren(nv); nv.querySelectorAll('button').forEach(x => { const t = x.firstChild; if (t && t.nodeType === 3) { const z = document.createElement('span'); z.className = 'nvt'; z.dataset.t = z.textContent = t.textContent.trim(); t.replaceWith(z); } }); } }   // v28.19 : 탭 = 위 막대 세부 메뉴
     const go = k => { if (one && L.tab === 'cal' && L.vw === 'w') { L.wk = LC.addDays(wk8m(), 7 * k); L.ym = LC.ymOf(LC.addDays(L.wk, 3)); if (+L.ym.slice(0, 4) !== L.year) render(main); else draw(); return; }
       L.wk = null; const ny = +nextYm(L.ym, k).slice(0, 4); L.ym = nextYm(L.ym, k); if (ny !== L.year) render(main); else draw(); };
     A.$('#lvp').onclick = () => go(-1); A.$('#lvn').onclick = () => go(1);
@@ -8796,7 +8803,7 @@ html[data-theme=dark] .hr-hi{color:#82b2ff!important}html[data-theme=dark] .hr-m
         <span style="flex:1"></span><span class="muted">${admin() ? '관리자' : esc(META.myParts.join(', ')) + ' · ' + esc(A.S.me.name)}</span></div>
       <nav class="hrt" id="hrTabs">${tabs.map(([k, t]) => `<button data-hrt="${k}" class="${k === ST.tab ? 'on' : ''}">${t}</button>`).join('')}</nav>
       <div id="hrFilterHost" class="czf-hr-host"></div><div id="hrb" class="pgb hrw"></div>`;
-    { const cz = document.querySelector('.czn'), nv = $('#hrTabs'); if (cz && nv) { nv.classList.add('top'); cz.replaceChildren(nv); } }   // v28.19 : 탭 = 위 막대 세부 메뉴
+    { const cz = document.querySelector('.czn'), nv = $('#hrTabs'); if (cz && nv) { nv.classList.add('top'); cz.replaceChildren(nv); nv.querySelectorAll('button').forEach(x => { const t = x.firstChild; if (t && t.nodeType === 3) { const z = document.createElement('span'); z.className = 'nvt'; z.dataset.t = z.textContent = t.textContent.trim(); t.replaceWith(z); } }); } }   // v28.19 : 탭 = 위 막대 세부 메뉴
     $('#hrTabs').querySelectorAll('[data-hrt]').forEach(b => (b.onclick = () => go(b.dataset.hrt)));
     $('#hrMonth').onchange = async e => {
       const v = e.target.value; e.target.value = ST.month;
@@ -10437,7 +10444,7 @@ html[data-theme=dark] .prep .tp{background:#1c2c47;color:#8ab8ff}
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v37.86';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v37.87';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
