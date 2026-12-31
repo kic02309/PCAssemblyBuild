@@ -120,19 +120,19 @@
       .sort((a, b) => (P.groups.indexOf(a.grp) - P.groups.indexOf(b.grp)) || listRank(a) - listRank(b) || (a.empno ? String(a.empno).padStart(12, '0') : '999999999999').localeCompare((b.empno ? String(b.empno).padStart(12, '0') : '999999999999')) || a.name.localeCompare(b.name, 'ko'));
     // v37.65 : 심플 명단 — 직책 · 직급 · 레벨 한 칸, 팀 목표는 표 위에 한 번, 할 일이 없는 값은 짧은 표시 (마우스를 올리면 원래 말)
     const nil = t => `<span class="pl-n" title="${t}">–</span>`, yes = t => `<span class="pl-y" title="${t}">✓</span>`;
-    const acc = x => !x.acct ? '<span class="pl-c wait">미등록</span>' : (x.acct.nopin ? '<span class="pl-c bad" title="비밀번호 없음 · 로그인할 수 없음">비번 없음</span>' : x.acct.tmp ? '<span class="pl-c warn" title="임시 비밀번호">임시 비번</span>' : yes('등록됨')) + (x.acct.role !== '일반' ? `<span class="pl-c">${esc(x.acct.role)}</span>` : '');
+    const acc = x => !x.acct ? '<span class="pl-c wait">미등록</span>' : (x.acct.nopin ? '<span class="pl-c bad" title="비밀번호 없음 · 로그인할 수 없음">비번 없음</span>' : x.acct.tmp ? '<span class="pl-c tmp" title="임시 비밀번호">임시 비번</span>' : yes('등록됨')) + (x.acct.role !== '일반' ? `<span class="pl-c">${esc(x.acct.role)}</span>` : '');
     const pos = x => `<span class="pl-t"><b>${esc(x.title)}</b><small>${x.rank && x.rank !== x.title ? esc(x.rank) : ''}</small><i>${esc(x.level)}</i></span>`;
     const goal = x => { const v = peopleTargetValue(x); return v === '미설정' ? nil('개인 목표 미설정') : v === '계정 미등록' ? nil('계정 미등록') : /^[\d.]+$/.test(v) ? `<b>${esc(v)}</b>` : `<span class="muted">${esc(v)}</span>`; };
     const fk = (k, t) => PF.th(k).replace(/^<th/, '<span').replace(/<\/th>$/, '</span>').replace(/>[^<]* ▾/, `>${t} ▾`), open = S._pFold = S._pFold || {};
     const fold = (k, t, c, body) => `<details class="pl-f" data-pf="${k}"${open[k] ? ' open' : ''}><summary><b>${t}</b> <span data-cnt>${c}</span></summary><div class="pl-fb">${body}</div></details>`;
-    $('#pbody').innerHTML = `<div class="toolbar">
+    $('#pbody').innerHTML = `<div class="toolbar pl-tb">
         <input id="pq" placeholder="이름 검색" value="${esc(S.pQ || '')}" style="width:150px">
         <span class="pgch">${[''].concat(P.groups).map(x => { const on = x ? g.split(',').includes(x) : !g; return `<button type="button" data-pgc="${esc(x)}" class="${on ? 'on' : ''}">${x ? gdot(x) : '전체 그룹'}</button>`; }).join('')}</span>
         <select id="pf"><option value="">전체</option><option value="y" ${f === 'y' ? 'selected' : ''}>등록함</option><option value="n" ${f === 'n' ? 'selected' : ''}>아직 등록 안 함</option><option value="hr" ${f === 'hr' ? 'selected' : ''}>월말데이터 대상</option><option value="sat" ${f === 'sat' ? 'selected' : ''}>토요 명단</option></select>
         <span class="muted" id="pcnt">${rows.length}명</span>${PF.bar()}<span style="flex:1"></span>
         ${isAdm0() && !isRO() ? `<label class="btn-file" title="처음 한 번 조직도 엑셀(조립팀 시트)로 명단을 채울 때만"><input type="file" id="rsfile" accept=".xlsm,.xlsx,.xls" hidden><span>조직도 엑셀로 한 번에 넣기…</span></label>` : ''}
-        ${isRO() ? '' : '<button class="primary" id="padd">+ 인원 추가</button>'}</div>
-      <div class="people-target-reference pl-ref"><span>목표 기준 <b>${targetYm ? esc(ymLabel(targetYm)) + ' 귀속월' : '귀속월 미설정'}</b></span><span>팀 목표 <b>${teamTarget ? f1d(teamTarget) : '미설정'}</b></span><small>조회 전용 · 개인 목표 화면에서 설정${(S._pplTargets || {}).failed ? ' · 개인 목표 조회에 실패했습니다. 메뉴를 다시 열어 주세요.' : ''}</small></div>
+        ${isRO() ? '' : '<button class="primary" id="padd">+ 인원 추가</button>'}
+        <span class="pl-ref"><span>목표 기준 <b>${targetYm ? esc(ymLabel(targetYm)) + ' 귀속월' : '귀속월 미설정'}</b></span><span>팀 목표 <b>${teamTarget ? f1d(teamTarget) : '미설정'}</b></span><small>조회 전용 · 개인 목표 화면에서 설정${(S._pplTargets || {}).failed ? ' · 개인 목표 조회에 실패했습니다. 메뉴를 다시 열어 주세요.' : ''}</small></span></div>
       <div class="card pl-card"><table class="list plist"><thead><tr>
         <th>이름</th><th class="pl-h3">${fk('title', '직책')}${fk('rank', '직급')}${fk('level', '레벨')}</th>${PF.th('status')}${PF.th('job')}<th>사번</th>${PF.th('lvg')}${PF.th('sat')}${PF.th('hrg')}<th class="num">개인 목표</th>${PF.th('acct')}</tr></thead><tbody>
       ${rows.map((x, i) => ghd(rows, i, y => y.grp, 10, g => [g.length + '명', '등록 ' + g.filter(y => y.acct).length]) + `<tr data-n="${esc(x.name)}" class="gc" style="cursor:pointer;--gc:${gcol(x.grp)}"><td><b>${esc(x.disp || x.name)}</b></td><td>${pos(x)}</td>
