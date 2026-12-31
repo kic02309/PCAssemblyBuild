@@ -496,8 +496,8 @@
   // v37.72 : 위 메뉴에 같은 이름이 켜져 있는 화면은 큰 제목 줄을 뺌 (PC 만 · 팀장 보기와 휴대폰은 그대로 · 읽기 도구용 글자로는 남김)
   //  ph-0 = 제목뿐이라 줄 전체를 뺌 · ph-s = 단추가 함께 있어 제목만 빼고 얇은 줄로
   const SLIM = ['mfg', 'acc', 'accpre', 'stats', 'people', 'goal', 'setperiod', 'setrates', 'setbackup', 'setimport', 'qc1', 'qcp', 'ptarget', 'pa', 'df', 'wt', 'education', 'org', 'prod', 'sp'];
-  const slim = () => !!$('.czn') && window.innerWidth > 700 && SLIM.includes(S.view);
-  const phCls = t => !slim() ? '' : /<(button|input|select)|id="/.test(t) ? ' ph-s' : ' ph-0';
+  const slim = () => !!$('.czn') && window.innerWidth > 700 && SLIM.includes(S.view) && !(S.view === 'sp' && S.spMode);   // 소모품의 [재고 입력 내역]은 안쪽 화면이라 제목을 남김
+  const phCls = t => !slim() ? '' : /<(button|input|select)|id="/.test(t.replace(/<div class="seg ddtabs">.*?<\/div>/, '')) ? ' ph-s' : ' ph-0';
   const slimTake = (box, q) => { const h = $('#main .ph.ph-s'); if (!h || !box) return; box.append(...$$(q, h)); h.className = 'ph ph-0'; };   // 제목 줄 단추를 아래 줄로 옮김
   const pageHead = (title, mid, right) => `<div class="ph${phCls((mid || '') + (right || ''))}">${roPair(title) ? `<h1 class="ropair" role="tablist">${RO_PAIR.map(([v, t, n]) => `<button type="button" role="tab" aria-selected="${t === title}" data-ropair="${v}" class="${t === title ? 'on' : ''}">${n}</button>`).join('<i></i>')}</h1>` : `<h1>${title}</h1>${mid || ''}`}<span style="flex:1"></span>${right || ''}</div>`;
   // 관리자 설정 안쪽 화면 머리 : ‹ 고르기 화면으로 + 옆 화면 바로 가기 (관리자만)

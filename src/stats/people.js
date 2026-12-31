@@ -65,7 +65,7 @@
   function pplTop() {
     const t = $('#pbody>.toolbar'), P = S._ppl; if (!slim() || S.view !== 'people' || !t || !P) return;
     const h = $('#main>.ph'), c = $('.muted', h), d = $('.seg:not(.admseg)', h); if (!h || !c || !d) return;
-    h.className = 'ph ph-0'; const s = d.cloneNode(true), n = c.cloneNode(true); s.classList.add('pt-s'); $$('[data-pt]', s).forEach(b => (b.onclick = () => $(`.ph [data-pt="${b.dataset.pt}"]`).click()));
+    h.className = 'ph ph-0'; const s = d.cloneNode(true), n = c.cloneNode(true); n.innerHTML = n.innerHTML.replace(/^명단 \d+명 · /, ''); s.classList.add('pt-s'); $$('[data-pt]', s).forEach(b => (b.onclick = () => $(`.ph [data-pt="${b.dataset.pt}"]`).click()));
     t.prepend(s); if ($('#pcnt', t)) $('#pcnt', t).after(n); else s.after(n);
   }
   // v28.1 : 엑셀 필터처럼 열 제목을 눌러 값 고르기 (여러 화면 공용)
