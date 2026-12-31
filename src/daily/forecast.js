@@ -174,7 +174,7 @@
   if (/[?&]qtest=1/.test(location.search)) window.__fct = { bkRemind, msPaste, msParse, fcAuto, fcHtmlText, fcChipHtml, fcS: () => S, fcOpen, fcCarry, fcCarryHtml, fcRepHtml, fcPrPaste, fcPrNote, fcParse, fcCalc, fcView, fcCfg, fcFmt, fcBuild, fcTabHtml: (t, K) => fcTabHtml(t, K), fcPrParse, fcPrProf, fcSetS: o => Object.assign(S, o) };   // 시험용
   // v33.70 : 마감 예측 v2 — 한 화면 요약(환산·대수 · 오차 범위) + 세부 탭
   const FC_ST = [['조립완료', '#8daed5'], ['안정화중', '#dfc562'], ['조립중', '#d5ab8b'], ['준비중', '#cbd5e1']];
-  const FC_TC = { 일반: '#4f46e5', 웍스: '#9333ea', 추천: '#db2777', 특수: '#a16207', 프리: '#0891b2', DIY: '#1e3a8a', 서버: '#475569', 특가: '#ea580c', 업글: '#9f1239' }, FC_TX = ['#7c3aed', '#be123c', '#0369a1', '#1e3a8a', '#b45309'];
+  const FC_TC = { 일반: '#4f46e5', 웍스: '#9333ea', 추천: '#db2777', 특수: '#a16207', 프리: '#0891b2', DIY: '#4a63b8', 서버: '#475569', 특가: '#ea580c', 업글: '#9f1239' }, FC_TX = ['#7c3aed', '#be123c', '#0369a1', '#4a63b8', '#b45309'];
   const fcTc = k => FC_TC[k] || FC_TX[[...String(k)].reduce((a, ch) => a + ch.charCodeAt(0), 0) % FC_TX.length];
   const fcAge = (t, now) => { const m = fcHm(t); if (m == null) return 0; const d = now - m; return d < 0 ? d + 1440 : d; };   // 출력 시각이 지금보다 늦으면 전날 출력
   const fcAgeTx = a => a >= 1200 ? '전날' : Math.floor(a / 60) + '시간 ' + (a % 60) + '분';
