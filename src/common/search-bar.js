@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const $ = (s,el) => (el||document).querySelector(s);
-  const groupColors={'1그룹':'#547ed7','2그룹':'#e2701e','3그룹':'#8655d9','4그룹':'#ce4189','라인':'#0792ae','제조':'#a57520','안정화':'#528721','지원':'#66778f','출력':'#d76022','출력·지원':'#d76022'};
+  const groupColors={'1그룹':'#547ed7','2그룹':'#e2701e','3그룹':'#8655d9','4그룹':'#ce4189','라인':'#0792ae','제조':'#a57520','안정화':'#3a549c','지원':'#66778f','출력':'#d76022','출력·지원':'#d76022'};
   const clean=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
   const lab=s=>/^\d{4}-\d\d$/.test(s)?s.slice(0,4)+'년 '+(+s.slice(5))+'월':/^\d{4}-\d\d-\d\d$/.test(s)?s.slice(0,4)+'년 '+(+s.slice(5,7))+'월 '+(+s.slice(8))+'일':String(s||'—');
   const wrapButton=(txt,cl,attrs)=>`<button type="button" class="${cl}" ${attrs||''}>${txt}</button>`;
@@ -22,7 +22,7 @@
     <span class="czf-spacer"></span><div class="czf-actions">
     ${opts.actions?opts.actions.map((a,i)=>wrapButton(clean(a.label),'czf-btn outline',`data-czf-action="${i}"`)).join(''):''}
     ${wrapButton('검색','czf-btn blue','data-czf-search')}${wrapButton('↻ 초기화','czf-btn outline','data-czf-reset')}
-    </div>${opts.extra?'<div class="czf-extra">'+opts.extra+'</div>':''}</div><div class="czf-line"><span class="czf-caption">그룹</span><div class="czf-groups">${ghtml}</div>${opts.onDetail?wrapButton('☷ 상세 ▾','czf-btn outline','data-czf-detail'):''}</div>
+    </div>${opts.extra?'<div class="czf-extra">'+opts.extra+'</div>':''}</div><div class="czf-line"><span class="czf-caption">그룹</span><div class="czf-groups">${ghtml}</div>${opts.onDetail?wrapButton('상세보기 ▾','czf-btn outline','data-czf-detail'):''}</div>
     ${opts.range?`<div class="czf-pop" hidden><div class="czf-pophead">조회 기간 지정</div><div class="czf-popdates"><label>시작${opts.range.type==='month'?'월':'일'}<input data-czf-from type="${opts.range.type||'date'}" value="${clean(opts.range.from)}"></label><span style="padding-bottom:7px;color:var(--sub)">~</span><label>종료${opts.range.type==='month'?'월':'일'}<input data-czf-to type="${opts.range.type||'date'}" value="${clean(opts.range.to)}"></label></div><div class="czf-note">${clean(opts.range.note||'선택한 기간의 자료를 조회합니다.')}</div><div class="czf-popacts">${wrapButton('취소','czf-btn outline','data-czf-close')}${wrapButton('기간 적용','czf-btn blue','data-czf-apply')}</div></div>`:''}
     <div class="czf-detail" data-czf-detail-box></div>`;
     target.prepend(bar);
@@ -42,7 +42,7 @@
       else if(b.hasAttribute('data-czf-search'))run(()=>opts.onSearch?.());
       else if(b.hasAttribute('data-czf-reset')){close();run(()=>opts.onReset?.());}
       else if(b.hasAttribute('data-czf-action'))run(()=>opts.actions?.[+b.dataset.czfAction]?.click?.());
-      else if(b.hasAttribute('data-czf-detail')){const detail=$('[data-czf-detail-box]',bar);const isOpen=detail.classList.toggle('open');b.textContent=isOpen?'☷ 상세 ▴':'☷ 상세 ▾';run(()=>opts.onDetail?.(isOpen,detail));}
+      else if(b.hasAttribute('data-czf-detail')){const detail=$('[data-czf-detail-box]',bar);const isOpen=detail.classList.toggle('open');b.textContent=isOpen?'상세보기 ▴':'상세보기 ▾';run(()=>opts.onDetail?.(isOpen,detail));}
     });
     return bar;
   }

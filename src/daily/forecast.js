@@ -173,8 +173,8 @@
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#fcchip')) fcOpen(); });
   if (/[?&]qtest=1/.test(location.search)) window.__fct = { bkRemind, msPaste, msParse, fcAuto, fcHtmlText, fcChipHtml, fcS: () => S, fcOpen, fcCarry, fcCarryHtml, fcRepHtml, fcPrPaste, fcPrNote, fcParse, fcCalc, fcView, fcCfg, fcFmt, fcBuild, fcTabHtml: (t, K) => fcTabHtml(t, K), fcPrParse, fcPrProf, fcSetS: o => Object.assign(S, o) };   // 시험용
   // v33.70 : 마감 예측 v2 — 한 화면 요약(환산·대수 · 오차 범위) + 세부 탭
-  const FC_ST = [['조립완료', '#8daed5'], ['안정화중', '#a8cf6a'], ['조립중', '#d5ab8b'], ['준비중', '#cbd5e1']];
-  const FC_TC = { 일반: '#4f46e5', 웍스: '#9333ea', 추천: '#db2777', 특수: '#a16207', 프리: '#0891b2', DIY: '#65a30d', 서버: '#475569', 특가: '#ea580c', 업글: '#0f766e' }, FC_TX = ['#7c3aed', '#be123c', '#0369a1', '#4d7c0f', '#b45309'];
+  const FC_ST = [['조립완료', '#8daed5'], ['안정화중', '#dfc562'], ['조립중', '#d5ab8b'], ['준비중', '#cbd5e1']];
+  const FC_TC = { 일반: '#4f46e5', 웍스: '#9333ea', 추천: '#db2777', 특수: '#a16207', 프리: '#0891b2', DIY: '#1e3a8a', 서버: '#475569', 특가: '#ea580c', 업글: '#9f1239' }, FC_TX = ['#7c3aed', '#be123c', '#0369a1', '#1e3a8a', '#b45309'];
   const fcTc = k => FC_TC[k] || FC_TX[[...String(k)].reduce((a, ch) => a + ch.charCodeAt(0), 0) % FC_TX.length];
   const fcAge = (t, now) => { const m = fcHm(t); if (m == null) return 0; const d = now - m; return d < 0 ? d + 1440 : d; };   // 출력 시각이 지금보다 늦으면 전날 출력
   const fcAgeTx = a => a >= 1200 ? '전날' : Math.floor(a / 60) + '시간 ' + (a % 60) + '분';
@@ -663,7 +663,7 @@
     const left = K.R.cards.filter(c => c.st !== '조립완료' && c.sec !== '대량').length;
     return left < cy.act.n / 2 ? { n: cy.act.n, u: cy.act.u, a: cy.act.a, ty: {} } : { n: 0, u: 0, a: 0, ty: {} };
   }
-  const FC_STC = { '준비중': '#6b7280', '조립중': '#b07a4f', '안정화중': '#5f8f22', '조립완료': '#4f7fb8' };
+  const FC_STC = { '준비중': '#6b7280', '조립중': '#b07a4f', '안정화중': '#8a6d12', '조립완료': '#4f7fb8' };
   const fcStChips = st => ['준비중', '조립중', '안정화중', '조립완료'].filter(k => st[k]).map(k => `<span class="stc" style="--c:${FC_STC[k]}">${k} <b>${st[k]}</b></span>`).join('');
   function fcCarryHtml(cy, K, open) {
     if (!cy) return `<details class="rdt"${open ? ' open' : ''}><summary>다음 날 이월 내역 <small>아직 없음</small></summary><p class="muted" style="margin:6px 0 0">마감 때 ② 다음 날 상황판을 붙여넣으면 여기에 이월 내역이 나옵니다.</p></details>`;
@@ -711,7 +711,7 @@
       <div class="box" style="margin-top:12px"><h3>그룹별 목표 대비<small>개인목표 대비(큰 글씨) · 팀목표 대비(작은 글씨) · 100% 이상 녹색 · 80~99% 주황 · 80% 미만 빨강</small></h3>${gRow}</div>
       <details class="rdt"><summary>물량 · 처리 현황 <small>물량 환산 ${f0(vol)} · 처리 ${pct(pr)}% · 이월 포함</small></summary>
         <div class="flow"><div class="fl"><small>물량 (환산)</small><b>${f0(vol)}</b><em>${add.a ? `오늘 상황판 ${f0(A.tot)} + 옮겨진 이월 ${f0(add.a)}` : '오늘 상황판'} · ${Math.round(volU)}대</em></div><div class="fl"><small>조립완료</small><b>${f0(done)}</b></div><div class="fl"><small>안정화 · 조립중</small><b>${f0(mid)}</b></div><div class="fl"><small>준비중 (미처리)</small><b>${f0(wait)}</b></div></div>
-        <div class="st">${[['조립완료', '#8daed5', done], ['안정화·조립중', '#a8cf6a', mid], ['준비중', '#cbd5e1', wait]].map(([k, c, v]) => v > 0 ? `<i style="width:${(100 * v / (done + mid + wait || 1)).toFixed(1)}%;background:${c};${k === '준비중' ? 'color:#334155' : ''}">${100 * v / (done + mid + wait || 1) > 8 ? k + ' ' + Math.round(100 * v / (done + mid + wait || 1)) + '%' : ''}</i>` : '').join('')}</div>
+        <div class="st">${[['조립완료', '#8daed5', done], ['안정화·조립중', '#dfc562', mid], ['준비중', '#cbd5e1', wait]].map(([k, c, v]) => v > 0 ? `<i style="width:${(100 * v / (done + mid + wait || 1)).toFixed(1)}%;background:${c};${k === '준비중' ? 'color:#334155' : ''}">${100 * v / (done + mid + wait || 1) > 8 ? k + ' ' + Math.round(100 * v / (done + mid + wait || 1)) + '%' : ''}</i>` : '').join('')}</div>
         </details>
       <details class="rdt"><summary>인원별 목표 대비 <small>그룹 안은 개인목표 대비 높은 순 · 대량 인원은 완료 대수만</small></summary><div class="rgcs">${gCol}</div></details>
       ${fcCarryHtml(cy, K, false)}
@@ -817,7 +817,7 @@
           const d0 = new Date(), t0 = fcFmt(d0.getHours() * 60 + d0.getMinutes());
           try { await api('fc', { op: 'save', early: true, s: { t: t0, early: true, cards: R0.cards.length }, r: { outTot: R0.outTot, procTot: R0.procTot, out: R0.out, proc: R0.proc, cards: R0.cards, people: R0.people, miss: [] } }); } catch (e) { return toast('저장 실패 : ' + e.message, true); }
           S.fc.early = (S.fc.early || 0) + 1; $('#fcraw', bg).value = ''; const pv0 = S.fc.prev || null; S.fc.prev = fcPrevOf(R0.cards, t0);
-          $('#fcout', bg).innerHTML = `<div class="fcwarn" style="background:#e6f4ea;border-color:#a9d8b8;color:#1e7a3c">✅ ${t0} 상황판 기록 저장 (주문 ${R0.cards.length}건) · 오늘 ${S.fc.early}번째<br><small>예측은 ${esc(fcCfg().open)}부터 보여 드립니다. 오전 기록은 시간대별 처리량 분석에 쓰입니다. 1시간마다 붙여넣어 주세요.</small></div>` + fcBoardHtml(R0.cards, pv0, fcHm(t0));
+          $('#fcout', bg).innerHTML = `<div class="fcwarn" style="background:#dde4f1;border-color:#b7c6e1;color:#24477f">✅ ${t0} 상황판 기록 저장 (주문 ${R0.cards.length}건) · 오늘 ${S.fc.early}번째<br><small>예측은 ${esc(fcCfg().open)}부터 보여 드립니다. 오전 기록은 시간대별 처리량 분석에 쓰입니다. 1시간마다 붙여넣어 주세요.</small></div>` + fcBoardHtml(R0.cards, pv0, fcHm(t0));
           const el0 = $('#fcchip'); if (el0) el0.outerHTML = fcChipHtml(); return;
         }
         if (!raw.trim()) { if (raw2) return $('#fcgo2', bg).onclick(); return toast('관리툴 화면을 붙여 넣으세요', true); }
