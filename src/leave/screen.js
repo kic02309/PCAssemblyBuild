@@ -108,7 +108,7 @@
     L.ym = L.ym || A.S.today.slice(0, 7);
     const y = +L.ym.slice(0, 4);
     if (!L.data || L.year !== y) {
-      main.innerHTML = (A.isManager() ? `<div class="ph"><h1>${A.S.me && A.S.me.ro ? '연차 현황' : '연차 · 토요'}</h1></div>` : '') + '<div class="muted" style="padding:30px">불러오는 중…</div>';
+      main.innerHTML = (A.isManager() ? `<div class="ph"><h1>${{ ot: '야근조사', satpay: '수당근무 조사' }[L.tab] || (A.S.me && A.S.me.ro ? '연차 현황' : '연차 · 토요')}</h1></div>` : '') + '<div class="muted" style="padding:30px">불러오는 중…</div>';
       try { await load(y); } catch (e) { if (A.S.view === 'leave' && L.main === main) main.innerHTML = '<div class="warn" style="margin:20px">' + A.esc(e.message) + '</div>'; return; }
       if (A.S.view !== 'leave' || L.main !== main || !document.body.contains(main)) return;   // 기다리는 동안 다른 화면으로 옮김
       return draw();
@@ -144,7 +144,7 @@
         ${d.canEdit ? '<button id="lvadd">+ 연차 등록</button>' : ''}${myStaff() && !d.canEdit && !(A.S.me && A.S.me.ro) ? '<button id="lvreq" class="primary">+ 연차 신청</button>' : ''}
         ${d.canEdit ? `<button id="lvfin" class="fin${closed ? ' on' : ''}">${closed ? `🔒 ${mm}월 최종확인됨` : `✔ ${mm}월 최종확인`}</button>` : closed ? `<span class="chip closed">🔒 ${mm}월 최종확인됨</span>` : ''}
       </div>` : `
-      ${side ? `<div class="ph lvph${['set', 'actual'].includes(L.tab) ? ' set8h' : ''}"><h1>${A.S.me && A.S.me.ro ? '연차 현황' : (tabs.find(t => t[0] === L.tab) || [])[1] || '연차 · 토요'}</h1>` : '<div class="toolbar lvbar">'}
+      ${side ? `<div class="ph lvph${['set', 'actual'].includes(L.tab) ? ' set8h' : ''}"><h1>${(tabs.find(t => t[0] === L.tab) || [])[1] || '연차 · 토요'}</h1>` : '<div class="toolbar lvbar">'}
         <button id="lvp" aria-label="이전 달">◀</button><b class="lvym">${ymLab(L.ym)}</b><button id="lvn" aria-label="다음 달">▶</button><button id="lvt">이번 달</button>
         ${closed ? '<span class="chip closed">🔒 최종확인됨</span>' : ''}
         <span style="flex:1"></span>

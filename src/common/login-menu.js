@@ -140,7 +140,7 @@
   const PERM_D = { stats: '관리자 설정 → 통계', people: '명단 · 일반 인원 정보 수정 · 비밀번호 초기화', period: '이 달 시작 · 마감 · 마감 취소 · 항목 점수', hr: '전 파트 평가 · 마감 · 다운로드 · 기준 · 월 백업 파일 받기', edu: '교육 회차·대상자 편성 · 엑셀 업로드 · 저장 · 최종 확정' };
   // v28.10 : 보기 전용 (팀장 등) = 왼쪽 메뉴 없이 위쪽 막대 + 첫 화면 박스 5개
   const lvSecOf = t => t === 'ot' ? 'ot' : t === 'satpay' ? 'sat' : 'leave';   // v35.92 : 팀장 위 메뉴 연차 / 야근 / 토요·수당
-  const RO_NAV = [['home', '처음 화면'], ['dash', '일일업무현황'], ['stats', '통계'], ['acc', '사고'], ['education', '교육일정'], ['leave', '연차', 'cal'], ['leave', '야근', 'ot'], ['leave', '토요·수당', 'satpay'], ['people', '인원현황'], ['org', '조직도']];
+  const RO_NAV = [['home', '처음 화면'], ['dash', '일일업무현황'], ['stats', '통계'], ['acc', '사고'], ['education', '교육일정'], ['leave', '연차', 'cal'], ['leave', '야근조사', 'ot'], ['leave', '수당근무', 'satpay'], ['people', '인원현황'], ['org', '조직도']];
   const layoutOf = view => isRO() ? 'ro' : 'side';      // v28.17 : 사원 · 매니저 · 관리자 모두 같은 틀 (왼쪽 분류 · 위 세부)
   // v28.54 : 직급별 화면 미리보기 (관리자만) — 팀장(보기 전용) · 매니저 · 사원 화면을 그대로 띄워 봄 · 저장은 막음
   const realMe = () => S.realMe || S.me;
