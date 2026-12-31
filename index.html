@@ -3620,9 +3620,34 @@ body:has(#main):not(:has(#main .hrw, #main table.grid)) .czn>button { flex:0 0 a
 /* Accident text, account tables, settings and statistics (not HR evaluation). */
 #main table.acctl td.tx,#main table.acctl td.tx2 { white-space:normal;overflow-wrap:anywhere;line-height:1.6; }
 #main table.acctl .acc-product-summary { white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden; }
-#main table.plist :is(th,td) { padding:10px 12px; }
-#main table.plist td:nth-child(5),#main table.plist td:last-child { background:color-mix(in srgb,var(--blue) 3%,var(--panel)); }
-#main table.plist .rtag { display:inline-block;border:1px solid var(--line);border-radius:7px;padding:2px 7px;line-height:1.5; }
+/* v37.65 : 인원 현황/관리 명단 — 심플 */
+#main table.plist :is(th,td) { padding:6px 10px; }
+#main table.plist td { height:35px;box-sizing:border-box;border-right:0;font-size:13px; }
+#main table.plist th { border-right:0;padding:8px 10px; }
+#main table.plist { min-width:860px;width:100%; }
+.pl-card { padding:0!important;overflow:auto;max-width:1240px;max-height:calc(100vh - 292px);min-height:260px; }
+.pl-ref { max-width:1240px;box-sizing:border-box;gap:6px 18px;padding:7px 12px;margin-bottom:8px; }
+.pl-t { display:inline-grid;grid-template-columns:44px 44px 18px;align-items:baseline;gap:4px; }
+.pl-t b { font-weight:600; } .pl-t small { font-size:12px;color:#64748b; } .pl-t i { font-style:normal;font-weight:700;color:#344b75; }
+#main table.plist th.pl-h3 { padding:0 6px; } .pl-h3 .pfth { display:inline-block;padding:8px 5px;border-radius:7px; }
+.pl-no { color:#64748b;font-variant-numeric:tabular-nums; }
+.pl-n { color:#a3adbb;cursor:help; } .pl-y { color:#344b75;font-weight:800;cursor:help; }
+.pl-c { display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;line-height:1.5;background:#eceff3;color:#4b5563; }
+.pl-c + .pl-c,.pl-y + .pl-c { margin-left:5px; }
+.pl-c.bad { background:#fff2ed;color:#c83229; } .pl-c.warn { background:#fff4e5;color:#b45309; } .pl-c.wait { background:#f5f3ff;color:#6d28d9; }
+.pl-fs { display:flex;flex-wrap:wrap;gap:8px;max-width:1240px;margin-top:10px; }
+.pl-f { flex:0 0 auto;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;background:var(--panel); }
+.pl-f[open] { flex:1 1 100%;min-width:0; }
+.pl-f>summary { cursor:pointer;list-style:none;padding:8px 14px;font-size:13px;color:var(--ink);white-space:nowrap; }
+.pl-f>summary::-webkit-details-marker { display:none; } .pl-f>summary::after { content:" ▾";color:#64748b; } .pl-f[open]>summary::after { content:" ▴"; }
+.pl-f>summary span { margin-left:4px;color:#64748b;font-size:12px; }
+.pl-f:not([open])>summary:hover { background:#eaf0fa;border-radius:10px; }
+.pl-fb { padding:2px 14px 14px;overflow-x:auto; } .pl-fb .muted { font-size:12px;line-height:1.7; } .pl-fb>table,.pl-fb #accadm table { margin-top:8px; }
+html[data-theme=dark] :is(.pl-t small,.pl-no,.pl-f>summary span,.pl-f>summary::after) { color:#a9b4c4; }
+html[data-theme=dark] :is(.pl-t i,.pl-y) { color:#a9c4f5; } html[data-theme=dark] .pl-n { color:#6b7687; }
+html[data-theme=dark] .pl-c { background:#29303b;color:#cbd5e1; } html[data-theme=dark] .pl-c.bad { background:#3a1d1d;color:#ff9d94; }
+html[data-theme=dark] .pl-c.warn { background:#33240b;color:#fbbf6b; } html[data-theme=dark] .pl-c.wait { background:#2c2145;color:#c9b3ff; }
+html[data-theme=dark] .pl-f:not([open])>summary:hover { background:#222d42; }
 #main table.plist th:first-child { position:sticky;left:0;z-index:4; }
 #main table.plist td:first-child:not([colspan]) { position:sticky;left:0;z-index:1;background:var(--panel);border-right:1px solid var(--line); }
 #main table.plist td:first-child[colspan] { background:var(--head); }
@@ -9969,7 +9994,8 @@ html[data-theme=dark] .hr-hi{color:#82b2ff!important}html[data-theme=dark] .hr-m
       if (from) wf = from;
       const today = A.S.today || '', ys = [-2, -1, 0, 1, 2, 3].map(k => { const d = new Date(+today.slice(0, 4), +today.slice(5, 7) - 1 + k, 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); });
       if (wf && !ys.includes(wf)) ys.unshift(wf);
-      el.innerHTML = `<h4 style="margin:0 0 4px">🛠 사고 담당 <span class="muted">사고를 등록 · 고칠 수 있는 사람 (관리자는 기본) · 전체 그룹 사고를 봄</span></h4>
+      const fc = el.closest('details') && el.closest('details').querySelector('[data-cnt]'); if (fc) fc.textContent = L.length + '명';   // v37.65 : 접힌 줄에 인원 표시
+      el.innerHTML = `<div class="muted">사고를 등록 · 고칠 수 있는 사람 (관리자는 기본) · 전체 그룹 사고를 봄</div>
         <div class="row" style="gap:8px;margin:6px 0 10px;font-size:13px"><b>웹 등록 시작 달</b><select id="adwf" ${A.S.me.ro ? 'disabled' : ''}>${ys.map(y => `<option value="${y}" ${y === wf ? 'selected' : ''}>${ymLab(y)}</option>`).join('')}</select><span class="muted">이 달부터 [사고] 메뉴에서 등록 · 그 전 달은 엑셀로 관리한 자료 (엑셀 업로드는 v29.72부터 막힘)</span></div>
         <table class="list"><thead><tr><th>이름</th><th>그룹</th><th>계정</th><th></th></tr></thead><tbody>
         ${L.map(v => `<tr><td><b>${esc(v.name)}</b></td><td>${esc(v.grp || '-')}</td><td>${v.reg ? '<span class="lst ok">등록됨</span>' : '<span class="muted">[처음 등록] 전</span>'}</td><td>${A.S.me.ro ? '' : `<button class="danger sm" data-ad="${esc(v.name)}">빼기</button>`}</td></tr>`).join('') || '<tr><td colspan="4" class="muted" style="padding:12px">없음 · 관리자만 등록할 수 있습니다</td></tr>'}</tbody></table>
@@ -19095,7 +19121,13 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     const P = S._ppl, g = S.pG || '', f = S.pF || '', targetYm = (S._pplTargets || {}).ym, teamTarget = targetYm && goalOf(targetYm).team;
     const rows = PF.filter(pBase())
       .sort((a, b) => (P.groups.indexOf(a.grp) - P.groups.indexOf(b.grp)) || listRank(a) - listRank(b) || (a.empno ? String(a.empno).padStart(12, '0') : '999999999999').localeCompare((b.empno ? String(b.empno).padStart(12, '0') : '999999999999')) || a.name.localeCompare(b.name, 'ko'));
-    const acc = x => !x.acct ? '<span class="muted">미등록</span>' : (x.acct.role !== '일반' ? '<span class="rtag">' + esc(x.acct.role) + '</span> ' : '') + (x.acct.nopin ? '<span class="rtag" style="background:#fff2ed;color:#c83229">비밀번호 없음</span>' : x.acct.tmp ? '<span class="rtag">임시 비밀번호</span>' : '등록됨');
+    // v37.65 : 심플 명단 — 직책 · 직급 · 레벨 한 칸, 팀 목표는 표 위에 한 번, 할 일이 없는 값은 짧은 표시 (마우스를 올리면 원래 말)
+    const nil = t => `<span class="pl-n" title="${t}">–</span>`, yes = t => `<span class="pl-y" title="${t}">✓</span>`;
+    const acc = x => !x.acct ? '<span class="pl-c wait">미등록</span>' : (x.acct.nopin ? '<span class="pl-c bad" title="비밀번호 없음 · 로그인할 수 없음">비번 없음</span>' : x.acct.tmp ? '<span class="pl-c warn" title="임시 비밀번호">임시 비번</span>' : yes('등록됨')) + (x.acct.role !== '일반' ? `<span class="pl-c">${esc(x.acct.role)}</span>` : '');
+    const pos = x => `<span class="pl-t"><b>${esc(x.title)}</b><small>${x.rank && x.rank !== x.title ? esc(x.rank) : ''}</small><i>${esc(x.level)}</i></span>`;
+    const goal = x => { const v = peopleTargetValue(x); return v === '미설정' ? nil('개인 목표 미설정') : v === '계정 미등록' ? nil('계정 미등록') : /^[\d.]+$/.test(v) ? `<b>${esc(v)}</b>` : `<span class="muted">${esc(v)}</span>`; };
+    const fk = (k, t) => PF.th(k).replace(/^<th/, '<span').replace(/<\/th>$/, '</span>').replace(/>[^<]* ▾/, `>${t} ▾`), open = S._pFold = S._pFold || {};
+    const fold = (k, t, c, body) => `<details class="pl-f" data-pf="${k}"${open[k] ? ' open' : ''}><summary><b>${t}</b> <span data-cnt>${c}</span></summary><div class="pl-fb">${body}</div></details>`;
     $('#pbody').innerHTML = `<div class="toolbar">
         <input id="pq" placeholder="이름 검색" value="${esc(S.pQ || '')}" style="width:150px">
         <span class="pgch">${[''].concat(P.groups).map(x => { const on = x ? g.split(',').includes(x) : !g; return `<button type="button" data-pgc="${esc(x)}" class="${on ? 'on' : ''}">${x ? gdot(x) : '전체 그룹'}</button>`; }).join('')}</span>
@@ -19103,23 +19135,23 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
         <span class="muted" id="pcnt">${rows.length}명</span>${PF.bar()}<span style="flex:1"></span>
         ${isAdm0() && !isRO() ? `<label class="btn-file" title="처음 한 번 조직도 엑셀(조립팀 시트)로 명단을 채울 때만"><input type="file" id="rsfile" accept=".xlsm,.xlsx,.xls" hidden><span>조직도 엑셀로 한 번에 넣기…</span></label>` : ''}
         ${isRO() ? '' : '<button class="primary" id="padd">+ 인원 추가</button>'}</div>
-      <div class="people-target-reference"><span>목표 기준: <b>${targetYm ? esc(ymLabel(targetYm)) + ' 귀속월' : '귀속월 미설정'}</b></span><small>조회 전용 · 개인 목표 화면에서 설정${(S._pplTargets || {}).failed ? ' · 개인 목표 조회에 실패했습니다. 메뉴를 다시 열어 주세요.' : ''}</small></div>
-      <div class="card" style="padding:0;overflow:auto;max-height:calc(100vh - 270px)"><table class="list plist" style="min-width:1120px"><thead><tr>
-        <th>이름</th>${PCOL.slice(0, 5).map(c => PF.th(c[0])).join('')}<th>사번</th>${PCOL.slice(5, -1).map(c => PF.th(c[0])).join('')}<th class="num">팀 목표</th><th class="num">개인 목표</th>${PF.th('acct')}</tr></thead><tbody>
-      ${rows.map((x, i) => ghd(rows, i, y => y.grp, 13, g => [g.length + '명', '등록 ' + g.filter(y => y.acct).length]) + `<tr data-n="${esc(x.name)}" class="gc" style="cursor:pointer;--gc:${gcol(x.grp)}"><td><b>${esc(x.disp || x.name)}</b></td><td>${esc(x.title)}</td><td>${esc(x.rank)}</td><td>${esc(x.level)}</td>
-        <td>${esc(x.status)}</td><td>${esc(x.job)}</td><td>${esc(x.empno)}</td><td>${esc(x.lv_grade)}</td><td>${x.in_roster ? '✓' : '<span class="muted">-</span>'}</td>
-        <td>${x.hr_use ? esc(x.hr_grade || '-') : '<span class="muted">대상 아님</span>'}</td><td class="num people-goal">${teamTarget ? f1d(teamTarget) : '<span class="muted">미설정</span>'}</td><td class="num people-goal">${esc(peopleTargetValue(x))}</td><td>${acc(x)}</td></tr>`).join('')}<tr id="pnone" style="display:none"><td colspan="13" class="muted" style="padding:20px">없음</td></tr>
+      <div class="people-target-reference pl-ref"><span>목표 기준 <b>${targetYm ? esc(ymLabel(targetYm)) + ' 귀속월' : '귀속월 미설정'}</b></span><span>팀 목표 <b>${teamTarget ? f1d(teamTarget) : '미설정'}</b></span><small>조회 전용 · 개인 목표 화면에서 설정${(S._pplTargets || {}).failed ? ' · 개인 목표 조회에 실패했습니다. 메뉴를 다시 열어 주세요.' : ''}</small></div>
+      <div class="card pl-card"><table class="list plist"><thead><tr>
+        <th>이름</th><th class="pl-h3">${fk('title', '직책')}${fk('rank', '직급')}${fk('level', '레벨')}</th>${PF.th('status')}${PF.th('job')}<th>사번</th>${PF.th('lvg')}${PF.th('sat')}${PF.th('hrg')}<th class="num">개인 목표</th>${PF.th('acct')}</tr></thead><tbody>
+      ${rows.map((x, i) => ghd(rows, i, y => y.grp, 10, g => [g.length + '명', '등록 ' + g.filter(y => y.acct).length]) + `<tr data-n="${esc(x.name)}" class="gc" style="cursor:pointer;--gc:${gcol(x.grp)}"><td><b>${esc(x.disp || x.name)}</b></td><td>${pos(x)}</td>
+        <td>${x.status && x.status !== '정규' ? `<span class="pl-c${x.status === '계약' ? '' : ' bad'}">${esc(x.status)}</span>` : esc(x.status)}</td><td>${esc(x.job)}</td><td class="pl-no">${esc(x.empno)}</td><td>${esc(x.lv_grade)}</td><td>${x.in_roster ? yes('토요 명단 포함') : nil('토요 명단 제외')}</td>
+        <td>${x.hr_use ? esc(x.hr_grade) || '<span class="muted">미정</span>' : nil('월말데이터 대상 아님')}</td><td class="num people-goal">${goal(x)}</td><td>${acc(x)}</td></tr>`).join('')}<tr id="pnone" style="display:none"><td colspan="10" class="muted" style="padding:20px">없음</td></tr>
       </tbody></table></div>
-      ${P.extra.length ? `<div class="card" style="margin-top:14px"><h4 style="margin:0 0 6px">명단 외 계정 <span class="muted">${P.extra.length}개 · 명단에 없는 이름의 계정 (테스트 · 중복 · 퇴사)</span></h4>
+      <div class="pl-fs">${P.extra.length ? fold('extra', '명단 외 계정', P.extra.length + '개', `<div class="muted">명단에 없는 이름의 계정 (테스트 · 중복 · 퇴사)</div>
         <table class="list"><thead><tr><th>이름</th><th>그룹</th><th>권한</th><th class="num">입력일수</th><th>마지막 입력</th><th></th></tr></thead><tbody>
         ${P.extra.map(u => `<tr><td><b>${esc(u.name)}</b></td><td>${esc(u.group)}</td><td>${esc(u.role)}</td><td class="num">${u.days}</td><td>${esc(u.last || '-')}</td>
-          <td style="white-space:nowrap">${isAdm0() && !isRO() ? `<button data-rn="${esc(u.id)}">이름 바꾸기</button>${u.role === '일반' ? ` <button class="danger" data-ud="${esc(u.id)}">계정 삭제</button>` : ''}` : ''}</td></tr>`).join('')}</tbody></table></div>` : ''}
-      ${isAdm0() && !isRO() ? `<div class="card vwcard" style="margin-top:14px"><h4 style="margin:0 0 4px">👁 보기 전용 계정 <span class="muted">명단 밖 · 이사님 등 · 볼 수만 있고 명단 · 조직도 · 업무 현황 · 통계 · 연차에는 안 나옴</span></h4>
-        <div class="muted" style="font-size:13px;margin-bottom:10px">보안을 위해 <b>새 보기 전용 계정은 만들 수 없습니다</b> (v29.70). 지금 있는 계정의 비밀번호 초기화 · 빼기만 됩니다.</div>
+          <td style="white-space:nowrap">${isAdm0() && !isRO() ? `<button data-rn="${esc(u.id)}">이름 바꾸기</button>${u.role === '일반' ? ` <button class="danger" data-ud="${esc(u.id)}">계정 삭제</button>` : ''}` : ''}</td></tr>`).join('')}</tbody></table>`) : ''}
+      ${isAdm0() && !isRO() ? fold('view', '보기 전용 계정', (P.viewers || []).length + '명', `<div class="muted">명단 밖 · 이사님 등 · 볼 수만 있고 명단 · 조직도 · 업무 현황 · 통계 · 연차에는 안 나옴<br>보안을 위해 <b>새 보기 전용 계정은 만들 수 없습니다</b> (v29.70). 지금 있는 계정의 비밀번호 초기화 · 빼기만 됩니다.</div>
         <table class="list"><thead><tr><th>이름</th><th>상태</th><th>마지막 로그인</th><th></th></tr></thead><tbody>
         ${(P.viewers || []).map(v => `<tr><td><b>${esc(v.name)}</b></td><td>${v.reg ? (v.tmp ? '<span class="lst">임시 비밀번호</span>' : '<span class="lst ok">등록됨</span>') : '<span class="muted">등록 전 (등록 불가)</span>'}</td><td class="muted">${esc(v.last ? v.last.slice(5, 16).replace('T', ' ') : '-')}</td>
-          <td style="white-space:nowrap">${v.reg ? `<button data-vp="${esc(v.id)}" data-vn="${esc(v.name)}">비밀번호 초기화</button> ` : ''}<button class="danger" data-vd="${esc(v.name)}">빼기</button></td></tr>`).join('') || '<tr><td colspan="4" class="muted" style="padding:12px">없음</td></tr>'}</tbody></table></div>` : ''}
-      ${isAdm0() ? '<div class="card vwcard" id="accadm" style="margin-top:14px"><span class="muted">사고 담당 불러오는 중…</span></div>' : ''}`;
+          <td style="white-space:nowrap">${v.reg ? `<button data-vp="${esc(v.id)}" data-vn="${esc(v.name)}">비밀번호 초기화</button> ` : ''}<button class="danger" data-vd="${esc(v.name)}">빼기</button></td></tr>`).join('') || '<tr><td colspan="4" class="muted" style="padding:12px">없음</td></tr>'}</tbody></table>`) : ''}
+      ${isAdm0() ? fold('acc', '사고 담당', '', '<div id="accadm"><span class="muted">사고 담당 불러오는 중…</span></div>') : ''}</div>`;
+    $$('#pbody details[data-pf]').forEach(d => (d.ontoggle = () => { open[d.dataset.pf] = d.open; }));
     if ($('#accadm') && window.ACC) window.ACC.adminCard($('#accadm'));     // v28.42 : 사고 담당
     // 이름 검색은 줄을 숨기기만 함 (입력칸을 다시 그리지 않아 한글 입력이 ㄱㅏㅇ 처럼 풀리지 않음)
     const applyQ = () => {

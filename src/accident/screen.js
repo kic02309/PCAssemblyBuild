@@ -609,7 +609,8 @@
       if (from) wf = from;
       const today = A.S.today || '', ys = [-2, -1, 0, 1, 2, 3].map(k => { const d = new Date(+today.slice(0, 4), +today.slice(5, 7) - 1 + k, 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); });
       if (wf && !ys.includes(wf)) ys.unshift(wf);
-      el.innerHTML = `<h4 style="margin:0 0 4px">🛠 사고 담당 <span class="muted">사고를 등록 · 고칠 수 있는 사람 (관리자는 기본) · 전체 그룹 사고를 봄</span></h4>
+      const fc = el.closest('details') && el.closest('details').querySelector('[data-cnt]'); if (fc) fc.textContent = L.length + '명';   // v37.65 : 접힌 줄에 인원 표시
+      el.innerHTML = `<div class="muted">사고를 등록 · 고칠 수 있는 사람 (관리자는 기본) · 전체 그룹 사고를 봄</div>
         <div class="row" style="gap:8px;margin:6px 0 10px;font-size:13px"><b>웹 등록 시작 달</b><select id="adwf" ${A.S.me.ro ? 'disabled' : ''}>${ys.map(y => `<option value="${y}" ${y === wf ? 'selected' : ''}>${ymLab(y)}</option>`).join('')}</select><span class="muted">이 달부터 [사고] 메뉴에서 등록 · 그 전 달은 엑셀로 관리한 자료 (엑셀 업로드는 v29.72부터 막힘)</span></div>
         <table class="list"><thead><tr><th>이름</th><th>그룹</th><th>계정</th><th></th></tr></thead><tbody>
         ${L.map(v => `<tr><td><b>${esc(v.name)}</b></td><td>${esc(v.grp || '-')}</td><td>${v.reg ? '<span class="lst ok">등록됨</span>' : '<span class="muted">[처음 등록] 전</span>'}</td><td>${A.S.me.ro ? '' : `<button class="danger sm" data-ad="${esc(v.name)}">빼기</button>`}</td></tr>`).join('') || '<tr><td colspan="4" class="muted" style="padding:12px">없음 · 관리자만 등록할 수 있습니다</td></tr>'}</tbody></table>
