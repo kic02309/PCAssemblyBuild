@@ -219,14 +219,14 @@
     const L = el('mb-l');
     if (V === 'A') {
       L.append(modes, step); if (away) L.append(today); L.append(groups, el('mb-sp'), view, el('mb-cs', cond), more);
-      bar.className = 'czf-v4 mb mbA'; bar.replaceChildren(L); $('#mbody').insertAdjacentHTML('beforebegin', '<div id="mbrow" class="mb-r"></div>'); $('#mbrow').appendChild(find);
+      bar.className = 'czf-v4 mbz mbA'; bar.replaceChildren(L); $('#mbody').insertAdjacentHTML('beforebegin', '<div id="mbrow" class="mb-r"></div>'); $('#mbrow').appendChild(find);
     } else {
       const ms = el('mb-ms', `<select aria-label="조회 단위">${[...modes.querySelectorAll('button')].map(b => `<option ${b.classList.contains('on') ? 'selected' : ''}>${b.textContent}</option>`).join('')}${mn === '기간 지정' ? '<option selected>기간 지정</option>' : ''}</select>`);
       ms.querySelector('select').onchange = e => { const b = [...modes.querySelectorAll('button')].find(x => x.textContent === e.target.value); if (b) b.click(); }; modes.hidden = true; ms.appendChild(modes);
       const on = [...groups.querySelectorAll('.on')].map(b => b.textContent), gd = el('mb-gd', `<button type="button" class="mb-mb">${on.join(' · ')} ▾</button><div class="mb-pop l" hidden></div>`); gd.querySelector('.mb-pop').appendChild(groups);
       gd.querySelector('.mb-mb').onclick = e => { const p = gd.querySelector('.mb-pop'); p.hidden = !p.hidden; e.stopPropagation(); };
       L.append(el('mb-h', $('#main .ph h1').textContent), ms, step); if (away) L.append(today); L.append(gd, find, el('mb-sp'), (() => { const t = el('mb-row'); t.id = 'mbrow'; return t; })(), view, el('mb-cs', cond), more);
-      bar.className = 'czf-v4 mb mbB'; bar.replaceChildren(L); const ph = $('#main .ph'); ph.style.display = 'none';
+      bar.className = 'czf-v4 mbz mbB'; bar.replaceChildren(L); const ph = $('#main .ph'); ph.style.display = 'none';
     }
     tb.style.display = 'none';
   }
