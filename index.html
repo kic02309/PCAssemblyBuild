@@ -3594,6 +3594,7 @@ html[data-theme=dark] .czn button:is(.on,.lo-parent-on) { background:#3a5c96;col
 @media(min-width:701px) and (max-width:1700px) { .czn { gap:0; } .czn button,.czn nav.top button { padding:0 9px;font-size:13.5px; } .czn button:is(.on,.lo-parent-on),.czn .nvt::after { font-size:15px; } .czn button.pa-tab { margin-left:10px; } }   /* 좁은 화면 : 위 메뉴 이름이 잘리지 않게 */
 html[data-theme=dark] body:has(.czn) #main .czf-v4 { border-color:var(--line)!important; } html[data-theme=dark] body:has(.czn) :is(.mft span,.mft b small,.mft em) { color:#aab4c4; }
 html[data-theme=dark] body:has(.czn) .mft.a b { color:#5cc3d8; } html[data-theme=dark] body:has(.czn) .mft.b b { color:#b9a6ff; } html[data-theme=dark] body:has(.czn) .mft.hand b { color:#f0a55c; } html[data-theme=dark] body:has(.czn) .mfk { color:#aab4c4; } html[data-theme=dark] body:has(.czn) .mfk.a { color:#5cc3d8; } html[data-theme=dark] body:has(.czn) .mfk.b { color:#b9a6ff; }
+@media(min-width:701px) { #main .ph-0+.pgb.acc .czf-v4 { padding:9px 14px!important;margin-bottom:10px; } #main .ph-0+.pgb.acc .acs-h { margin:-10px 0 0!important;padding:0 0 6px;line-height:16px; } }
 /* v37.67 : 월 업무현황 표 — 달성·미달 한 칸, 수량 이름표는 머리글에 한 번만 */
 #main table.mlist th { padding:8px 10px;white-space:nowrap; } #main table.mlist tr[data-u]>td { height:36px;box-sizing:border-box;white-space:nowrap;line-height:1.35; }
 #main table.mlist tr.ghd>td { padding:4px 12px!important;height:32px; }
@@ -9590,7 +9591,7 @@ html[data-theme=dark] .hr-hi{color:#82b2ff!important}html[data-theme=dark] .hr-m
         const staffN = Object.values(GN).reduce((a, n) => a + n, 0);
         return `<div class="card acs"><button type="button" class="acs-tot acc-total-reset" title="구분·그룹 선택 풀기"><span>${Z.mode === '기간 지정' && Z.range ? ymLab(Z.range.from) + ' ~ ' + ymLab(Z.range.to) : Z.mode === '전체' ? '전체 기간' : Z.mode === '월간' && Z.ym ? ymLab(Z.ym) : Z.year + '년'} 사고</span><b>${total}<small>건</small></b><em>${self ? (total ? '내용을 누르면 자세히' : '사고가 없습니다 👍') : `사고 난 인원 ${ppl}명${staffN ? ' · 인당 ' + (total / staffN).toFixed(2) : ''}`}</em></button>
           <div class="acs-b"><div class="acs-r"><div class="acs-t">구분</div><div class="acs-s">${kRow}</div></div>${gRow}</div></div>
-          <div class="acs-h">칸을 누르면 아래 목록이 그 조건으로 바뀝니다 · 다시 누르면 해제 · 그룹은 여러 개 선택 가능</div>`;
+          <div class="acs-h">${A.pageHead.slim() && scope() === 'mg' ? '담당 그룹 (' + esc((A.S.me.mg || []).join(', ')) + ') 사고 · ' : ''}칸을 누르면 아래 목록이 그 조건으로 바뀝니다 · 다시 누르면 해제 · 그룹은 여러 개 선택 가능</div>`;
       })()}
       <div class="card acc-table-wrap"><table class="list acctl ${self ? 'acc-self' : 'acc-team'}"><colgroup><col style="width:64px">${Z.ym || self ? '' : '<col style="width:64px">'}${self ? '' : '<col style="width:74px"><col style="width:76px">'}<col style="width:84px"><col style="width:104px">${self ? '' : '<col>'}<col><col>${self ? '' : '<col style="width:54px">'}</colgroup><thead><tr><th>출고일</th>${Z.ym || self ? '' : '<th>귀속월</th>'}${self ? '' : '<th>그룹</th><th>이름</th>'}<th>구분</th><th>주문번호</th>${self ? '' : '<th class="acc-text">제품</th>'}<th class="acc-text">증상 · 내용</th><th class="acc-text">처리</th>${self ? '' : '<th aria-label="첨부 및 출처"></th>'}</tr></thead><tbody>
         ${shown.map((r, i) => `<tr class="click" data-ai="${i}"><td class="nw">${r.d ? md(r.d) : '<span class="muted">-</span>'}</td>${Z.ym || self ? '' : `<td class="nw">${+r.ym.slice(5)}월</td>`}${self ? '' : `<td class="nw">${A.gdot(r.grp)}</td><td class="nw"><b>${esc(r.name)}</b></td>`}
@@ -10414,7 +10415,7 @@ html[data-theme=dark] .prep .tp{background:#1c2c47;color:#8ab8ff}
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v37.72';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v37.73';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -12175,7 +12176,7 @@ html[data-theme=dark] .prep .tp{background:#1c2c47;color:#8ab8ff}
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-ropair]'); if (b && S.view !== b.dataset.ropair) go(b.dataset.ropair); });
   // v37.72 : 위 메뉴에 같은 이름이 켜져 있는 화면은 큰 제목 줄을 뺌 (PC 만 · 팀장 보기와 휴대폰은 그대로 · 읽기 도구용 글자로는 남김)
   //  ph-0 = 제목뿐이라 줄 전체를 뺌 · ph-s = 단추가 함께 있어 제목만 빼고 얇은 줄로
-  const SLIM = ['mfg'];
+  const SLIM = ['mfg', 'acc'];
   const slim = () => !!$('.czn') && window.innerWidth > 700 && SLIM.includes(S.view);
   const phCls = t => !slim() ? '' : /<(button|input|select)|id="/.test(t.replace(/<div class="seg ddtabs">.*?<\/div>/, '')) ? ' ph-s' : ' ph-0';
   const slimTake = (box, q) => { const h = $('#main .ph.ph-s'); if (!h || !box) return; box.append(...$$(q, h)); h.className = 'ph ph-0'; };   // 제목 줄 단추를 아래 줄로 옮김
