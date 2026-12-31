@@ -3598,6 +3598,7 @@ html[data-theme=dark] body:has(.czn) .mft.a b { color:#5cc3d8; } html[data-theme
 @media(min-width:701px) { #czfStatHost:has(>.czf-one) { padding-top:16px; } #main .czf-one .czf-extra .gmode { margin:0; } #main .czf-one .czf-actions>.sm { border:1px solid var(--line);border-radius:7px; } }
 @media(min-width:701px) { #main .ph-0+.pgb .toolbar.pl-tb { margin-top:0; } #main .ph-0+.pgb .pl-card { max-height:calc(100vh - 268px); } .pt-s { margin-right:4px; } }
 @media(min-width:701px) { #main .ph-0+.pgb #rtbox .rt-b { max-height:max(300px,calc(100vh - 256px)); } }
+@media(min-width:701px) { #main .ph-0+.pgb .qcp-kpi:not(.sm) { grid-template-columns:repeat(7,minmax(0,1fr)); } .qcp-act { float:right;display:flex;gap:8px; } }
 /* v37.67 : 월 업무현황 표 — 달성·미달 한 칸, 수량 이름표는 머리글에 한 번만 */
 #main table.mlist th { padding:8px 10px;white-space:nowrap; } #main table.mlist tr[data-u]>td { height:36px;box-sizing:border-box;white-space:nowrap;line-height:1.35; }
 #main table.mlist tr.ghd>td { padding:4px 12px!important;height:32px; }
@@ -10418,7 +10419,7 @@ html[data-theme=dark] .prep .tp{background:#1c2c47;color:#8ab8ff}
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v37.77';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v37.78';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -11986,7 +11987,7 @@ html[data-theme=dark] .prep .tp{background:#1c2c47;color:#8ab8ff}
     const cur = S.view;     // v28.10 : 보기 전용의 [조직도] = 인원 화면의 조직도 탭
     $$('[data-v]').forEach(b => b.classList.toggle('on', ((b.dataset.v === cur && (!b.dataset.tab || cur !== 'leave' || lvSecOf(S.lvSec) === lvSecOf(b.dataset.tab))) || (b.dataset.v === 'line' && cur === 'linestats') || (b.dataset.v === 'acc' && cur === 'accpre') || (b.dataset.v === 'dash' && S.view === 'manage') || (b.dataset.v === 'admin' && (isSetView(S.view) || S.view === 'people' || S.view === 'stats' || S.view === 'goal'))) && !(S.target && S.target.id !== S.me.id && b.dataset.v === 'input')));
     if ($('.czn')) {                                                      // v28.17 : 분류 켜짐 + 위 막대 세부 메뉴
-      const v = S.view, cat = v === 'sp' ? 'sp' : v === 'mgr' ? 'mgr' : v === 'wt' ? 'video' : ['prod', 'line', 'linestats', 'pmob'].includes(v) ? 'prod' : v === 'org' ? 'org' : ['education'].includes(v) ? 'education' : ['leave'].includes(v) ? 'leave' : v === 'hr' ? 'hr' : ['acc', 'accpre'].includes(v) ? 'acc' : ['admin', 'settings', 'people', 'stats', 'qcr', 'qcp', 'goal', 'setperiod', 'setrates', 'setbackup', 'setimport'].includes(v) ? 'adm' : 'work';
+      const v = S.view, cat = v === 'sp' ? 'sp' : v === 'mgr' ? 'mgr' : v === 'wt' ? 'video' : ['prod', 'line', 'linestats', 'pmob'].includes(v) ? 'prod' : v === 'org' ? 'org' : ['education'].includes(v) ? 'education' : ['leave'].includes(v) ? 'leave' : v === 'hr' ? 'hr' : ['acc', 'accpre'].includes(v) ? 'acc' : ['admin', 'settings', 'people', 'stats', 'qcr', 'qcp', 'goal', 'setperiod', 'setrates', 'setbackup', 'setimport'].includes(v) || (v === 'qc1' && ADM_MENU().some(x => x[0] === 'qc1' && x[2])) ? 'adm' : 'work';
       $$('.czr [data-cat]').forEach(b => b.classList.toggle('on', b.dataset.cat === cat));
       let it = cat === 'work' ? (isManager() ? [['dash', '일일 업무현황'], ['manage', '월 업무현황'], ['input', '업무데이터 입력'], ['mfg', '제조 내역']].concat(isRO() ? [] : [['ptarget', '개인 목표']])
           : wtSelf() ? [['dash', '일일 업무현황'], ['wt', '월간 업무표']] : [['dash', '일일 업무현황'], ['input', '업무데이터 입력'], ['month', '월 통계 · 엑셀']])
@@ -12179,7 +12180,7 @@ html[data-theme=dark] .prep .tp{background:#1c2c47;color:#8ab8ff}
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-ropair]'); if (b && S.view !== b.dataset.ropair) go(b.dataset.ropair); });
   // v37.72 : 위 메뉴에 같은 이름이 켜져 있는 화면은 큰 제목 줄을 뺌 (PC 만 · 팀장 보기와 휴대폰은 그대로 · 읽기 도구용 글자로는 남김)
   //  ph-0 = 제목뿐이라 줄 전체를 뺌 · ph-s = 단추가 함께 있어 제목만 빼고 얇은 줄로
-  const SLIM = ['mfg', 'acc', 'accpre', 'stats', 'people', 'goal', 'setperiod', 'setrates', 'setbackup', 'setimport'];
+  const SLIM = ['mfg', 'acc', 'accpre', 'stats', 'people', 'goal', 'setperiod', 'setrates', 'setbackup', 'setimport', 'qc1', 'qcp'];
   const slim = () => !!$('.czn') && window.innerWidth > 700 && SLIM.includes(S.view);
   const phCls = t => !slim() ? '' : /<(button|input|select)|id="/.test(t.replace(/<div class="seg ddtabs">.*?<\/div>/, '')) ? ' ph-s' : ' ph-0';
   const slimTake = (box, q) => { const h = $('#main .ph.ph-s'); if (!h || !box) return; box.append(...$$(q, h)); h.className = 'ph ph-0'; };   // 제목 줄 단추를 아래 줄로 옮김
@@ -23326,7 +23327,8 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     const cnt = k => rows.filter(r => r.k === k).length;
     main.innerHTML = admHead('제품코드 목록', 'qcp', `<span class="muted">검수 앱에서 주문서 제품코드로 부품 이름을 찾습니다</span>`, `<input type="file" id="qcpF" accept=".xls,.xlsx,.csv" multiple hidden><button id="qcpFile" class="primary">📄 파일로 추가</button><button id="qcpPaste">📋 붙여넣기</button>`) +
       `<div class="pgb"><div class="qcp-kpi">${QCP_K.map(([k, tt]) => `<div class="card"><small>${tt}</small><b>${cnt(k).toLocaleString()}</b><span>개</span></div>`).join('')}<div class="card tot"><small>합계</small><b>${rows.length.toLocaleString()}</b><span>개</span></div></div>
-      <div class="card qcp-note">${last ? `마지막 등록 <b>${esc(last.at)}</b> · ${esc(last.by)}` : rows.length ? '' : '아직 등록된 코드가 없습니다'}<br><span class="muted">새 엑셀을 올리면 <b>목록에 없는 코드만</b> 추가합니다 (이미 있는 코드는 그대로) · 분류 칸이 CPU · 메모리 · SSD · HDD · 메인보드 · 그래픽카드인 줄만 씁니다</span></div><div class="card qcp-note" id="qsetBox">본체 모델 불러오는 중…</div></div>`;
+      <div class="card qcp-note"><div class="qcp-act"></div>${last ? `마지막 등록 <b>${esc(last.at)}</b> · ${esc(last.by)}` : rows.length ? '' : '아직 등록된 코드가 없습니다'}<br><span class="muted">새 엑셀을 올리면 <b>목록에 없는 코드만</b> 추가합니다 (이미 있는 코드는 그대로) · 분류 칸이 CPU · 메모리 · SSD · HDD · 메인보드 · 그래픽카드인 줄만 씁니다</span></div><div class="card qcp-note" id="qsetBox">본체 모델 불러오는 중…</div></div>`;
+    slimTake($('.qcp-act'), '#qcpF,#qcpFile,#qcpPaste');
     const preview = add => {   // 없는 코드만 → 등록
       const M = new Map(); add.forEach(r => { if (!M.has(r.c)) M.set(r.c, r); }); const old = new Set(rows.map(r => r.c));
       const L = [...M.values()], nw = L.filter(r => !old.has(r.c)), c = k => nw.filter(r => r.k === k).length;
