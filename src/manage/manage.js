@@ -28,7 +28,7 @@
     try {
       r = S.mMode === 'range' && !monthRange ? await api('listUsers', { start: S.mRange.start, end: S.mRange.end }) : await api('listUsers', { ym });
     } catch (e) {
-      if (cached && S._mkey === key) { const refresh = $('#mrefresh'); if (refresh) refresh.disabled = false; const st = $('#mstale'); if (st) st.textContent = '갱신 실패 — 이전 목록'; toast(e.message, true); return; }
+      if (cached && S._mkey === key) { const st = $('#mstale'); if (st) st.textContent = '갱신 실패 — 이전 목록'; toast(e.message, true); return; }
       main.innerHTML = '<div class="warn">' + esc(e.message) + '</div><button id="mback">돌아가기</button>';
       $('#mback').onclick = () => { S.mMode = 'month'; renderManage(); }; return;
     }
@@ -39,7 +39,7 @@
     if (S.view !== 'manage' || S._mkey !== key) return;
     { const rg = r.range || (r.period ? { start: r.period.start, end: r.period.end || S.today } : null);          // v28.52 : 11월 귀속부터 지원 보정 준비
       if (rg && ymsIn(rg.start, rg.end).some(adjOn)) { await adjPrep(rg.start, rg.end); if (S.view !== 'manage' || S._mkey !== key) return; return drawManage(S._mcache[key], ym, false); } }
-    if (same) { const refresh = $('#mrefresh'); if (refresh) refresh.disabled = false; const st = $('#mstale'); if (st) st.remove(); return; }
+    if (same) { const st = $('#mstale'); if (st) st.remove(); return; }
     drawManage(r, ym, false);
   }
   function drawManage(r, ym, stale) {
@@ -72,32 +72,11 @@
       const withT = act.filter(u => u.tg);
       const hi = withT.filter(u => rateCls(u.m.c8, xym) === 'r-hi').length, lo = withT.filter(u => rateCls(u.m.c8, xym) === 'r-lo').length;
       html += pageHead($('.czn') ? '월 업무현황' : '일일 업무현황', dailyTabs('manage')) + `<div class="pgb">
-      <div class="toolbar manage-toolbar">
-        <div class="seg rq"><button data-mm="month" class="${S.mMode === 'month' ? 'on' : ''}">귀속월</button>${[['d', '당일'], ['w', '주'], ['m', '월'], ['q', '분기']].concat(can('stats') ? [['y', '연 (통계)']] : []).map(([k, t]) => `<button data-rq="${k}" class="${S.mMode === 'range' && S.mRange.q === k ? 'on' : ''}">${t}</button>`).join('')}<button data-mm="range" class="${S.mMode === 'range' && !S.mRange.q ? 'on' : ''}" title="날짜를 직접 고르기">직접</button></div>
-        ${S.mMode === 'month' ? `<select id="mym">${periodOptions(ym)}</select>${periodChip(r.period)}`
-          : S.mRange.q === 'm' ? `<div class="manage-monthbar">
-               <div class="manage-monthnav"><button id="monthPrev" title="이전달" aria-label="이전달">‹</button>
-                 <strong>${S.mRange.ym.slice(0, 4)}년 ${+S.mRange.ym.slice(5, 7)}월</strong>
-                 <button id="monthNext" title="다음달" aria-label="다음달">›</button></div>
-               <div class="manage-monthdates"><input type="date" id="rs" value="${S.mRange.start}" aria-label="조회 시작일"><span>~</span><input type="date" id="re" value="${S.mRange.end}" aria-label="조회 종료일"></div>
-               <span class="muted manage-monthref">${xym ? '목표는 ' + ymLabel(xym) + ' 기준' : '해당 기간의 귀속월 없음'}</span></div>`
-          : `<input type="date" id="rs" value="${S.mRange.start}"> ~ <input type="date" id="re" value="${S.mRange.end}"><button class="primary" id="rgo">조회</button>
-             <span class="muted">${xym ? '목표는 ' + ymLabel(xym) + ' 기준' : '해당 기간의 귀속월 없음'}</span>`}
-        <button type="button" id="mrefresh" ${stale ? 'disabled' : ''}>새로고침</button>
-        ${stale ? '<span class="chip" id="mstale">갱신 중…</span>' : ''}
-        <span style="flex:1"></span>
-        <div class="seg"><button data-mv="list" class="${S.mView === 'list' ? 'on' : ''}">인원별 목록</button><button data-mv="board" class="${S.mView === 'board' ? 'on' : ''}">일자별 현황판</button></div>
-        <span class="progress hide" id="pg"><i></i></span><span class="muted" id="pgt"></span>
-
-        ${canMonthlyExport() ? `<span class="monthly-download"><small>관리자 다운로드</small><button id="zip" ${xym ? '' : 'disabled'}>⬇ 엑셀 전체 (zip)</button><button id="zipo" class="sm" ${xym ? '' : 'disabled'} title="원본 양식으로 전체 (지원 보정 전)">원본 양식 zip</button></span>` : ''}
-      </div>
-      ${(() => { const on = S.manageGroup ? S.manageGroup.split(',') : [], has = new Set(r.users.map(u => u.group)), ch = mgChips(r.groups).filter(([, gs]) => gs.some(g => has.has(g)));
-        return `<div class="gchips"><span class="muted">그룹</span><button data-gg="" class="${on.length ? '' : 'on'}">전체</button>${ch.map(([t, gs]) => `<button data-gg="${esc(gs.join(','))}" class="${gs.every(g => on.includes(g)) ? 'on' : ''}">${gdot(gs[0]).replace(/>[^<]*$/, '>')}${esc(t)}</button>`).join('')}</div>`; })()}
       ${S.gtOpen && S.mView === 'list' && S.mMode === 'month' && xym && !isRO() ? `<div class="gtbar"><b>그룹 목표 한꺼번에</b>
         <select id="gtg">${r.groups.filter(g => g !== '팀장').map(g => `<option ${g === (S.manageGroup || '').split(',')[0] ? 'selected' : ''}>${g}</option>`).join('')}</select> 일반 인원 전체를
         <select id="gtv"><option value="">목표 선택</option>${C.TARGETS.map(t => `<option>${t}</option>`).join('')}</select>(으)로 <button id="gtgo">적용</button>
         <span class="muted">${ymLabel(xym)} 목표 · 적용 후 사람별로 수정 가능</span><span style="flex:1"></span><button class="sm" id="gtx">닫기</button></div>` : ''}
-      <div id="mbody"></div></div>`;
+      <div id="mbrow"></div><div id="mbody"></div></div>`;
     }
     if (!r) html = `<div class="ph"><h1>월 업무현황</h1></div><div class="card" style="padding:28px;line-height:1.9;max-width:720px"><b style="font-size:16px">열린 귀속월이 없습니다</b><br>
       <span class="muted">데이터 초기화로 귀속월 기간도 함께 지워졌습니다. 귀속월을 열면 인원 목록이 다시 나옵니다.</span>
@@ -133,58 +112,17 @@
         },
         onRange: (from, to) => { S.mMode = 'range'; S.mRange = { start: from, end: to, q: '' }; renderManage(); },
         onGroup: key => { S.manageGroup = window.CZFilterV4.toggle(S.manageGroup, key).join(','); const c0 = S._mcache && S._mcache[S._mkey]; if (c0 && S.view === 'manage') drawManage(c0, S._mym, false); else renderManage(); },   // v28.83 : 그룹 바꿀 때 이미 받은 목록을 다시 그림 (서버 재조회 없음)
-        onSearch: () => { const k = $('#czfMKeyword'); if (k) S.manageQuery = k.value.trim(); renderManage(); },
         onReset: () => { S.manageGroup = ''; S.manageQuery = ''; S.mMode = 'month'; S.manageYm = null; renderManage(); },
-        onDetail: (open, detail) => { if (open) detail.innerHTML = '<label class="muted">이름·사번 검색 <input id="czfMKeyword" placeholder="이름 / 사번" style="margin-left:8px;width:170px" value="' + esc(S.manageQuery || '') + '"></label><button id="czfMApply" class="sm primary" style="margin-left:7px">적용</button>'; if (open) { const b = $('#czfMApply'); b.onclick = () => { S.manageQuery = $('#czfMKeyword').value.trim(); renderManage(); }; } },
-        onError: e => toast(e.message, true), extra: goalBar(r.period ? r.period.ym : null)
+        onError: e => toast(e.message, true)
       });
-      bindGoalBar(() => drawManage(r, ym, false));
-      if (MBV()) slimBar(bar, r, stale, mn); else if (S.manageQuery) { const b = bar.querySelector('[data-czf-detail]'); if (b) b.click(); }
+      slimBar(bar, r, stale, mn);
     }
     if (!r) { if ($('#mgoset')) $('#mgoset').onclick = () => go('setperiod'); $('#mrange').onclick = () => { S.mMode = 'range'; renderManage(); }; }
     if (r) {
       const xym = r.period ? r.period.ym : null;
       if (S.mView === 'board') renderBoard(r); else renderMList(r);
-      const refresh = $('#mrefresh');
-      if (refresh) refresh.onclick = () => renderManage(true);
-      $$('[data-mm]').forEach(b => (b.onclick = () => { S.mMode = b.dataset.mm; if (S.mMode === 'range') S.mRange = Object.assign({}, S.mRange, { q: '' }); renderManage(); }));
       $$('[data-mv]').forEach(b => (b.onclick = () => { S.mView = b.dataset.mv; renderManage(); }));
-      if ($('#mym')) $('#mym').onchange = e => { S.manageYm = e.target.value; renderManage(); };
-      if ($('#rgo')) $('#rgo').onclick = () => { S.mRange = { start: $('#rs').value, end: $('#re').value, q: '' }; renderManage(); };
-      // '월' 조회: 귀속월로 이동하고 서버의 기존 귀속월 범위 규칙을 재사용
-      const moveManageMonth = step => {
-        const d = new Date(+S.mRange.ym.slice(0, 4), +S.mRange.ym.slice(5, 7) - 1 + step, 1);
-        const m = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
-        setManageMonth(m);
-      };
-      if ($('#monthPrev')) $('#monthPrev').onclick = () => moveManageMonth(-1);
-      if ($('#monthNext')) $('#monthNext').onclick = () => moveManageMonth(1);
-      // 날짜 달력에서 직접 범위를 바꾸면 별도 '조회' 클릭 없이 즉시 반영하고 직접 모드로 표시
-      if ($('#monthPrev')) ['rs', 're'].forEach(id => {
-        $('#' + id).onchange = () => {
-          const start = $('#rs').value, end = $('#re').value;
-          if (!start || !end || start > end) return toast('조회 시작일과 종료일을 확인하세요', true);
-          S.mRange = { start, end, q: '' };
-          renderManage();
-        };
-      });
-      // 주(월~일) · 분기 · 연은 기존 범위, 월은 관리자 귀속월 설정 사용
-      $$('[data-rq]').forEach(b => (b.onclick = () => {
-        const t = S.today, y = +t.slice(0, 4), mo = +t.slice(5, 7), pd = n => String(n).padStart(2, '0'), k = b.dataset.rq;
-        if (k === 'y') { const V = stState(); V.unit = 'year'; V.anchor = null; V.custom = null; return go('stats'); }     // 1년은 사람별 목록이 너무 커서 통계(연간)로
-        if (k === 'm') return setManageMonth((periodOf(t) || curPeriod() || {}).ym);
-        const st = k === 'd' ? t : k === 'w' ? C.addDays(t, -((new Date(t + 'T00:00:00').getDay() + 6) % 7)) : k === 'm' ? t.slice(0, 8) + '01' : k === 'q' ? y + '-' + pd(Math.floor((mo - 1) / 3) * 3 + 1) + '-01' : y + '-01-01';
-        S.mMode = 'range'; S.mRange = { start: st, end: t, q: k }; renderManage();
-      }));
-      $$('[data-gg]').forEach(b => (b.onclick = () => {                    // v28.21 : 그룹 여러 개 고르기 (누를 때마다 켜고 끄기)
-        const gs = b.dataset.gg ? b.dataset.gg.split(',') : []; let on = S.manageGroup ? S.manageGroup.split(',') : [];
-        on = !gs.length ? [] : gs.every(g => on.includes(g)) ? on.filter(x => !gs.includes(x)) : on.concat(gs.filter(g => !on.includes(g)));
-        S.manageGroup = on.join(','); renderManage();
-      }));
-      if ($('#zip')) $('#zip').onclick = () => { if (xym) void zipAll(xym); };
-      if ($('#zipo')) $('#zipo').onclick = () => { if (xym) void zipAll(xym, true); };
       S._musers = r.users;
-      if ($('#bimp')) $('#bimp').onclick = bulkImport;
       if ($('#gtx')) $('#gtx').onclick = () => { S.gtOpen = false; renderManage(); };
       if ($('#gtgo')) $('#gtgo').onclick = async () => {
         const g = $('#gtg').value, v = $('#gtv').value;
@@ -196,40 +134,32 @@
       };
     }
   }
-  // 미리보기 (배포 전) : 월 업무현황 위쪽 줄이기 — 공통 막대는 그대로 두고 이 화면에서만 자리를 옮김
-  const MBV = () => { try { return localStorage.getItem('mbv') || ''; } catch (e) { return ''; } };
+  // v37.70 : 위쪽 다섯 줄 → 두 줄. 공통 조회 막대(다른 화면)는 그대로 두고 이 화면에서만 자리를 옮김
+  //  달 이름 = 누르면 기간 지정 · 목표 기준 = 표 머리글(현황판은 둘째 줄) · 새 자료 = 이 메뉴를 다시 누르거나 들어올 때 (30초 안은 방금 받은 것)
   function slimBar(bar, r, stale, mn) {
-    const V = MBV(), q = s => bar.querySelector(s), el = (c, h) => { const d = document.createElement('div'); d.className = c; d.innerHTML = h || ''; return d; };
-    const tb = $('.manage-toolbar'), xym = r.period ? r.period.ym : null, cur = (curPeriod() || {}).ym, away = S.mMode !== 'month' || (S.manageYm && S.manageYm !== cur);
-    const modes = q('.czf-modes'), step = q('.czf-step'), groups = q('.czf-groups'), gm = q('.gmode'), gc = q('#gcrit'), dates = q('.czf-popdates'), note = q('.czf-pop .czf-note'), ap = q('[data-czf-apply]'), today = q('[data-czf-today]'), reset = q('[data-czf-reset]');
-    const view = tb.querySelector('[data-mv]').parentElement, dl = tb.querySelector('.monthly-download'), rf = $('#mrefresh');
-    if (step && r.period && S.mMode === 'month') q('.czf-date').insertAdjacentHTML('beforeend', `<em class="mb-st${r.period.status === '마감' ? ' end' : ''}">${stale ? '갱신 중' : r.period.status === '마감' ? '마감' : '진행중'}</em>`);
-    const find = el('mb-find', `<input id="czfMKeyword" placeholder="이름 · 사번 찾기" value="${esc(S.manageQuery || '')}">${S.manageQuery ? '<button data-fx title="찾기 지우기">✕</button>' : ''}`);
-    const goFind = v => { S.manageQuery = v.trim(); renderManage(); };
-    find.querySelector('input').onkeydown = e => { if (e.key === 'Enter') goFind(e.target.value); }; if (S.manageQuery) find.querySelector('[data-fx]').onclick = () => goFind('');
-    const tm = tMode() === 't', more = el('mb-more', `<button type="button" class="mb-mb">더보기 ▾</button><div class="mb-pop" hidden></div>`), pop = more.querySelector('.mb-pop');
-    const sec = (t, ...n) => { const s = el('mb-sec', `<b>${t}</b>`), b = el('mb-sb'); n.filter(Boolean).forEach(x => b.appendChild(x)); s.appendChild(b); pop.appendChild(s); return s; };
-    const rg = el('mb-dates'); rg.append(dates, ap); ap.textContent = '적용'; sec('기간 직접 지정', rg);
-    if (V === 'B') { const t = el('mb-tb'); t.id = 'mbtb'; sec('팀 효율 계산', t); }
-    { const lb = gm.querySelector('.muted'); if (lb) lb.remove(); } sec('목표 기준', gm, gc);
-    if (dl) { const s = dl.querySelector('small'); if (s) s.remove(); sec('엑셀 받기 (관리자)', dl); }
-    today.textContent = '이번 달로'; rf.textContent = '새로고침'; reset.textContent = '↻ 조건 모두 지우기'; const foot = el('mb-foot'); foot.append(rf, reset); pop.appendChild(foot);
-    more.querySelector('.mb-mb').onclick = e => { pop.hidden = !pop.hidden; e.stopPropagation(); };
-    const cond = [tm ? '팀 목표 기준' : '', mn === '기간 지정' ? '기간 직접 지정' : ''].filter(Boolean).map(t => `<span class="mb-c">${t}</span>`).join('');
-    const L = el('mb-l');
-    if (V === 'A') {
-      L.append(modes, step); if (away) L.append(today); L.append(groups, el('mb-sp'), view, el('mb-cs', cond), more);
-      bar.className = 'czf-v4 mbz mbA'; bar.replaceChildren(L); $('#mbody').insertAdjacentHTML('beforebegin', '<div id="mbrow" class="mb-r"></div>'); $('#mbrow').appendChild(find);
-    } else {
-      const ms = el('mb-ms', `<select aria-label="조회 단위">${[...modes.querySelectorAll('button')].map(b => `<option ${b.classList.contains('on') ? 'selected' : ''}>${b.textContent}</option>`).join('')}${mn === '기간 지정' ? '<option selected>기간 지정</option>' : ''}</select>`);
-      ms.querySelector('select').onchange = e => { const b = [...modes.querySelectorAll('button')].find(x => x.textContent === e.target.value); if (b) b.click(); }; modes.hidden = true; ms.appendChild(modes);
-      const on = [...groups.querySelectorAll('.on')].map(b => b.textContent), gd = el('mb-gd', `<button type="button" class="mb-mb">${on.join(' · ')} ▾</button><div class="mb-pop l" hidden></div>`); gd.querySelector('.mb-pop').appendChild(groups);
-      gd.querySelector('.mb-mb').onclick = e => { const p = gd.querySelector('.mb-pop'); p.hidden = !p.hidden; e.stopPropagation(); };
-      L.append(el('mb-h', $('#main .ph h1').textContent), ms, step); if (away) L.append(today); L.append(gd, find, el('mb-sp'), (() => { const t = el('mb-row'); t.id = 'mbrow'; return t; })(), view, el('mb-cs', cond), more);
-      bar.className = 'czf-v4 mbz mbB'; bar.replaceChildren(L); const ph = $('#main .ph'); ph.style.display = 'none';
-    }
-    tb.style.display = 'none';
+    const q = s => bar.querySelector(s), el = (c, h) => { const d = document.createElement('div'); d.className = c; d.innerHTML = h || ''; return d; };
+    const cur = (curPeriod() || {}).ym, away = S.mMode !== 'month' || (S.manageYm && S.manageYm !== cur), custom = mn === '기간 지정', end = r.period && r.period.status === '마감';
+    const step = q('.czf-step'), date = q('.czf-date'), pop = q('.czf-pop'), today = q('[data-czf-today]'), dt = el('mb-dt', `<button type="button" class="czf-date${custom ? ' set' : ''}" data-czf-range title="누르면 날짜를 직접 고를 수 있어요">${date.innerHTML}${r.period && S.mMode === 'month' ? `<em class="mb-st${end ? ' end' : ''}">${end ? '마감' : '진행중'}</em>` : ''}<i>▾</i></button>`);
+    dt.appendChild(pop); date.replaceWith(dt); step.insertAdjacentHTML('beforeend', stale ? '<em class="mb-st end" id="mstale">갱신 중…</em>' : '');
+    today.textContent = '이번 달로';
+    const L = el('mb-l'); L.append(q('.czf-modes'), step); if (away) L.append(today);
+    L.append(q('.czf-groups'), el('mb-sp'), el('seg', [['list', '인원별 목록'], ['board', '일자별 현황판']].map(([k, t]) => `<button data-mv="${k}" class="${S.mView === k ? 'on' : ''}">${t}</button>`).join('')));
+    bar.classList.add('mbz'); bar.replaceChildren(L);
   }
+  // 둘째 줄 : 팀 효율(목록) 또는 목표 기준(현황판) · 인원수 · 이름 찾기 · 개인 목표
+  function slimRow(left, count, right) {
+    const R = $('#mbrow'); if (!R) return;
+    R.innerHTML = left + '<span class="mb-sp"></span>' + count + `<div class="mb-find"><input id="czfMKeyword" placeholder="이름 · 사번 찾기" aria-label="이름 · 사번 찾기" value="${esc(S.manageQuery || '')}">${S.manageQuery ? '<button type="button" data-fx title="찾기 지우기" aria-label="찾기 지우기">✕</button>' : '<button type="button" data-fgo title="찾기" aria-label="찾기">⌕</button>'}</div>` + (right || '');
+    const i = $('#czfMKeyword'), find = v => { v = v.trim(); if (v === (S.manageQuery || '')) return; S.manageQuery = v; renderManage(); };
+    i.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) find(i.value); }; if ($('[data-fx]', R)) $('[data-fx]', R).onclick = () => find(''); else $('[data-fgo]', R).onclick = () => find(i.value);
+  }
+  const goalSeg = () => `<span class="mb-g" title="달성률 · 달성일 · 색을 어느 목표로 계산할지">${[['p', '개인'], ['t', '팀']].map(([k, t]) => `<button type="button" data-tm="${k}" class="${tMode() === k ? 'on' : ''}" aria-pressed="${tMode() === k}">${t}</button>`).join('')}</span>`;
+  const goalLeg = ym => { const g = goalOf(ym); return `<span class="mb-lg${isAdm() && !isRO() ? ' pclk' : ''}" title="달성 ${g.ok}% 이상 · 주의 ${g.warn}% 이상 · 노력 ${g.warn}% 미만${isAdm() && !isRO() ? ' · 누르면 운영 설정 › 목표' : ''}"><i class="r-hi"></i>${g.ok}%↑<i class="r-mid"></i>${g.warn}%↑<i class="r-lo"></i>${g.warn}%↓</span>`; };
+  function bindSlimGoal() {
+    $$('.mb-g [data-tm]').forEach(b => (b.onclick = e => { e.stopPropagation(); if (b.classList.contains('on')) return; setTMode(b.dataset.tm); S.pc = {}; const c = S._mcache && S._mcache[S._mkey]; if (c) drawManage(c, S._mym, false); else renderManage(); }));
+    $$('.mb-lg.pclk').forEach(b => (b.onclick = e => { e.stopPropagation(); go('goal'); }));
+  }
+  document.addEventListener('click', e => { const p = document.querySelector('.mbz .czf-pop:not([hidden])'); if (p && !(e.target.closest && e.target.closest('.mb-dt'))) p.hidden = true; });   // 바깥을 누르면 닫힘
   function openUser(u, what, date, xym) {
     const tgt = { id: u.id, name: u.name, group: u.group, role: u.role };
     S.target = tgt; S.day = null;
@@ -523,13 +453,14 @@
     const TR = (() => { const rg = r.range || (r.period ? { start: r.period.start, end: r.period.end || S.today } : null); let L = [];   // v28.52 : 팀 효율 (출근 인원·일)
       if (rg) ymsIn(rg.start, rg.end).filter(adjOn).forEach(y => { const t = teamDays(y, rg.start, rg.end); if (t) L = L.concat(t); }); return L; })();
     const tcard = TR.length ? (() => { const gs = S.manageGroup ? S.manageGroup.split(',') : [], b = tBase(), s = teamSum(TR, b, gs), g = goalOf(xym), rt = s.avg != null && g.team ? pctR(s.avg, g.team) : null;
-      return `<div class="card ddteam mteam"><b class="ddteam-t" title="휴무를 뺀 출근 인원·일로 나눈 1인 1일 평균 (11월 귀속부터 · 지원 보정 포함)">팀 효율</b><div class="seg ddtb">${TBASE.map(([k, t]) => `<button data-tb2="${k}" class="${b === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+      return `<div class="mb-t"><b class="ddteam-t" title="휴무를 뺀 출근 인원·일로 나눈 1인 1일 평균 (11월 귀속부터 · 지원 보정 포함)">팀 효율</b><div class="seg ddtb">${TBASE.map(([k, t]) => `<button data-tb2="${k}" class="${b === k ? 'on' : ''}">${t}</button>`).join('')}</div>
         <div class="ddteam-k"><small>1인 1일 평균</small><b>${f2(s.avg)}</b></div><div class="ddteam-k"><small>출근 인원·일 (${s.people}명)</small><b>${s.n}</b></div>
         <div class="ddteam-k"><small>팀 목표 ${g.team ? f1d(g.team) : '-'}</small><b class="${rt == null ? '' : LVC[lvOf(s.avg, g.team, xym)] + 't'}">${rt == null ? '-' : rt + '%'}</b></div>
         <span class="muted" style="font-size:12px">${gs.length ? '고른 그룹' : '전체 그룹'} · 환산 합 ${f1d(s.sum)}</span>${s.pend && !isRO() ? `<button class="sm ddpend" id="mpend">확인 필요 <b>${s.pend}</b></button>` : s.pend ? `<span class="ddpend">확인 필요 ${s.pend}</span>` : ''}</div>`; })() : '';
-    $('#mbody').innerHTML = tcard + `<div class="pfrow"><span class="muted">${list.length}명</span>${MF.bar()}${S.mSort.k !== 'group' || S.mSort.d !== 1 ? '<button class="sm" id="mgrouporder">그룹순으로 보기</button>' : ''}<span style="flex:1"></span>${S.mMode === 'month' && xym && !isRO() ? (() => { const nt = r.users.filter(u => u.role === '일반' && !u.target).length; return `<button id="gtopen" class="sm ${S.gtOpen ? 'on' : ''}" title="개인 목표 화면 (그룹별 표 · 한꺼번에 채우기)">🎯 개인 목표 설정${nt ? ` <span class="gtn">미지정 ${nt}</span>` : ''}</button>`; })() : ''}</div>
-      <div class="card" style="padding:0;overflow:auto;max-height:calc(100vh - ${S.mMode === 'month' && S.gtOpen ? 266 : 220}px)">
-      <table class="list mlist" style="min-width:1080px"><thead><tr>${th('name', '이름')}${th('days', '근무일', 1)}${th('last', '마지막 입력')}${th('target', tMode() === 't' ? '팀 목표' : '개인 목표', 1)}<th class="num mhm" title="목표를 달성한 날 / 못 한 날 · 글씨를 누르면 그 순서로 정렬">${[['hit', '달성'], ['miss', '미달']].map(([k, t]) => `<span class="sort ${S.mSort.k === k ? 'on' : ''}" data-k="${k}">${t}일${S.mSort.k === k ? (S.mSort.d > 0 ? ' ▲' : ' ▼') : ''}</span>`).join('<i>/</i>')}</th>${th('qty', '업무 수량', 1).replace('</th>', '<span class="monthly-qty-grid"><small>조립</small><small>제조</small><small>출고</small></span></th>')}${(() => { const T = shareTot(); return `<th class="sort num ${S.mSort.k === 'share' ? 'on' : ''}" data-k="share" title="분모 : ${esc(T.scope)} · 조립 ${T.totA}대 · 제조 ${T.totM}대 (고른 그룹 기준 · 표 필터와 무관)">점유율${S.mSort.k === 'share' ? (S.mSort.d > 0 ? ' ▲' : ' ▼') : ''}<span class="monthly-qty-grid g2"><small>조립</small><small>제조</small></span></th>`; })()}${th('conv', '환산 합계', 1)}${th('f7', '평가평균', 1)}${th('i7', '실제평균', 1)}${th('c8', '달성률 (주문 + 기타시간)')}</tr></thead><tbody>
+    slimRow(tcard, `<span class="muted">${list.length}명</span>${MF.bar()}${S.mSort.k !== 'group' || S.mSort.d !== 1 ? '<button class="sm" id="mgrouporder">그룹순으로 보기</button>' : ''}`, `${S.mMode === 'month' && xym && !isRO() ? (() => { const nt = r.users.filter(u => u.role === '일반' && !u.target).length; return `<button id="gtopen" class="sm ${S.gtOpen ? 'on' : ''}" title="개인 목표 화면 (그룹별 표 · 한꺼번에 채우기)">🎯 개인 목표 설정${nt ? ` <span class="gtn">미지정 ${nt}</span>` : ''}</button>`; })() : ''}`);
+    $('#mbody').innerHTML = `
+      <div class="card" style="padding:0;overflow:auto;max-height:max(320px,calc(100vh - ${S.mMode === 'month' && S.gtOpen ? 376 : 330}px))">
+      <table class="list mlist" style="min-width:1080px"><thead><tr>${th('name', '이름')}${th('days', '근무일', 1)}${th('last', '마지막 입력')}${th('target', tMode() === 't' ? '팀 목표' : '개인 목표', 1).replace('</th>', goalSeg() + '</th>')}<th class="num mhm" title="목표를 달성한 날 / 못 한 날 · 글씨를 누르면 그 순서로 정렬">${[['hit', '달성'], ['miss', '미달']].map(([k, t]) => `<span class="sort ${S.mSort.k === k ? 'on' : ''}" data-k="${k}">${t}일${S.mSort.k === k ? (S.mSort.d > 0 ? ' ▲' : ' ▼') : ''}</span>`).join('<i>/</i>')}</th>${th('qty', '업무 수량', 1).replace('</th>', '<span class="monthly-qty-grid"><small>조립</small><small>제조</small><small>출고</small></span></th>')}${(() => { const T = shareTot(); return `<th class="sort num ${S.mSort.k === 'share' ? 'on' : ''}" data-k="share" title="분모 : ${esc(T.scope)} · 조립 ${T.totA}대 · 제조 ${T.totM}대 (고른 그룹 기준 · 표 필터와 무관)">점유율${S.mSort.k === 'share' ? (S.mSort.d > 0 ? ' ▲' : ' ▼') : ''}<span class="monthly-qty-grid g2"><small>조립</small><small>제조</small></span></th>`; })()}${th('conv', '환산 합계', 1)}${th('f7', '평가평균', 1)}${th('i7', '실제평균', 1)}${th('c8', '달성률 (주문 + 기타시간)').replace('</th>', goalLeg(xym) + '</th>')}</tr></thead><tbody>
       ${list.map((u, i) => {
         const stale = u.last && u.last < prevWork, has = u.items.length, c8 = u.tg && has ? u.m.c8 : null;
         let hd = '';
@@ -545,18 +476,7 @@
 </tr>`;
       }).join('') || '<tr><td colspan="11" class="muted" style="padding:24px">표시할 인원이 없습니다</td></tr>'}
       </tbody></table></div>`;
-    MF.bind();
-    if (MBV() && $('#mbrow')) {                                          // 미리보기 : 팀 효율 · 인원수 · 개인 목표를 한 줄로
-      const R = $('#mbrow'), c = $('#mbody .mteam'), p = $('#mbody .pfrow'), A = MBV() === 'A'; [...R.querySelectorAll('.mb-x')].forEach(x => x.remove());
-      const wrap = (cls, n) => { const d = document.createElement('div'); d.className = 'mb-x ' + cls; n.forEach(x => x && d.appendChild(x)); return d; };
-      if (c) { const k = [...c.querySelectorAll('.ddteam-k')], sg = c.querySelector('.ddtb'), pn = c.querySelector('.ddpend');
-        if (A) R.prepend(wrap('mb-t', [c.querySelector('.ddteam-t'), ...k, sg, c.querySelector(':scope>span.muted'), pn]));
-        else { const t = wrap('mb-t', [c.querySelector('.ddteam-t'), k[0], k[2], pn]); t.title = k[1].textContent + ' · ' + c.querySelector(':scope>span.muted').textContent; R.prepend(t); $('#mbtb').replaceChildren(sg); } c.remove(); }
-      const s = document.createElement('div'); s.className = 'mb-x mb-sp'; if (A) R.insertBefore(s, R.querySelector('.mb-find'));
-      const e = wrap('mb-e', [...p.children].filter(x => !x.getAttribute('style'))); if (A) R.insertBefore(e, R.querySelector('.mb-find')); else R.append(e);
-      const gt = e.querySelector('#gtopen'); if (gt) R.append((gt.classList.add('mb-x'), gt)); p.remove();
-      { const g = goalOf(xym), h = $('.mlist th[data-k=c8]'); if (h) h.insertAdjacentHTML('beforeend', `<span class="mb-lg" title="달성 ${g.ok}% 이상 · 주의 ${g.warn}% 이상 · 노력 ${g.warn}% 미만"><i class="r-hi"></i>${g.ok}%↑<i class="r-mid"></i>${g.warn}%↑<i class="r-lo"></i>${g.warn}%↓</span>`); }
-    }
+    MF.bind(); bindSlimGoal();
     if ($('#mgrouporder')) $('#mgrouporder').onclick = () => { S.mSort = { k: 'group', d: 1 }; drawManage(r, S.manageYm || (r.period || {}).ym, false); };
     $$('[data-tb2]').forEach(b => (b.onclick = () => { S.tbase = b.dataset.tb2; try { localStorage.setItem('tbase', S.tbase); } catch (e) { } renderMList(r); }));
     if ($('#mpend')) $('#mpend').onclick = () => confirmModal(TR, xym, () => renderManage());
