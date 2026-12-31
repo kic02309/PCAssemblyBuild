@@ -317,6 +317,7 @@
    // v30.90
 
       $('.czn').innerHTML = cat === 'mgr' ? mgTabs().map(([k, t]) => `<button data-mgt="${k}" class="${((S.mgv || {}).tab || 'fb') === k ? 'on' : ''}">${navT(t)}${k === 'cal' ? `<i class="mgtn${calAlerts().length ? '' : ' hide'}">${calAlerts().length}</i>` : ''}</button>`).join('') : it.map(([k, t]) => `<button data-go="${k}" class="${k === v ? 'on' : k === 'line' && v === 'linestats' ? 'lo-parent-on' : ''}${k === 'pa' ? ' pa-tab' : ''}">${navT(t)}${k === 'pa' && paNew() ? '<i class="pa-new">NEW</i>' : ''}</button>`).join('');
+      const cn = $('.czn'), co = $('.on,.lo-parent-on', cn); if (co && cn.scrollWidth > cn.clientWidth) cn.scrollLeft = co.offsetLeft - cn.offsetLeft - 60;   // 넘칠 때도 고른 메뉴는 보이게
     }
     const p = $('#proxy'); if (!p) return;
     if (S.target && S.target.id !== S.me.id) {
@@ -493,11 +494,18 @@
   // 팀장(보기 전용) 화면은 위쪽 세부 메뉴가 없어서, 사고 · 선출고는 제목 자리에서 바꿔 봄
   const RO_PAIR = [['acc', '사고 현황', '사고'], ['accpre', '선출고 현황', '선출고']], roPair = t => isRO() && RO_PAIR.some(x => x[1] === t);
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-ropair]'); if (b && S.view !== b.dataset.ropair) go(b.dataset.ropair); });
-  const pageHead = (title, mid, right) => `<div class="ph">${roPair(title) ? `<h1 class="ropair" role="tablist">${RO_PAIR.map(([v, t, n]) => `<button type="button" role="tab" aria-selected="${t === title}" data-ropair="${v}" class="${t === title ? 'on' : ''}">${n}</button>`).join('<i></i>')}</h1>` : `<h1>${title}</h1>${mid || ''}`}<span style="flex:1"></span>${right || ''}</div>`;
+  // v37.72 : 위 메뉴에 같은 이름이 켜져 있는 화면은 큰 제목 줄을 뺌 (PC 만 · 팀장 보기와 휴대폰은 그대로 · 읽기 도구용 글자로는 남김)
+  //  ph-0 = 제목뿐이라 줄 전체를 뺌 · ph-s = 단추가 함께 있어 제목만 빼고 얇은 줄로
+  const SLIM = ['mfg'];
+  const slim = () => !!$('.czn') && window.innerWidth > 700 && SLIM.includes(S.view);
+  const phCls = t => !slim() ? '' : /<(button|input|select)|id="/.test(t.replace(/<div class="seg ddtabs">.*?<\/div>/, '')) ? ' ph-s' : ' ph-0';
+  const slimTake = (box, q) => { const h = $('#main .ph.ph-s'); if (!h || !box) return; box.append(...$$(q, h)); h.className = 'ph ph-0'; };   // 제목 줄 단추를 아래 줄로 옮김
+  const pageHead = (title, mid, right) => `<div class="ph${phCls((mid || '') + (right || ''))}">${roPair(title) ? `<h1 class="ropair" role="tablist">${RO_PAIR.map(([v, t, n]) => `<button type="button" role="tab" aria-selected="${t === title}" data-ropair="${v}" class="${t === title ? 'on' : ''}">${n}</button>`).join('<i></i>')}</h1>` : `<h1>${title}</h1>${mid || ''}`}<span style="flex:1"></span>${right || ''}</div>`;
   // 관리자 설정 안쪽 화면 머리 : ‹ 고르기 화면으로 + 옆 화면 바로 가기 (관리자만)
   const admHead = (title, cur, mid, right) => !canHub() || isRO() ? pageHead(title, mid, right)
-    : `<div class="ph"><h1>${title}</h1><div class="seg admseg">${ADM_MENU().filter(x => x[2]).map(([k, t]) => `<button data-go="${k}" class="${cur === k ? 'on' : ''}">${t}</button>`).join('')}</div>${mid || ''}<span style="flex:1"></span>${right || ''}</div>`;
+    : `<div class="ph${phCls((mid || '') + (right || ''))}"><h1>${title}</h1><div class="seg admseg">${ADM_MENU().filter(x => x[2]).map(([k, t]) => `<button data-go="${k}" class="${cur === k ? 'on' : ''}">${t}</button>`).join('')}</div>${mid || ''}<span style="flex:1"></span>${right || ''}</div>`;
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-go]'); if (b && S.me && !b.classList.contains('on')) go(b.dataset.go, b.dataset.tab ? { tab: b.dataset.tab } : undefined); });   // v34.60 : data-tab
+  pageHead.slim = slim;
   // 다크 / 밝은 모드 (이 PC에서 기억)
   const isDark = () => document.documentElement.dataset.theme === 'dark';
   const thmBtn = cls => `<button class="thm ${cls || ''}" title="다크 / 밝은 모드">${isDark() ? IC.sun : IC.moon}</button>`;

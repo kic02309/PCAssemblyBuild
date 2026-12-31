@@ -359,7 +359,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
         <span style="flex:1"></span><button class="mfcmpb" id="mfCmp">📋 관리툴 대조</button></div>
       ${F.cmp ? mfgCmpHtml(F.cmp) : ''}
       <div class="card" style="padding:0;overflow:auto">
-        <div class="mfh"><span class="seg"><button data-md="list" class="${F.mode === 'list' ? 'on' : ''}">S/N 목록</button><button data-md="group" class="${F.mode === 'group' ? 'on' : ''}">제조번호별</button></span><span class="muted">${L.length}줄 · ${esc(mdl(F.data.from))} ~ ${esc(mdl(F.data.to))}</span></div>
+        <div class="mfh"><span class="seg"><button data-md="list" class="${F.mode === 'list' ? 'on' : ''}">S/N 목록</button><button data-md="group" class="${F.mode === 'group' ? 'on' : ''}">제조번호별</button></span><span class="muted">${slim() ? (S.me.role === '관리자' ? '전체 그룹' : '담당 그룹 (' + esc((S.me.mg || []).join(', ')) + ')') + ' · ' : ''}${L.length}줄 · ${esc(mdl(F.data.from))} ~ ${esc(mdl(F.data.to))}</span></div>
         ${body}</div></div>`;
     const setF = () => { F.who = $('#mfW').value; F.no = $('#mfN').value; F.sn = $('#mfS').value; };
     $('#mfGo').onclick = () => { const a = $('#mfF').value, b = $('#mfT').value; if (!a || !b || a > b) return toast('날짜를 확인하세요', true); setF(); F.from = a; F.to = b; renderMfg(true); };
@@ -371,7 +371,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     if (window.CZFilterV4) {
       const mfGroups = [...new Set(R.map(r => r.g).filter(Boolean))].sort((a,b) => C.GROUP_LIST.indexOf(a)-C.GROUP_LIST.indexOf(b));
       const bar = window.CZFilterV4.mount($('.pgb', main), {
-        id: 'mfg', modes: ['당일','주간','월간'], mode: F.queryMode || '당일',
+        id: 'mfg', one: slim(), modes: ['당일','주간','월간'], mode: F.queryMode || '당일',
         label: F.from === F.to ? F.from : F.from + ' ~ ' + F.to,
         groups: [{ label:'전체 그룹',value:''},...mfGroups.map(g => ({label:g,value:g}))], selected: F.grp||'',
         todayLabel:'오늘',onToday: () => { F.from = F.to = S.today; F.queryMode = '당일'; renderMfg(true); },

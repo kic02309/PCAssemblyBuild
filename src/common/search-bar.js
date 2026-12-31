@@ -10,7 +10,7 @@
   function mount(target,opts){
     if(!target||!opts)return null;
     const old=target.querySelector(':scope > .czf-v4'); if(old)old.remove();
-    const bar=document.createElement('section');bar.className='czf-v4';bar.dataset.view=opts.id||'';
+    const bar=document.createElement('section');bar.className='czf-v4'+(opts.one?' czf-one':'');bar.dataset.view=opts.id||'';
     const mode=opts.mode||'',ms=opts.modes||[];
     const allGroups=opts.groups||[];const sel=Array.isArray(opts.selected)?opts.selected:(opts.selected?String(opts.selected).split(','):[]);const isOn=v=>v?String(v).split(',').every(x=>sel.includes(x)):!sel.length;   // v28.47 : 여러 그룹
     const ghtml=allGroups.length? allGroups.map(g=>{const val=typeof g==='string'?g:g.value,text=typeof g==='string'?g:g.label;const color=groupColors[val]||groupColors[text]||'#67768d';return wrapButton(`${val?'<span class="czf-dot" style="background:'+color+'"></span>':''}${clean(text)}`,'czf-grp'+(isOn(val)?' on':''),`data-czf-group="${clean(val)}" aria-pressed="${isOn(val)}"`);}).join(''):'<span class="czf-no-groups">현재 계정의 조회 범위</span>';
