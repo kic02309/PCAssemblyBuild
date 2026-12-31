@@ -3623,9 +3623,6 @@ html[data-theme=dark] .czn nav.top.top button.on.on { background:#3a5c96!importa
 .czn nav.top.top button.lvsp::before { opacity:1!important; } .czn nav.top.top button.lvsp.on::before { background:#cfe0ff!important; }
 .czn nav.top.top button.on:not(.lvsp)::before,.czn nav.top.top button.on+button:not(.lvsp)::before { opacity:0; }
 @media(min-width:701px) and (max-width:1700px) { .czn nav.top.top button.on.on { font-size:15px; } }
-@media(min-width:701px) { body:has(.czn) #main>.ph.lvph:not(.lv8h) { min-height:0;padding:8px 30px; } body:has(.czn) #main>.ph.lvph:not(.lv8h)>h1 { position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%); } }
-@media(min-width:701px) { #main:has(#hrb)>.ph.ph-0 { min-height:0;height:1px; } #main:has(#hrb)>.ph-0+#hrFilterHost { padding-top:14px; } #main:has(#hrb)>.ph.ph-s { min-height:0;padding:10px 30px; } #hrFilterHost .czf-one .czf-line { min-height:0;margin:0;padding:0; } }
-@media(min-width:701px) { #main:has(.ddkpis-v7)>.ph.ph-0 { min-height:0!important;height:1px;padding:0!important;box-shadow:none!important; } }
 /* v37.67 : 월 업무현황 표 — 달성·미달 한 칸, 수량 이름표는 머리글에 한 번만 */
 #main table.mlist th { padding:8px 10px;white-space:nowrap; } #main table.mlist tr[data-u]>td { height:36px;box-sizing:border-box;white-space:nowrap;line-height:1.35; }
 #main table.mlist tr.ghd>td { padding:4px 12px!important;height:32px; }
@@ -8698,7 +8695,6 @@ html[data-theme=dark] .hr-hi{color:#82b2ff!important}html[data-theme=dark] .hr-m
   const hrDefaultMonth = () => A.curPeriod()?.ym || hrMonths()[0];
   const admin = () => !!(META && META.admin);
   const ro = () => !!(META && META.ro);                                 // v28 : 보기 전용 관리자 (팀장님)
-  const slim = () => !!document.querySelector('.czn') && window.innerWidth > 700;   // v37.89 : PC 는 큰 제목을 빼고 한 줄로 (팀장 보기 · 휴대폰은 그대로)
   const superA = () => !!(META && META.superAdmin && !META.ro);
 
   function init(app) { A = app; window.addEventListener('beforeunload', e => { if (ST.dirty || ST.orderDirty) { e.preventDefault(); e.returnValue = ''; } }); }
@@ -8803,8 +8799,8 @@ html[data-theme=dark] .hr-hi{color:#82b2ff!important}html[data-theme=dark] .hr-m
     const tabs = admin() ? TABS_ADMIN.filter(t => !(ro() && ['data', 'cfg'].includes(t[0]))) : TABS_MGR;
     if (tab && tabs.some(t => t[0] === tab)) ST.tab = tab;
     if (!ST.tab || !tabs.some(t => t[0] === ST.tab)) ST.tab = tabs[0][0];
-    main.innerHTML = `<div class="ph"><h1>데이터 마감</h1><select id="hrMonth" style="width:auto">${monthOpts()}</select><span class="hrlk"></span>
-        <span style="flex:1"></span><span class="muted">${whoTxt()}</span></div>
+    main.innerHTML = `<div class="ph"><h1>데이터 마감</h1><select id="hrMonth" style="width:auto">${monthOpts()}</select><span id="hrLock"></span>
+        <span style="flex:1"></span><span class="muted">${admin() ? '관리자' : esc(META.myParts.join(', ')) + ' · ' + esc(A.S.me.name)}</span></div>
       <nav class="hrt" id="hrTabs">${tabs.map(([k, t]) => `<button data-hrt="${k}" class="${k === ST.tab ? 'on' : ''}">${t}</button>`).join('')}</nav>
       <div id="hrFilterHost" class="czf-hr-host"></div><div id="hrb" class="pgb hrw"></div>`;
     { const cz = document.querySelector('.czn'), nv = $('#hrTabs'); if (cz && nv) { nv.classList.add('top'); cz.replaceChildren(nv); nv.querySelectorAll('button').forEach(x => { const t = x.firstChild; if (t && t.nodeType === 3) { const z = document.createElement('span'); z.className = 'nvt'; z.dataset.t = z.textContent = t.textContent.trim(); t.replaceWith(z); } }); } }   // v28.19 : 탭 = 위 막대 세부 메뉴
@@ -8820,8 +8816,7 @@ html[data-theme=dark] .hr-hi{color:#82b2ff!important}html[data-theme=dark] .hr-m
     go(ST.tab);
   }
   function monthOpts() { return hrMonths().map(m => `<option value="${m}" ${m === ST.month ? 'selected' : ''}>${ymLab(m)}${(META.locks || {})[m] ? ' 🔒' : ''}</option>`).join(''); }
-  const whoTxt = () => admin() ? '관리자' : esc(META.myParts.join(', ')) + ' · ' + esc(A.S.me.name);
-  function lockChip() { document.querySelectorAll('#main .hrlk').forEach(el => (el.innerHTML = (META.locks || {})[ST.month] ? '<span class="chip closed">🔒 마감</span>' : '<span class="chip open">진행중</span>')); }
+  function lockChip() { const el = $('#hrLock'); if (el) el.innerHTML = (META.locks || {})[ST.month] ? '<span class="chip closed">🔒 마감</span>' : '<span class="chip open">진행중</span>'; }
   function refreshMonthSel() { const s = $('#hrMonth'); if (s) s.innerHTML = monthOpts(); lockChip(); }
 
   // 2026-10-21 v4: 월말데이터 조회 영역. 기간 조회는 평가자료를 읽기만 하고 입력/마감을 변경하지 않는다.
@@ -8851,9 +8846,7 @@ html[data-theme=dark] .hr-hi{color:#82b2ff!important}html[data-theme=dark] .hr-m
   }
   function attachHrFilter(){
     if (!window.CZFilterV4 || !META || !$('#hrFilterHost')) return;
-    const hd = $('#hrMonth') && $('#hrMonth').closest('.ph'), bared = ['overview', 'eval', 'mypart', 'att'].includes(ST.tab);
-    if (hd && slim()) hd.className = 'ph ' + (bared ? 'ph-0' : 'ph-s');
-    if (!bared) {
+    if (!['overview', 'eval', 'mypart', 'att'].includes(ST.tab)) {
       $('#hrFilterHost').innerHTML = '';
       const monthSelect = $('#hrMonth'); if (monthSelect) monthSelect.style.display = '';
       return;
@@ -8862,7 +8855,7 @@ html[data-theme=dark] .hr-hi{color:#82b2ff!important}html[data-theme=dark] .hr-m
     const allowAll = admin() && ['overview', 'att'].includes(ST.tab);
     const current=ST.hrv4mode||'귀속월';
     const bar=window.CZFilterV4.mount($('#hrFilterHost'),{
-      id:'hr',one:slim(),extra:slim()?'<span class="hrlk"></span>'+(admin()?'':'<span class="muted">'+whoTxt()+'</span>'):'',modes:['귀속월','3개월','6개월','연간'],mode:current,
+      id:'hr',modes:['귀속월','3개월','6개월','연간'],mode:current,
       label: ST.hrRange ? ST.hrRange.from+' ~ '+ST.hrRange.to : ST.month,
       todayLabel:'이번 달',onToday:async()=>{if(!(await guard()))return;const seq=ST.tseq;await A.refreshWorkPeriods();if(A.S.view!=='hr'||seq!==ST.tseq)return;const m=hrDefaultMonth();if(!m)return;ST.hrv4mode='귀속월';ST.hrRange=null;ST.month=m;ST.sel=null;refreshMonthSel();await autoSync(m);if(A.S.view==='hr'&&seq===ST.tseq)go(ST.tab);},
       groups: (allowAll ? [{label:'전체 그룹',value:'*'}] : []).concat(parts.map(g=>({label:g,value:g}))),selected:hrFilterPart()||(allowAll?'*':''),
@@ -8889,7 +8882,6 @@ html[data-theme=dark] .hr-hi{color:#82b2ff!important}html[data-theme=dark] .hr-m
         $('#czfHrApply').onclick=()=>applyHrNameSearch($('#czfHrKeyword').value);}},
       onError:e=>toast(e.message,true)
     });
-    lockChip();
     if(ST.hrv4keyword){const b=bar.querySelector('[data-czf-detail]');if(b)b.click();}
     const old=$('#hrMonth');if(old)old.style.display='none';
   }
@@ -10452,7 +10444,7 @@ html[data-theme=dark] .prep .tp{background:#1c2c47;color:#8ab8ff}
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v37.86';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v37.87';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -13794,13 +13786,12 @@ html[data-theme=dark] .prep .tp{background:#1c2c47;color:#8ab8ff}
     };
     return `<div class="card ddnotes ddfeedback"><h3 class="ddh">특이사항 · 업무 피드백<small>${esc(dLabel(r.date))} 기준 · 그룹업무관리 작성 내용 · 읽기 전용</small></h3>${r.feedbackVersion===1?((r.feedbacks||[]).map(n=>row(n)).join('')||'<div class="muted">해당 업무일에 작성된 피드백이 없습니다.</div>'):'<div class="warn">피드백 연동용 v28.97 SQL을 먼저 적용해 주세요.</div>'}${(r.notes||[]).length?`<details class="ddlegacy"><summary>이전 일일 특이사항 ${(r.notes||[]).length}건 · 보존 기록</summary>${r.notes.map(n=>row(n,true)).join('')}</details>`:''}</div>`;
   }
-  const ddHead = h => $('.czn') && window.innerWidth > 700 ? h.replace('class="ph"', 'class="ph ph-0"') : h;   // v37.90 : PC 는 위 메뉴에 이름이 있어 큰 제목 줄을 뺌 (팀장 보기 · 휴대폰은 그대로)
   async function renderDash(requestedDate) {
     const main = $('#main'), staff = !isMgrUser();
     if (S._ddDateToday !== S.today) { S.ddDate = null; S._ddDateToday = S.today; }
     if (requestedDate && /^\d{4}-\d{2}-\d{2}$/.test(requestedDate)) S.ddDate = requestedDate > S.today ? S.today : requestedDate;
     if (!isMgrUser() && S.ddDate && !ddQuickDates(S.today).includes(S.ddDate)) S.ddDate = null;
-    main.innerHTML = ddHead(pageHead('일일 업무현황', dailyTabs('dash'), '')) + '<div class="pgb" id="ddb"><div class="muted" style="padding:30px">불러오는 중…</div></div>';
+    main.innerHTML = pageHead('일일 업무현황', dailyTabs('dash'), '') + '<div class="pgb" id="ddb"><div class="muted" style="padding:30px">불러오는 중…</div></div>';
     bindDailyTabs();
     const seq = S.ddSeq = (S.ddSeq || 0) + 1, tk = S.token;
     let r, lv = null;
@@ -13996,10 +13987,10 @@ html[data-theme=dark] .prep .tp{background:#1c2c47;color:#8ab8ff}
     const canNote = p => !staff && !isRO() && (isAdm() || mine.includes(p.grp));
     const canLine = !staff && !isRO() && (isAdm() || mine.includes('라인'));
     const dl = r.date, isPrev = dl === r.prevWork;
-    const head = ddHead(pageHead('일일 업무현황', dailyTabs('dash') + `<div class="ddnav">${staff ? '' : `<button id="ddp" title="전 날">◀</button>`}<b>${dl.slice(0, 4)}년 ${+dl.slice(5, 7)}월 ${+dl.slice(8)}일 (${C.WD[new Date(dl + 'T00:00:00').getDay()]})</b>
+    const head = pageHead('일일 업무현황', dailyTabs('dash') + `<div class="ddnav">${staff ? '' : `<button id="ddp" title="전 날">◀</button>`}<b>${dl.slice(0, 4)}년 ${+dl.slice(5, 7)}월 ${+dl.slice(8)}일 (${C.WD[new Date(dl + 'T00:00:00').getDay()]})</b>
         ${staff ? '' : `<button id="ddn" title="다음 날" ${dl >= r.today ? 'disabled' : ''}>▶</button><input type="date" id="ddd" value="${dl}" max="${r.today}">`}
         ${isPrev ? '<span class="chip open">전 근무일</span>' : staff ? '' : '<button id="ddprev" class="sm">전 근무일로</button>'}${r.satDuty?.length ? '<span class="chip open">토요근무</span>' : r.workday ? '' : '<span class="chip closed">휴일</span>'}<span class="chip asmc hide" id="ddasmc"></span></div>`,
-      ''));   // v35.02 : 버튼은 현황 브리핑 안으로 (업무배정 → 출근 카드 · 조립 야근 → 제목 줄 · 엑셀 숨김)
+      '');   // v35.02 : 버튼은 현황 브리핑 안으로 (업무배정 → 출근 카드 · 조립 야근 → 제목 줄 · 엑셀 숨김)
     const att = D.total - D.off.length;
     const kinds = ['연차', '병가', '경조', '출산', '대체', '육아', '훈련'];
     const tasks = r.tasks || [];
