@@ -3613,6 +3613,7 @@ html[data-theme=dark] body:has(.czn) .mft.a b { color:#5cc3d8; } html[data-theme
   .edu-wrap:has(>.ph-0) { padding:16px 30px 30px; } .edu-wrap>.ph-0~.edu-toolbar { justify-content:flex-start;padding:9px 14px!important;margin-bottom:10px!important; } .ph-0~.edu-toolbar .controls { display:inline-flex;align-items:center;gap:6px; } .ph-0~.edu-toolbar .controls input { font-weight:800;min-width:154px; } .ph-0~.edu-toolbar .edu-actions { margin-left:auto; }
   .edu-ms { margin-left:auto;color:var(--sub);font-size:13px;font-weight:700; }
 }
+@media(min-width:900px) { #main .ph-0+.pgb .og-tb { margin:0 0 10px auto!important; } }
 /* v37.67 : 월 업무현황 표 — 달성·미달 한 칸, 수량 이름표는 머리글에 한 번만 */
 #main table.mlist th { padding:8px 10px;white-space:nowrap; } #main table.mlist tr[data-u]>td { height:36px;box-sizing:border-box;white-space:nowrap;line-height:1.35; }
 #main table.mlist tr.ghd>td { padding:4px 12px!important;height:32px; }
@@ -10434,7 +10435,7 @@ html[data-theme=dark] .prep .tp{background:#1c2c47;color:#8ab8ff}
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v37.82';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v37.83';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -12195,7 +12196,7 @@ html[data-theme=dark] .prep .tp{background:#1c2c47;color:#8ab8ff}
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-ropair]'); if (b && S.view !== b.dataset.ropair) go(b.dataset.ropair); });
   // v37.72 : 위 메뉴에 같은 이름이 켜져 있는 화면은 큰 제목 줄을 뺌 (PC 만 · 팀장 보기와 휴대폰은 그대로 · 읽기 도구용 글자로는 남김)
   //  ph-0 = 제목뿐이라 줄 전체를 뺌 · ph-s = 단추가 함께 있어 제목만 빼고 얇은 줄로
-  const SLIM = ['mfg', 'acc', 'accpre', 'stats', 'people', 'goal', 'setperiod', 'setrates', 'setbackup', 'setimport', 'qc1', 'qcp', 'ptarget', 'pa', 'df', 'wt', 'education'];
+  const SLIM = ['mfg', 'acc', 'accpre', 'stats', 'people', 'goal', 'setperiod', 'setrates', 'setbackup', 'setimport', 'qc1', 'qcp', 'ptarget', 'pa', 'df', 'wt', 'education', 'org'];
   const slim = () => !!$('.czn') && window.innerWidth > 700 && SLIM.includes(S.view);
   const phCls = t => !slim() ? '' : /<(button|input|select)|id="/.test(t.replace(/<div class="seg ddtabs">.*?<\/div>/, '')) ? ' ph-s' : ' ph-0';
   const slimTake = (box, q) => { const h = $('#main .ph.ph-s'); if (!h || !box) return; box.append(...$$(q, h)); h.className = 'ph ph-0'; };   // 제목 줄 단추를 아래 줄로 옮김
@@ -19400,7 +19401,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
       return `<div class="og-c" style="--gc:${gcol(gs[0])}">${many ? `<div class="og-s">${gs.map(gdot).join(' ')} <small>${list.length}명</small></div>` : ''}${list.length ? list.slice(0, cut).map(row).join('') : '<div class="og-z">인원 없음</div>'}${k < 0 ? '' : `<div class="og-off">${list.slice(cut).map((r, i) => row(r, cut + i)).join('')}</div>`}</div>`; };
     const top = cfg.top.map(t => `<div class="og-l"><span>${esc(t.rank)}</span><b>${esc(t.name)}</b></div>`).concat(D.heads.map(r => `<div class="og-l tl" data-n="${esc(r.name)}"><span>팀장</span><b>${esc(r.disp || r.name)}</b></div>`)).join('');
     const big = ['인원', '총인원', '실근무인원'];
-    $('#pbody').innerHTML = `<div class="toolbar${view ? ' og-tb' : ''}"><span class="muted">${view ? '조직도 보기' : '이름 클릭 = 수정'} · 배치 : 매니저 → 파트장 → 사원(A→D) → 육아·병가</span><span style="flex:1"></span>
+    $('#pbody').innerHTML = `<div class="toolbar${view ? ' og-tb' : ''}"><span class="muted">${view && slim() && ORGV ? '명단 ' + ORGV.rows.length + '명 · ' : ''}${view ? '조직도 보기' : '이름 클릭 = 수정'} · 배치 : 매니저 → 파트장 → 사원(A→D) → 육아·병가</span><span style="flex:1"></span>
         ${view ? (isAdm0() && !isRO() ? '<button id="orgedit">✎ 편집 (인원 현황/관리)</button>' : '') : '<button id="orgcfg">조직도 제목 · 블록 설정</button>'}<button class="primary" id="orgxl">⬇ 조직도 엑셀</button></div>
       <div class="card orgwrap${view ? '' : ' ed'}">
         <div class="og-top"><div class="og-h"><h2>${esc(orgTitle(cfg.title))}</h2><div class="og-t">${top}</div><div class="og-g"><span class="mg">매니저</span><span class="pl">파트장</span><span class="off">육아 · 병가</span></div></div></div>

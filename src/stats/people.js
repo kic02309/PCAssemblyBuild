@@ -367,7 +367,7 @@
       return `<div class="og-c" style="--gc:${gcol(gs[0])}">${many ? `<div class="og-s">${gs.map(gdot).join(' ')} <small>${list.length}명</small></div>` : ''}${list.length ? list.slice(0, cut).map(row).join('') : '<div class="og-z">인원 없음</div>'}${k < 0 ? '' : `<div class="og-off">${list.slice(cut).map((r, i) => row(r, cut + i)).join('')}</div>`}</div>`; };
     const top = cfg.top.map(t => `<div class="og-l"><span>${esc(t.rank)}</span><b>${esc(t.name)}</b></div>`).concat(D.heads.map(r => `<div class="og-l tl" data-n="${esc(r.name)}"><span>팀장</span><b>${esc(r.disp || r.name)}</b></div>`)).join('');
     const big = ['인원', '총인원', '실근무인원'];
-    $('#pbody').innerHTML = `<div class="toolbar${view ? ' og-tb' : ''}"><span class="muted">${view ? '조직도 보기' : '이름 클릭 = 수정'} · 배치 : 매니저 → 파트장 → 사원(A→D) → 육아·병가</span><span style="flex:1"></span>
+    $('#pbody').innerHTML = `<div class="toolbar${view ? ' og-tb' : ''}"><span class="muted">${view && slim() && ORGV ? '명단 ' + ORGV.rows.length + '명 · ' : ''}${view ? '조직도 보기' : '이름 클릭 = 수정'} · 배치 : 매니저 → 파트장 → 사원(A→D) → 육아·병가</span><span style="flex:1"></span>
         ${view ? (isAdm0() && !isRO() ? '<button id="orgedit">✎ 편집 (인원 현황/관리)</button>' : '') : '<button id="orgcfg">조직도 제목 · 블록 설정</button>'}<button class="primary" id="orgxl">⬇ 조직도 엑셀</button></div>
       <div class="card orgwrap${view ? '' : ' ed'}">
         <div class="og-top"><div class="og-h"><h2>${esc(orgTitle(cfg.title))}</h2><div class="og-t">${top}</div><div class="og-g"><span class="mg">매니저</span><span class="pl">파트장</span><span class="off">육아 · 병가</span></div></div></div>
