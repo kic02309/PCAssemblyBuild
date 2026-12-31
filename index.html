@@ -7028,6 +7028,8 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
       if (A.S.view === 'leave' && L.main === main && document.body.contains(main) && !document.querySelector('.modal-bg')) draw();
     }
   }
+  // v37.98 : 제목 줄 = 큰 제목(화면 이름) + 날짜만. 사원 화면은 큰 제목이 없어 날짜 뒤에 짧은 이름을 붙임
+  const lvHd = (t, d, s) => { const h = A.$('.lvph h1'), y = A.$('.lvym'); if (h) h.textContent = t; if (y) y.textContent = h ? d : d + ' ' + s; };
   function tabsFor() {
     const d = D();
     if (!d.all) return [['ot', '야근조사'], ['satpay', '수당근무 조사'], ['cal', '휴가 · 근무'], ['sum', '내 합계']];   // v34.72 : 사원 = 수당근무 조사 보기 전용
@@ -7062,9 +7064,10 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
         ${d.canEdit ? '<button class="primary" id="lvadd">+ 연차 등록</button>' : ''}`}
         ${myStaff() && (own || !d.canEdit) && !(A.S.me && A.S.me.ro) ? '<button class="primary big" id="lvreq">+ 연차 신청</button>' : ''}
       </div>`}
-      <nav class="lvtabs">${tabs.map(([k, t, n]) => `<button data-lt="${k}" class="${L.tab === k ? 'on' : ''}${k === 'satpay' ? ' lvsp' : k === 'ot' ? ' lvsp lvot' : ['cal', 'rec'].includes(k) ? ' lvgv' : ''}">${t}${n ? ' <b>' + n + '</b>' : ''}</button>`).join('')}</nav>
+      ${A.S.me && A.S.me.ro && tabs.length === 1 ? '' : `<nav class="lvtabs">${tabs.map(([k, t, n]) => `<button data-lt="${k}" class="${L.tab === k ? 'on' : ''}${k === 'satpay' ? ' lvsp' : k === 'ot' ? ' lvsp lvot' : ['cal', 'rec'].includes(k) ? ' lvgv' : ''}">${t}${n ? ' <b>' + n + '</b>' : ''}</button>`).join('')}</nav>`}
       <div id="lvbody" class="${side || one ? 'pgb' : ''}"></div>`;
     { const cz = document.querySelector('.czn'), nv = main.querySelector('.lvtabs'); if (cz && nv) { nv.classList.add('top'); cz.replaceChildren(nv); nv.querySelectorAll('button').forEach(x => { const t = x.firstChild; if (t && t.nodeType === 3) { const z = document.createElement('span'); z.className = 'nvt'; z.dataset.t = z.textContent = t.textContent.trim(); t.replaceWith(z); } }); } }   // v28.19 : 탭 = 위 막대 세부 메뉴
+    if (A.S.me && A.S.me.ro && tabs.length === 1 && window.innerWidth > 700) { const h = document.querySelector('header.roh'), ph = A.$('.lvph'); if (h && ph) ph.style.top = h.offsetHeight + (parseFloat(getComputedStyle(h).top) || 0) + 'px'; }   // v37.98 : 위 메뉴가 두 줄이면 내렸을 때 제목 · 날짜 단추가 메뉴 뒤에 숨던 것
     const go = k => { if (one && L.tab === 'cal' && L.vw === 'w') { L.wk = LC.addDays(wk8m(), 7 * k); L.ym = LC.ymOf(LC.addDays(L.wk, 3)); if (+L.ym.slice(0, 4) !== L.year) render(main); else draw(); return; }
       L.wk = null; const ny = +nextYm(L.ym, k).slice(0, 4); L.ym = nextYm(L.ym, k); if (ny !== L.year) render(main); else draw(); };
     A.$('#lvp').onclick = () => go(-1); A.$('#lvn').onclick = () => go(1);
@@ -7124,7 +7127,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
     el.innerHTML = `<div class="spsb${DU ? ' du' : ''}"><div class="tot"><div><b>${tc}</b><small>회</small></div>${DU ? '' : `<div><b>${th}</b><small>시간</small></div>`}<div><b>${np}</b><small>명</small></div></div><div class="chs">${chips}</div></div><div class="spwrap"><div class="sprow">${bl}</div></div><div class="spsbn">${DU ? '숫자 = 토요근무 횟수 (대체휴무 있는 배정)' : '숫자 = 수당근무 횟수 · 옆 = 근무 시간 (토요 9시 시작, 18시까지 점심 1시간·그 전 30분 제외)'} · 2회 이상 옅은 주황 · 이름에 마우스 = 날짜${Object.values(P).some(o => o.old) ? ' · * = 12/5 이전 방식 기록(시간 미기록)' : ''}</div>`;
     { const sb = A.$('.spsb', el), nt = A.$('.spsbn', el); if (sb && nt) sb.appendChild(nt); }
     { const ph = document.querySelector('.lvph'), t = ph ? ph.offsetHeight + (parseFloat(getComputedStyle(ph).top) || 0) : 0; A.$$('.sphh', el).forEach(x => (x.style.top = t + 'px')); }
-    const KN = DU ? '토요근무 통계' : '수당근무 통계', ym = A.$('.lvym'); if (ym) ym.textContent = per === 'w' ? `${+L.spWd.slice(5, 7)}월 ${+L.spWd.slice(8)}일(토) ${KN}` : per === 'y' ? `${L.spY}년 ${KN}` : `${L.spYm.slice(0, 4)}년 ${+L.spYm.slice(5)}월 ${KN}`;
+    const KN = DU ? '토요근무 통계' : '수당근무 통계'; lvHd(KN, per === 'w' ? `${+L.spWd.slice(5, 7)}월 ${+L.spWd.slice(8)}일(토)` : per === 'y' ? `${L.spY}년` : `${L.spYm.slice(0, 4)}년 ${+L.spYm.slice(5)}월`, KN);
     const mv = k => { if (per === 'w') L.spWd = LC.addDays(L.spWd, 7 * k); else if (per === 'y') L.spY = String(+L.spY + k); else { const [y, m] = L.spYm.split('-').map(Number), x = new Date(y, m - 1 + k, 1); L.spYm = x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0'); } spStats(); };
     A.$('#lvp').onclick = () => mv(-1); A.$('#lvn').onclick = () => mv(1);
     const lt = A.$('#lvt'); if (lt) { lt.textContent = per === 'w' ? '이번 주' : per === 'y' ? '올해' : '이번 달'; lt.onclick = () => { L.spWd = null; L.spYm = null; L.spY = null; L.spD = null; spStats(); }; }
@@ -7181,7 +7184,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
       ${spNotes(r, val)}
       <div class="splg"><span class="p">○시까지 = 수당근무</span><span class="t">토요근무 = 배정 그대로 (대체 포함)</span><span class="off">휴가·병가·육아 (자동)</span><span>✎ = 특이사항 적기 · <i style="color:#ea580c;font-style:normal">●</i> = 특이사항 있음 (아래 목록)</span><span>고르면 바로 자동 저장 · 관리자 최종 확정 뒤에는 수정 잠김</span></div>`;
     { const ph = document.querySelector('.lvph'), t = ph ? ph.offsetHeight + (parseFloat(getComputedStyle(ph).top) || 0) : 0; A.$$('.sphh', el).forEach(h => (h.style.top = t + 'px')); const sm = A.$('.spsum', el); if (sm) sm.style.top = t + 'px'; }   // v34.70 : 처음부터 고정 위치 = 출렁임 없음   // v34.64 : 머리글 = 페이지 제목 줄 바로 아래 고정
-    { const ym = A.$('.lvym'); if (ym) ym.textContent = `${+D0.slice(5, 7)}월 ${+D0.slice(8)}일(토) 수당근무`;   // v34.68 : 날짜 = 위 제목 줄 하나로
+    { lvHd('수당근무 조사', `${+D0.slice(5, 7)}월 ${+D0.slice(8)}일(토)`, '수당근무');   // v34.68 : 날짜 = 위 제목 줄 하나로
       A.$('#lvp').onclick = () => { L.spD = spSat(-1); drawSatPay(); }; A.$('#lvn').onclick = () => { L.spD = spSat(1); drawSatPay(); };
       const lt = A.$('#lvt'); if (lt) { lt.textContent = '이번 주'; lt.onclick = () => { L.spD = null; drawSatPay(); }; }
       ['spper', 'spdays', 'spxl'].forEach(i => { const x = A.$('#' + i); if (x) x.remove(); });
@@ -7248,7 +7251,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
         ${me.fadm ? `<button class="primary" id="otcf" style="margin-top:8px;width:100%">${r.conf ? '확정 취소' : '✔ 최종 확정'}</button>` : ''}
         ${spNotes(r, val)}</div></div>`;
     { const ph = document.querySelector('.lvph'), t = ph ? ph.offsetHeight + (parseFloat(getComputedStyle(ph).top) || 0) : 0; A.$$('.sphh', el).forEach(h => (h.style.top = t + 'px')); const sm = A.$('.spsum', el); if (sm) sm.style.top = t + 'px'; }
-    { const ym = A.$('.lvym'); if (ym) ym.textContent = `${+D0.slice(5, 7)}월 ${+D0.slice(8)}일(${['일', '월', '화', '수', '목', '금', '토'][LC.dow(D0)]}) 야근`;
+    { lvHd('야근조사', `${+D0.slice(5, 7)}월 ${+D0.slice(8)}일(${['일', '월', '화', '수', '목', '금', '토'][LC.dow(D0)]})`, '야근');
       A.$('#lvp').onclick = () => { L.otD = otDay(-1); drawOt(); }; A.$('#lvn').onclick = () => { L.otD = otDay(1); drawOt(); };
       const lt = A.$('#lvt'); if (lt) { lt.textContent = '오늘'; lt.onclick = () => { L.otD = null; drawOt(); }; }
       ['spper', 'spdays', 'spxl'].forEach(i => { const x = A.$('#' + i); if (x) x.remove(); });
@@ -7303,7 +7306,7 @@ window.EDU={init(o){A=o;},render,reset,guard,notice,noticePop};
       <button type="button" class="otpp" id="otpp">${L.otPpl ? '▾' : '▸'} 개인별 보기 <small>(그룹별 사람마다 야근 횟수·시간 · 이름에 마우스를 올리면 날짜별 · 많이 한 사람 진하게)</small></button>
       ${L.otPpl ? `<div class="spwrap"><div class="sprow">${groups.map(blk).join('')}</div></div>` : ''}</div>`;
     A.$('#otpp', el).onclick = () => { L.otPpl = !L.otPpl; otStats(); };
-    const ym = A.$('.lvym'); if (ym) ym.textContent = `${y}년 ${m}월 귀속 야근 통계`;
+    lvHd('야근 통계', `${y}년 ${m}월 귀속`, '야근 통계');
     const mv = k => { const x = new Date(y, m - 1 + k, 1); L.otYm = x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0'); otStats(); };
     A.$('#lvp').onclick = () => mv(-1); A.$('#lvn').onclick = () => mv(1);
     const lt = A.$('#lvt'); if (lt) { lt.textContent = '이번 달'; lt.onclick = () => { L.otYm = null; otStats(); }; }
@@ -10471,7 +10474,7 @@ html[data-theme=dark] .prep .tp{background:#1c2c47;color:#8ab8ff}
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v37.97';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v37.98';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -27858,6 +27861,8 @@ html[data-theme=dark] .qa-c{background:#1d2026;border-color:#2c313a}.qr-mode{dis
 .sp-ginput-col.chg input{border-color:var(--blue);background:var(--blue-soft)}.sp-ginput-col.bad input{border-color:#dc2626;color:#b91c1c}
 .sp-rec-hist{display:block;color:#1f3f74;font-size:11px;font-weight:700}
 @media(max-width:560px){.sp-pair{gap:8px;padding:8px}.sp-pair .bpnl b{font-size:12px}.sp-pair .bpnbox input{font-size:18px}}
+/* v37.98 : 휴대폰 야근조사 · 수당근무 — 합계 표가 명단을 덮던 것 → 합계 위, 명단 아래 */
+@media(max-width:700px){.spwrap{flex-direction:column;align-items:stretch}.spwrap .spsum{position:static;order:-1;width:auto}.spwrap .sprow>*,.spwrap .spcol>*,.spwrap .spblk>.spt{width:100%;box-sizing:border-box}}
 </style><style id="bp-v2957">
 /* v29.57 : 소모품 관리 */
 :root{--bplow:#c83229;--bplowbg:#fff2ed;--bpok:#1f3f74;--bpokbg:#d3ddee;--bpimg:#f4f7fc;--bpfield:#f5f7fb}
