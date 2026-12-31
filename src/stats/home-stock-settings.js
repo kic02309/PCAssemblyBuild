@@ -621,8 +621,8 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     main.innerHTML = admHead(T, sec, isAdm0() ? '' : '<span class="muted">받은 권한만</span>') + `<div class="pgb"><div class="sgrid sgrid1">
       ${me.period && on('setperiod') ? `<section class="card scard"><div class="sct"><b>월 기간 · 마감</b><span>귀속월 열기 · 마감 · 기간 수정</span></div>${periodBody()}</section>` : ''}
       <div class="scol">
-      ${me.period && on('setrates') ? `<section class="card scard"><div class="sct"><b>항목별 분 · 설명</b><span>귀속월마다 적용 · 항목 이름은 못 바꿈</span></div>
-        <div class="row"><span class="muted" style="flex:1">${(S.rates || []).length ? '설정된 달 : ' + S.rates.map(r => ymLabel(r.ym)).join(', ') : '지금은 기본값(원본 엑셀)으로 계산 중'}</span><button class="primary" id="prt">항목별 분 · 설명 열기</button></div></section>` : ''}
+      ${me.period && on('setrates') ? `<section class="card scard"><div class="sct"><b>항목별 분 · 설명</b><span>귀속월마다 적용 · ${(S.rates || []).length ? '설정된 달 : ' + S.rates.map(r => ymLabel(r.ym)).join(', ') : '지금은 기본값(원본 엑셀)으로 계산 중'}</span></div>
+        <div id="rtbox"></div></section>` : ''}
       ${isRO() || !on('setimport') ? '' : `<section class="card scard"><div class="sct"><b>예전 엑셀 가져오기</b><span>${IMP_T}</span></div>
         <div class="row"><span class="muted" style="flex:1">처음 옮길 때만 쓰는 기능</span>${IMP_B}</div></section>`}
       </div>
@@ -634,7 +634,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
         ${me.period && me.role === '관리자' ? '<details class="pl-f"><summary>시험 자료 지우기 <span>평소에는 쓰지 않음</span></summary><div class="pl-fb"><div class="row"><span class="muted" style="flex:1">운영 전 시험 데이터 삭제용 · <b>한 달만</b> = 그 귀속월의 일일 입력 · 근태 · 일일 현황만 (기간 · 목표 · 다른 달 그대로)</span><button class="danger" id="pmwipe">한 달 데이터만 지우기…</button><button class="danger" id="pwipe">데이터 전체 삭제…</button></div></div></details>' : ''}</div></section>` : ''}
       </div></div>`;
     if (me.period && on('setperiod')) bindPeriodPanel();
-    if ($('#prt')) $('#prt').onclick = editRates;
+    if ($('#rtbox')) editRates($('#rtbox'));
     if ($('#bimp')) $('#bimp').onclick = async () => { try { if (!S._musers) S._musers = (await api('listUsers', ulistReq())).users || [];   /* v28.30 : 귀속월 없이 부르면 서버가 거절하던 것 */ } catch (e) { return toast(e.message, true); } bulkImport(); };
     if ($('#bkbox')) drawBackup();
     if ($('#trashb')) $('#trashb').onclick = trashModal;

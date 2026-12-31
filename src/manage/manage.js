@@ -534,21 +534,22 @@
       personCard({ id: u.id, name: u.name, group: u.group, role: u.role, date: u.last || S.today, edit: isAdm() && !isRO() ? () => editUser(u) : null });
     }; });
   }
-  // 기간관리 권한자 : 항목별 분(점수)·설명 설정 (귀속월부터 적용)
-  function editRates() {
+  // 기간관리 권한자 : 항목별 분(점수)·설명 설정 (귀속월부터 적용) · v37.69 : 창 대신 메뉴 화면에 바로 (bg = 넣을 자리)
+  function editRates(bg) {
     const yms = Array.from(new Set(S.periods.map(p => p.ym).concat((S.rates || []).map(r => r.ym)))).sort();
     const last = yms[yms.length - 1] || S.today.slice(0, 7); yms.push(nextYmOf(last));
     const opts = Array.from(new Set(yms)).sort().reverse();
-    const def = (curPeriod() || {}).ym || last;
+    const def = opts.includes(S._rym) ? S._rym : (curPeriod() || {}).ym || last; S._rym = null;   // 저장한 뒤에는 고치던 달 그대로
     const grpOf = c => (C.GROUPS.find(g => colPos(c) >= colPos(g[1]) && colPos(c) <= colPos(g[2])) || [''])[0];
     const SPARE = ['X', 'AP'].concat(C.COLS.filter(x => x.ext).map(x => x.c));   // v28.48 : 추가 항목 10칸                                              // v28.24 : 원본 엑셀의 빈 칸 2개 = 새 항목으로 쓸 수 있음
     const cols = C.COLS.filter(x => x.kind !== 'type' && (x.label !== '-' || SPARE.includes(x.c)));
-    modal(`<h3>⚙ 항목 설정 <span class="muted" style="font-size:13px;font-weight:500">이름 · 분 · 숨기기</span></h3>
-      <div class="row" style="gap:10px;align-items:center;margin-bottom:8px"><b>적용 귀속월</b><select id="rym" style="width:auto">${opts.map(y => `<option value="${y}" ${y === def ? 'selected' : ''}>${ymLabel(y)}부터</option>`).join('')}</select><span class="muted" id="rbase"></span></div>
-      <div style="max-height:58vh;overflow:auto;border:1px solid var(--line);border-radius:8px"><table class="list rt"><thead><tr><th class="l">구분</th><th>항목</th><th class="num">기본</th><th>분</th><th>설명 (말풍선)</th><th title="입력표에서 숨김 (지난 기록 · 엑셀은 그대로)">숨김</th></tr></thead><tbody id="rbody"></tbody></table></div>
-      <div class="muted" style="margin-top:8px;line-height:1.6">· 고른 달부터 적용, 이전 달 기록·평가는 그대로입니다.<br>· 빈칸은 기본값(원본 엑셀)으로 계산합니다.<br>· <b>빈 칸(케이스 쿨러 · 난이도 추가)</b>에 이름을 넣으면 입력표에 새 항목으로 생기고, 엑셀에도 그 이름으로 적힙니다.<br>· <b>추가 항목 (N1~N10)</b> : 이름 · 분 · 구분을 넣으면 입력표의 그 구분 묶음 끝에 생깁니다 (N1~N5 체크형 · N6~N10 개수형). 통계 · 환산에는 들어가고, <b>업무 엑셀 양식에는 칸이 없어 안 들어갑니다</b>.<br>· <b>숨김</b> = 고른 달부터 입력표에서 칸을 숨깁니다 (지난 기록 · 엑셀은 그대로, 값이 있는 날은 보임).<br>· 다른 사람 화면은 다시 로그인하면 반영됩니다.</div>
-      <div class="acts" style="justify-content:space-between"><div><button class="danger" id="rdel">이 달 설정 삭제</button></div><div style="display:flex;gap:8px"><button data-n>닫기</button><button class="primary" data-y>저장</button></div></div>`, (bg, close) => {
+    bg.innerHTML = `<div class="rt-h"><b>적용 귀속월</b><select id="rym">${opts.map(y => `<option value="${y}" ${y === def ? 'selected' : ''}>${ymLabel(y)}부터</option>`).join('')}</select><span class="muted" id="rbase"></span><span style="flex:1"></span><span class="pl-c tmp" id="rchg" hidden>저장 전 변경 있음</span><button class="danger" id="rdel">이 달 설정 삭제</button><button class="primary" data-y>저장</button></div>
+      <div class="rt-b"><table class="list rt"><thead><tr><th class="l">구분</th><th>항목</th><th class="num">기본</th><th>분</th><th>설명 (말풍선)</th><th title="입력표에서 숨김 (지난 기록 · 엑셀은 그대로)">숨김</th></tr></thead><tbody id="rbody"></tbody></table></div>
+      <div class="pl-fs"><details class="pl-f"><summary>쓰는 법 <span>고른 달부터 적용 · 이전 달은 그대로</span></summary><div class="pl-fb"><div class="muted">· 고른 달부터 적용, 이전 달 기록·평가는 그대로입니다.<br>· 빈칸은 기본값(원본 엑셀)으로 계산합니다.<br>· <b>빈 칸(케이스 쿨러 · 난이도 추가)</b>에 이름을 넣으면 입력표에 새 항목으로 생기고, 엑셀에도 그 이름으로 적힙니다.<br>· <b>추가 항목 (N1~N10)</b> : 이름 · 분 · 구분을 넣으면 입력표의 그 구분 묶음 끝에 생깁니다 (N1~N5 체크형 · N6~N10 개수형). 통계 · 환산에는 들어가고, <b>업무 엑셀 양식에는 칸이 없어 안 들어갑니다</b>.<br>· <b>숨김</b> = 고른 달부터 입력표에서 칸을 숨깁니다 (지난 기록 · 엑셀은 그대로, 값이 있는 날은 보임).<br>· 다른 사람 화면은 다시 로그인하면 반영됩니다.</div></div></details></div>`;
+    {
+      const chg = on => { $('#rchg', bg).hidden = !on; }; $('#rbody', bg).addEventListener('input', () => chg(true));
       const draw = () => {
+        chg(false);
         const ym = $('#rym', bg).value, set = rateSet(ym), M = C.minsMap(set && set.mins), TP = tipsYm(ym), own = set && set.ym === ym, NM = (set && set.names) || {}, HD = (set && set.hide) || [], CT = (set && set.cats) || {};
         $('#rbase', bg).textContent = own ? '이 달 설정 (' + set.by + ' · ' + set.at + ')' : set ? ymLabel(set.ym) + ' 설정을 이어받는 중' : '기본값 사용 중';
         $('#rdel', bg).disabled = !own;
@@ -556,8 +557,8 @@
           <td><input class="rm${M[x.c] !== x.min ? ' chg' : ''}" inputmode="decimal" value="${M[x.c]}"></td><td><input class="rtp${(TP[x.c] || '') !== (C.TIPS[x.c] || '') ? ' chg' : ''}" value="${esc(TP[x.c] || '')}" maxlength="300"></td><td style="text-align:center"><input type="checkbox" class="rhd" ${HD.includes(x.c) ? 'checked' : ''} aria-label="숨김"></td></tr>`).join('');
         $$('#rbody input.rm', bg).forEach(i => (i.oninput = () => { const x = C.COL[i.closest('tr').dataset.c]; i.classList.toggle('chg', i.value.trim() !== '' && +i.value !== x.min); }));
       };
-      draw(); $('#rym', bg).onchange = draw; $('[data-n]', bg).onclick = close;
-      const done = (r, msg) => { S.rates = r.rates; S.pc = {}; S._mcache = {}; close(); toast(msg); rerender(); };
+      draw(); $('#rym', bg).onchange = draw;
+      const done = (r, msg) => { S.rates = r.rates; S.pc = {}; S._mcache = {}; toast(msg); if (S.view !== 'setrates') return; S._rym = $('#rym', bg).value; rerender(); };
       $('[data-y]', bg).onclick = async () => {
         const ym = $('#rym', bg).value, mins = {}, tips = {}, names = {}, hide = [], cats = {}; let bad = '';
         $$('#rbody tr', bg).forEach(tr => {
@@ -578,7 +579,7 @@
         if (!(await confirmBox(ymLabel(ym) + ' 설정을 삭제합니다.<br><span class="muted">이 달부터 이전 설정(없으면 기본값)으로 계산됩니다.</span>', '삭제'))) return;
         try { done(await api('deleteRates', { ym }), ymLabel(ym) + ' 설정을 삭제했습니다'); } catch (e) { toast(e.message, true); }
       };
-    }, 'wide');
+    }
   }
   // 관리자 : 인원 편집 (이름·그룹·권한·담당 그룹, 비밀번호 초기화, 계정 삭제)
   function editUser(u) {
