@@ -19,7 +19,7 @@
     const blocks = cfg.blocks.map(b => {
       const cols = b.cols.map(gs => rows.filter(r => gs.includes(r.grp)));
       const mg = []; cols.forEach(c => c.filter(r => r.title === '매니저').forEach(r => mg.push(r.disp || r.name)));
-      return { name: b.name, g: (b.cols[0] || [])[0] || '', cols, mgr: b.mgr || (mg.length ? '매니저 : ' + mg.join('/') : ''), n: Math.max(b.min || 0, ...cols.map(c => c.length)) };
+      return { name: b.name, g: (b.cols[0] || [])[0] || '', gs: b.cols, cols, mgr: b.mgr || (mg.length ? '매니저 : ' + mg.join('/') : ''), n: Math.max(b.min || 0, ...cols.map(c => c.length)) };
     });
     const st = rows.filter(r => r.title !== '팀장' && r.title !== '매니저' && r.title !== '파트장' && !['육아', '병가'].includes(r.status));
     const cnt = f => rows.filter(f).length, job = j => st.filter(r => (j === '안정화' ? r.job === '안정' : r.job === j)).length;
@@ -321,19 +321,23 @@
       };
     });
   }
-  // ---- 조직도 (웹) : 엑셀 조직도 시트와 같은 배치
+  // ---- 조직도 (웹) : v37.60 카드 모양 (양매니저님 12/31) · 사람 · 순서 · 숫자는 orgData 그대로, 엑셀은 예전 모양 그대로
+  const orgTitle = t => String(t || '').split(/\s{2,}/).map(w => /^(\S\s)+\S$/.test(w) ? w.replace(/\s/g, '') : w).join(' ');   // "조 립 팀   조 직 도" → "조립팀 조직도"
   function drawOrg(view) {
     const D = orgData(), cfg = D.cfg;
-    const cell = r => r ? `<tr class="ok-${orgKind(r)}" data-n="${esc(r.name)}"><td class="no"></td><td class="nm">${esc(r.disp || r.name)}</td><td>${esc(orgC3(r))}</td><td>${esc(orgC4(r))}</td></tr>` : '';
-    const col = (list, n) => { let h = ''; for (let i = 0; i < n; i++) { const r = list[i]; h += r ? cell(r).replace('<td class="no"></td>', `<td class="no">${i + 1}</td>`) : `<tr class="empty"><td class="no">${i + 1}</td><td></td><td></td><td></td></tr>`; } return h; };
-    $('#pbody').innerHTML = `<div class="toolbar"><span class="muted">${view ? '조직도 보기' : '이름 클릭 = 수정'} · 배치 : 매니저 → 파트장 → 사원(A→D) → 육아·병가</span><span style="flex:1"></span>
+    const row = (r, i) => { const a = orgC3(r), b = r.title === '매니저' ? '' : orgC4(r);   // 매니저 '매' = 앞 칸과 같은 말이라 화면에서는 한 번만
+      return `<div class="og-p ${orgKind(r)}" data-n="${esc(r.name)}"><i>${i + 1}</i><b>${esc(r.disp || r.name)}</b><span>${a && a !== b ? `<em>${esc(a)}</em>` : ''}${b ? `<small>${esc(b)}</small>` : ''}</span></div>`; };
+    const col = (list, gs, many) => { const k = list.findIndex(r => orgKind(r) === 'off'), cut = k < 0 ? list.length : k;
+      return `<div class="og-c" style="--gc:${gcol(gs[0])}">${many ? `<div class="og-s">${gs.map(gdot).join(' ')} <small>${list.length}명</small></div>` : ''}${list.length ? list.slice(0, cut).map(row).join('') : '<div class="og-z">인원 없음</div>'}${k < 0 ? '' : `<div class="og-off">${list.slice(cut).map((r, i) => row(r, cut + i)).join('')}</div>`}</div>`; };
+    const top = cfg.top.map(t => `<div class="og-l"><span>${esc(t.rank)}</span><b>${esc(t.name)}</b></div>`).concat(D.heads.map(r => `<div class="og-l tl" data-n="${esc(r.name)}"><span>팀장</span><b>${esc(r.disp || r.name)}</b></div>`)).join('');
+    const big = ['인원', '총인원', '실근무인원'];
+    $('#pbody').innerHTML = `<div class="toolbar${view ? ' og-tb' : ''}"><span class="muted">${view ? '조직도 보기' : '이름 클릭 = 수정'} · 배치 : 매니저 → 파트장 → 사원(A→D) → 육아·병가</span><span style="flex:1"></span>
         ${view ? (isAdm0() && !isRO() ? '<button id="orgedit">✎ 편집 (인원 현황/관리)</button>' : '') : '<button id="orgcfg">조직도 제목 · 블록 설정</button>'}<button class="primary" id="orgxl">⬇ 조직도 엑셀</button></div>
-      <div class="card orgwrap"><div class="orgtitle">${esc(cfg.title)}</div>
-        <div class="orgtop">${cfg.top.map(t => `<div class="orgbox"><span>${esc(t.rank)}</span><b>${esc(t.name)}</b></div>`).join('')}${D.heads.map(r => `<div class="orgbox tl" data-n="${esc(r.name)}"><span>팀장</span><b>${esc(r.disp || r.name)}</b></div>`).join('')}</div>
-        <div class="orgrow">${D.blocks.map(b => `<div class="orgblk" style="--gc:${gcol(b.g)}"><div class="orgmg">${esc(b.mgr)}</div><div class="orgnm">${esc(b.name)}</div>
-            <div class="orgcols">${b.cols.map(c => `<table class="orgt">${col(c, b.n)}</table>`).join('')}</div></div>`).join('')}
-          <div class="orgblk orgsum"><div class="orgmg">&nbsp;</div><div class="orgnm">조립팀 인원현황</div><table class="orgt">${D.sum.map(([k, n]) => `<tr><td class="nm">${k}</td><td class="num">${n}</td></tr>`).join('')}</table>
-            <div class="orglg"><span class="ok-mg">매니저</span><span class="ok-pl">파트장</span><span class="ok-off">육아 · 병가</span></div></div></div></div>`;
+      <div class="card orgwrap${view ? '' : ' ed'}"><div class="og-m">
+        <div class="og-h"><h2>${esc(orgTitle(cfg.title))}</h2><div class="og-t">${top}</div><div class="og-g"><span class="mg">매니저</span><span class="pl">파트장</span><span class="off">육아 · 병가</span></div></div>
+        <div class="og-r">${D.blocks.map(b => { const n = b.cols.reduce((a, c) => a + c.length, 0), m = String(b.mgr || '').match(/^매니저\s*:\s*(.+)$/), gs = b.gs;
+          return `<section class="og-b" style="--gc:${gcol(b.g)};--n:${b.cols.length || 1}"><div class="og-hd"><h3>${esc(b.name)}</h3><p>${b.mgr ? `<span>${m ? `<small>매니저</small> <b>${esc(m[1]).replace(/\//g, '/<wbr>')}</b>` : `<b>${esc(b.mgr)}</b>`}</span>` : ''}<strong>${n}<small>명</small></strong></p></div><div class="og-cs">${b.cols.map((c, i) => col(c, gs[i], b.cols.length > 1)).join('')}</div></section>`; }).join('')}</div></div>
+        <aside class="og-n"><h3>조립팀 인원현황</h3>${D.sum.map(([k, n]) => `<div class="${big.includes(k) ? 'big' : ''}${n ? '' : ' z'}"><small>${k}</small><b>${n}</b></div>`).join('')}</aside></div>`;
     if (!view) $$('#pbody [data-n]').forEach(t => (t.onclick = () => personEdit(S._ppl.rows.find(x => x.name === t.dataset.n))));
     else if ($('#orgedit')) $('#orgedit').onclick = () => { S.pTab = 'org'; try { sessionStorage.setItem('pTab', 'org'); } catch (e) { } go('people', { tab: 'org' }); };
     $('#orgxl').onclick = orgExcel;
