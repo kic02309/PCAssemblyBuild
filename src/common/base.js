@@ -192,7 +192,6 @@
     return g ? { ym: g.ym, team: g.team != null && +g.team > 0 ? +g.team : null, ok: +g.ok || 90, warn: +g.warn || 80 } : { ym: null, team: null, ok: 90, warn: 80 }; };
   // v28.99: retain any previously saved custom target in each selector.
   const targetChoices = value => [...new Set(C.TARGETS.concat(+value > 0 ? [+value] : []))].sort((a, b) => a - b);
-  const canMonthlyExport = () => isAdm0() && !isRO() && !S.pv;
   const tMode = () => { if (S.view === 'dash') return 'p';   /* v35.24 : 일일 현황은 개인 목표 고정 (저장값은 그대로) */ if (!S.tmode) { try { S.tmode = localStorage.getItem('tmode') === 't' ? 't' : 'p'; } catch (e) { S.tmode = 'p'; } } return S.tmode; };
   const setTMode = m => { S.tmode = m === 't' ? 't' : 'p'; try { localStorage.setItem('tmode', S.tmode); } catch (e) { } };
   const effT = (pt, ym) => tMode() === 't' ? (goalOf(ym).team || 0) : (+pt || 0);          // 지금 기준의 목표

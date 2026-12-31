@@ -241,9 +241,10 @@
     for (let d = r.range.start; d <= end && dates.length < 100; d = C.addDays(d, 1)) dates.push(d);
     const byU = {}, byA = {}; list.forEach(u => { byU[u.id] = {}; byA[u.id] = {}; u.items.forEach(it => { byU[u.id][it.date] = it.sum || {}; if (it._adj) byA[u.id][it.date] = it._adj; }); });   // v28.52 : 보정 표시
     const cnt = {}; dates.forEach(d => (cnt[d] = list.filter(u => byU[u.id][d]).length));
+    slimRow(`<span class="mb-gl">목표 기준 ${goalSeg()}</span>${goalLeg(S._gym)}`, `<span class="muted">${list.length}명</span>`);
     $('#mbody').innerHTML = `
-      <div class="legend"><span><i class="r-no"></i>목표 미설정</span><span class="muted">색 = 위 '달성 기준' · 숫자 = 그날 평가평균 · 칸 클릭 = 그날 입력 화면</span></div>
-      <div class="card board" style="padding:0;overflow:auto;max-height:calc(100vh - 220px)">
+      <div class="legend"><span><i class="r-no"></i>목표 미설정</span><span class="muted">색 = 위 '목표 기준' · 숫자 = 그날 평가평균 · 칸 클릭 = 그날 입력 화면</span></div>
+      <div class="card board" style="padding:0;overflow:auto;max-height:max(320px,calc(100vh - ${isRO() ? 388 : 302}px))">
       <table class="bd"><thead><tr><th class="bn">이름</th>${dates.map(d => { const w = new Date(d + 'T00:00:00').getDay(), hn = HOL[d]; return `<th class="${hn ? 'hol' : w === 6 ? 'sat' : w === 0 ? 'sun' : ''}" ${hn ? `title="${esc(hn)}"` : ''}>${+d.slice(8)}<small>${hn ? esc(hn.replace(/\(.*\)/, '').slice(0, 3)) : C.WD[w]}</small></th>`; }).join('')}<th class="bt r4">근무일</th><th class="bt r3 t-hi">달성일</th><th class="bt r2 t-lo">미달일</th><th class="bt r1">평가평균</th><th class="bt r0">달성률</th></tr></thead><tbody>
       ${list.map((u, i) => (S.mSort.k === 'group' ? ghd(list, i, x => x.group, dates.length + 6, g => [g.length + '명']) : '') + `<tr data-u="${u.id}" class="gc" style="--gc:${gcol(u.group)}"><td class="bn"><b class="pclk" data-bu="${u.id}">${esc(u.name)}</b>${wtOnU(u, S._gym) ? ' <span class="rtag wtt">업무표</span>' : ''}${u.pend ? ' <span class="rtag pendt">미가입</span>' : ''}<small>${gdot(u.group)}${u.tg ? ` · <span class="tgl">${tMode() === 't' ? '팀 목표' : '개인 목표'} <b>${u.tg}</b></span>` : ''}</small></td>${dates.map(d => {
         const s = byU[u.id][d], why = bWhy(u.name, d), wn = WTD[u.id + '|' + d]; if (!s && wn) return `<td class="wtc${why ? ' why' : ''}" title="${esc(u.name)} ${dLabel(d)} · 업무표 기록 ${wn}건${why ? ' · ' + esc(why) : ''}">${why ? `<span>${esc(whyAb(why))}</span>` : ''}●${wn > 1 ? wn : ''}</td>`; if (!s) return `<td class="e${why ? ' why' : ''}${HOL[d] && !why ? ' hc' : ''}" data-d="${d}" ${why ? `title="${esc(u.name)} ${dLabel(d)} · ${esc(why)}"` : HOL[d] ? `title="${esc(HOL[d])}"` : ''}>${why ? `<span>${esc(whyAb(why))}</span>` : ''}</td>`;
@@ -253,6 +254,7 @@
         return `<td class="${rc}${aj ? ' adjc' : ''}" data-d="${d}" title="${esc(u.name)} ${dLabel(d)} · 평가평균 ${f2(v)}${u.tg ? ' (' + pct(v / u.tg) + ')' : ''} · 주문 ${s.n || 0}건${aj ? ' · ' + esc(aj.reason) + ' (실제 ' + f2(aj.actual) + (aj.kind === 'support' ? ' · 지원 평가 ' : ' + 지원 ') + f2(aj.support) + (aj.base != null ? ' · 기준 평균 ' + f2(aj.base) : '') + ')' : ''}">${(Math.round(v * 10) / 10).toFixed(1)}${aj ? adjTag(aj) : ''}</td>`;
       }).join('')}<td class="bt r4" title="${u.items.length ? wdTip(u.m) : ''}">${u.items.length ? wdN(u.days) : '-'}</td><td class="bt r3 t-hi"><b>${u.items.length && u.tg ? u.hit : '-'}</b></td><td class="bt r2 t-lo"><b>${u.items.length && u.tg ? u.miss : '-'}</b></td><td class="bt r1"><b>${u.items.length ? f2(u.m.f7) : '-'}</b></td><td class="bt r0 ${u.tg && u.items.length ? rateCls(u.m.c8, S._gym) + 't' : ''}">${u.tg && u.items.length ? pct(u.m.c8) : '-'}</td></tr>`).join('') || '<tr><td class="muted" style="padding:24px">표시할 인원이 없습니다</td></tr>'}
       </tbody><tfoot><tr><td class="bn">입력 인원</td>${dates.map(d => `<td>${cnt[d] || ''}</td>`).join('')}<td class="bt r0" colspan="5"></td></tr></tfoot></table></div>`;
+    bindSlimGoal();
     $$('.bd td[data-d]').forEach(td => (td.onclick = () => { const u = S._mlist.find(x => x.id === td.closest('tr').dataset.u); if (!u || u.pend) return; openUser(u, 'day', td.dataset.d); }));
     { const bx = $('#mbody .board'); if (bx && !bx._sc) { bx.scrollLeft = bx.scrollWidth; } }   // v28.55 : 최근 날짜가 보이게
     $$('.bd [data-bu]').forEach(b => (b.onclick = () => { const u = S._mlist.find(x => x.id === b.dataset.bu); if (u && u.pend) return personCard({ name: u.name, group: u.group }); if (u) personCard({ id: u.id, name: u.name, group: u.group, role: u.role, date: u.last || S.today, edit: isAdm() && !isRO() ? () => editUser(u) : null }); }));
@@ -292,50 +294,6 @@
       };
     }, 'bk-reminder');
   }
-  let monthlyExportInProgress = false;
-  async function zipAll(ym, original = false) {
-    if (monthlyExportInProgress) return;
-    if (!canMonthlyExport()) return toast('관리자만 월 업무현황 엑셀을 다운로드할 수 있습니다', true);
-    const list = (S._mlist || []).filter(u => u.items.length);
-    if (!list.length) return toast('받을 데이터가 없습니다', true);
-    const token = S.token;
-    const buttons = [$('#zip'), $('#zipo')].filter(Boolean);
-    const pg = $('#pg'), pgt = $('#pgt'), share = shareTot();
-    const group = S.manageGroup;
-    monthlyExportInProgress = true;
-    try {
-      if (!(await confirmBox(list.length + '명의 엑셀을 zip 하나로 받습니다. 몇 분 걸릴 수 있습니다.', '받기')) || token !== S.token) return;
-      buttons.forEach(button => { button.disabled = true; });
-      pg.classList.remove('hide');
-      const zip = new JSZip(), fails = [];
-      let done = 0;
-      for (const u of list) {
-        if (token !== S.token) return;
-        pgt.textContent = done + '/' + list.length + ' ' + u.name;
-        try {
-          const mr = await api('getMonth', { userId: u.id, ym });
-          if (token !== S.token) return;
-          if (original) zip.file(C.fileName(u.name, ym), await makeXlsxBlob(mr.user, ym, mr.target, mr.days));
-          else zip.file(sxName(u.name, ym), await simpleXlsxBlob(mr.user, ym, mr.target, mr.days, share));
-        } catch (e) { fails.push(u.name); }
-        done++; $('i', pg).style.width = (done / list.length * 100) + '%';
-      }
-      pgt.textContent = '압축 중…';
-      const blob = await zip.generateAsync({ type: 'blob' });
-      if (token !== S.token) return;
-      saveBlob(blob, ymLabel(ym) + ' 업무데이터' + (group ? '_' + group.split(',').join('·') : '') + '.zip');
-      pgt.textContent = fails.length ? '실패: ' + fails.join(', ') : '완료';
-    } catch (error) {
-      if (token === S.token) {
-        pgt.textContent = '엑셀 생성 실패';
-        toast(error.message, true);
-      }
-    } finally {
-      monthlyExportInProgress = false;
-      buttons.forEach(button => { button.disabled = false; });
-    }
-  }
-
   const rerender = () => (isSetView(S.view) ? renderSettings() : renderManage());
   // v28.31 : 기간 화면 정리 — ① 진행 중인 달 ② 귀속월 목록 (이어짐 확인) ③ 지난 달 한꺼번에 추가 (시작일만 넣으면 마감일 자동)
   function pastRows() {
