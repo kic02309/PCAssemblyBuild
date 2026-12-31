@@ -179,6 +179,7 @@
   function buildGrid() {
     const D = S.day, doc = D.doc, ro = !D.canEdit, cols = gridCols(doc, S.date);
     const MN = C.minsMap(minsOf(S.date)), TP = tipsYm(ymOfDate(S.date));
+    const wide = !!$('.czn') && window.innerWidth > 700, hl = t => !wide ? t : t.replace(/^([가-힣]{3})([(+])/, '$1\n$2').replace(/^(검수) ?([A-Z].*)$/, (m, a, b) => a + '\n' + b.replace(/, /g, ','));   // v37.93 : 좁은 칸 머리글을 낱말 단위로 두 줄
     const gStart = {}, gOf = {}; cols.forEach((x, i) => { gOf[x.c] = x.gi; if (!i || cols[i - 1].gi !== x.gi) gStart[x.c] = 1; });   // v28.49
     let h1 = '<tr><th class="stk c0" rowspan="3"></th><th class="stk c1" rowspan="3" style="font-size:11px">순번</th><th class="stk c2" rowspan="3">주문번호</th><th class="stk c3" rowspan="3">수량</th>';
     C.GROUPS.forEach(([n], gi) => {
@@ -191,7 +192,7 @@
       const g = (gStart[x.c] ? ' gs' : '') + ' gc g' + gOf[x.c];
       const grpName = (C.GROUPS[gOf[x.c]] || [''])[0];
       const tip = '<b>' + esc(grpName) + ' · ' + esc(x.label.replace('\n', '')) + '</b>' + (x.kind === 'type' || (x.kind === 'ship' && !MN[x.c]) ? '' : ' <span class="tm">' + (MN[x.c] > 0 ? '+' : '') + MN[x.c] + '분' + (x.kind === 'num' ? ' × 개수' : x.kind === 'chk' || x.kind === 'case' || x.kind === 'cool' ? ' × 수량' : '') + '</span>') + (TP[x.c] ? '<div>' + esc(TP[x.c]) + '</div>' : '');
-      h2 += `<th class="${g}${TP[x.c] ? ' hastip' : ''}" data-tip="${esc(tip)}">${esc(x.label)}</th>`;
+      h2 += `<th class="${g}${TP[x.c] ? ' hastip' : ''}" data-tip="${esc(tip)}">${esc(hl(x.label))}</th>`;
       h3 += `<th class="${g}">${x.kind === 'type' || (x.kind === 'ship' && !MN[x.c]) ? '' : (MN[x.c] > 0 ? '+' : '') + MN[x.c] + '분'}</th>`;
     });
     h2 += '</tr>'; h3 += '</tr>';

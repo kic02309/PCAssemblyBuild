@@ -234,7 +234,7 @@
         onReset:()=>{Z.mode='월간';Z.range=null;Z.ym=ymOf(today);Z.year=Z.ym.slice(0,4);Z.fg='';Z.fk='';Z.q='';Z.nameQ='';Z.detail=false;render(main);},
         onDetail:(D.staff || []).length ? null : (on=>{Z.detail=on;const orig=$('.accbar',main);if(orig)orig.classList.toggle('czf-expanded',on);}),
         actions:btns,
-        extra: self ? '' : `<div class="acc-top-search" role="search" aria-label="사고 이름 또는 주문번호 검색"><label for="acc-quick-q">사고 검색</label><input id="acc-quick-q" type="search" placeholder="${esc(A.S.me?.name || '직원 이름')} · [검색] 누르면 내 사고 (이름·주문번호)" value="${esc(Z.nameQ)}" autocomplete="off"><button type="button" id="acc-quick-submit">검색</button><button type="button" id="acc-quick-clear">지우기</button><span class="acc-quick-status" role="status">조회 ${rows.length}건 / 전체 ${total}건</span></div>`,
+        extra: self ? '' : `<div class="acc-top-search" role="search" aria-label="사고 이름 또는 주문번호 검색"><label for="acc-quick-q">사고 검색</label><input id="acc-quick-q" type="search" placeholder="${document.querySelector('.czn') ? '이름·주문번호 (빈칸 = 내 사고)' : esc(A.S.me?.name || '직원 이름') + ' · [검색] 누르면 내 사고 (이름·주문번호)'}" value="${esc(Z.nameQ)}" autocomplete="off"><button type="button" id="acc-quick-submit">검색</button><button type="button" id="acc-quick-clear">지우기</button><span class="acc-quick-status" role="status">조회 ${rows.length}건 / 전체 ${total}건</span></div>`,
         onError:e=>A.toast(e.message,true)
       });
       if ($('#acadd')) bar.querySelector('[data-czf-action="0"]')?.classList.add('acc-add-emphasis');
