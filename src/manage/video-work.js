@@ -70,6 +70,7 @@
         <div class="wsw">${sheet}</div>
         <div class="muted wleg"><i class="won"></i>일한 날 (기록에서 자동) <i class="wlv"></i>연차 · 반차 · 대체 (연차 자료에서 자동) <i class="wk"></i>주말 기록 칸 · 프로젝트 줄 = 눌러서 기록 펼치기 / 접기 · ${ed ? '✎ = 프로젝트 수정 · 기록 줄 = 수정 / 삭제' : 'ⓘ / 기록 줄 = 내용 보기'}</div></div>
     </div>`;
+    slimTake($('.wtpg .toolbar'), '#wtcfg');
     if ($('#wtcfg')) $('#wtcfg').onclick = wtCfg;
     if ($('#wtu')) $('#wtu').onchange = e => { S.wtv.uid = e.target.value; renderWt(); };
     $('#wtym').onchange = e => { S.wtv.ym = e.target.value; renderWt(); };
