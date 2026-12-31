@@ -496,7 +496,7 @@
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-ropair]'); if (b && S.view !== b.dataset.ropair) go(b.dataset.ropair); });
   // v37.72 : 위 메뉴에 같은 이름이 켜져 있는 화면은 큰 제목 줄을 뺌 (PC 만 · 팀장 보기와 휴대폰은 그대로 · 읽기 도구용 글자로는 남김)
   //  ph-0 = 제목뿐이라 줄 전체를 뺌 · ph-s = 단추가 함께 있어 제목만 빼고 얇은 줄로
-  const SLIM = ['mfg', 'acc', 'accpre', 'stats', 'people', 'goal', 'setperiod', 'setrates', 'setbackup', 'setimport', 'qc1', 'qcp', 'ptarget', 'pa', 'df', 'wt'];
+  const SLIM = ['mfg', 'acc', 'accpre', 'stats', 'people', 'goal', 'setperiod', 'setrates', 'setbackup', 'setimport', 'qc1', 'qcp', 'ptarget', 'pa', 'df', 'wt', 'education'];
   const slim = () => !!$('.czn') && window.innerWidth > 700 && SLIM.includes(S.view);
   const phCls = t => !slim() ? '' : /<(button|input|select)|id="/.test(t.replace(/<div class="seg ddtabs">.*?<\/div>/, '')) ? ' ph-s' : ' ph-0';
   const slimTake = (box, q) => { const h = $('#main .ph.ph-s'); if (!h || !box) return; box.append(...$$(q, h)); h.className = 'ph ph-0'; };   // 제목 줄 단추를 아래 줄로 옮김
