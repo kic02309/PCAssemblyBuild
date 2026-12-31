@@ -407,7 +407,7 @@
       const holder=document.createElement('div');holder.id='czfStatHost';$('.stpick',main).before(holder);
       const available=STG();
       const bar=window.CZFilterV4.mount(holder,{
-        id:'stats',modes:opts.map(x=>x[1]),mode:opts.find(x=>x[0]===V0.unit)[1],label:current,
+        id:'stats',one:slim(),modes:opts.map(x=>x[1]),mode:opts.find(x=>x[0]===V0.unit)[1],label:current,
         groups:[{label:'전체 그룹',value:''},...available.map(g=>({label:g,value:g}))],selected:V0.grp,
         todayLabel:'이번 기간',onToday:()=>{V0.anchor=null;V0.custom=null;renderStats();},
         range:{type:monthUnits?'month':'date',from:startRange,to:endRange,note:'조회 기간 전체를 통합하고 이전 같은 기간과 비교합니다.'},
@@ -421,6 +421,7 @@
         onDetail:on=>{V0.details=on;const old=$('.stpick',main);if(old)old.style.display=on?'':'none';},onError:e=>toast(e.message,true),extra:goalBar(null,true)
       });
       bindGoalBar(()=>renderStats());
+      slimTake($('.czf-actions',bar),'#stRk,#stRt');
       const old=$('.stpick',main);if(old)old.style.display=V0.details?'':'none';
       const hd=$('#stu');if(hd)hd.style.display='none';const nv=$('.stnav',main);if(nv)nv.style.display='none';const btn=$('#stc');if(btn)btn.style.display='none';
       if(V0.details){const b=bar.querySelector('[data-czf-detail]');if(b)b.click();}

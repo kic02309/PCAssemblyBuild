@@ -485,7 +485,8 @@
     const cnt = k => rows.filter(r => r.k === k).length;
     main.innerHTML = admHead('제품코드 목록', 'qcp', `<span class="muted">검수 앱에서 주문서 제품코드로 부품 이름을 찾습니다</span>`, `<input type="file" id="qcpF" accept=".xls,.xlsx,.csv" multiple hidden><button id="qcpFile" class="primary">📄 파일로 추가</button><button id="qcpPaste">📋 붙여넣기</button>`) +
       `<div class="pgb"><div class="qcp-kpi">${QCP_K.map(([k, tt]) => `<div class="card"><small>${tt}</small><b>${cnt(k).toLocaleString()}</b><span>개</span></div>`).join('')}<div class="card tot"><small>합계</small><b>${rows.length.toLocaleString()}</b><span>개</span></div></div>
-      <div class="card qcp-note">${last ? `마지막 등록 <b>${esc(last.at)}</b> · ${esc(last.by)}` : rows.length ? '' : '아직 등록된 코드가 없습니다'}<br><span class="muted">새 엑셀을 올리면 <b>목록에 없는 코드만</b> 추가합니다 (이미 있는 코드는 그대로) · 분류 칸이 CPU · 메모리 · SSD · HDD · 메인보드 · 그래픽카드인 줄만 씁니다</span></div><div class="card qcp-note" id="qsetBox">본체 모델 불러오는 중…</div></div>`;
+      <div class="card qcp-note"><div class="qcp-act"></div>${last ? `마지막 등록 <b>${esc(last.at)}</b> · ${esc(last.by)}` : rows.length ? '' : '아직 등록된 코드가 없습니다'}<br><span class="muted">새 엑셀을 올리면 <b>목록에 없는 코드만</b> 추가합니다 (이미 있는 코드는 그대로) · 분류 칸이 CPU · 메모리 · SSD · HDD · 메인보드 · 그래픽카드인 줄만 씁니다</span></div><div class="card qcp-note" id="qsetBox">본체 모델 불러오는 중…</div></div>`;
+    slimTake($('.qcp-act'), '#qcpF,#qcpFile,#qcpPaste');
     const preview = add => {   // 없는 코드만 → 등록
       const M = new Map(); add.forEach(r => { if (!M.has(r.c)) M.set(r.c, r); }); const old = new Set(rows.map(r => r.c));
       const L = [...M.values()], nw = L.filter(r => !old.has(r.c)), c = k => nw.filter(r => r.k === k).length;
