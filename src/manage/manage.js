@@ -139,7 +139,7 @@
         onError: e => toast(e.message, true), extra: goalBar(r.period ? r.period.ym : null)
       });
       bindGoalBar(() => drawManage(r, ym, false));
-      if (S.manageQuery) { const b = bar.querySelector('[data-czf-detail]'); if (b) b.click(); }
+      if (MBV()) slimBar(bar, r, stale, mn); else if (S.manageQuery) { const b = bar.querySelector('[data-czf-detail]'); if (b) b.click(); }
     }
     if (!r) { if ($('#mgoset')) $('#mgoset').onclick = () => go('setperiod'); $('#mrange').onclick = () => { S.mMode = 'range'; renderManage(); }; }
     if (r) {
@@ -195,6 +195,40 @@
         try { const x = await api('setTargetGroup', { group: g, ym: xym, target: v }); toast(g + ' ' + x.count + '명 목표 ' + v); S._mcache = {}; S.pc = {}; renderManage(); } catch (e) { toast(e.message, true); }
       };
     }
+  }
+  // 미리보기 (배포 전) : 월 업무현황 위쪽 줄이기 — 공통 막대는 그대로 두고 이 화면에서만 자리를 옮김
+  const MBV = () => { try { return localStorage.getItem('mbv') || ''; } catch (e) { return ''; } };
+  function slimBar(bar, r, stale, mn) {
+    const V = MBV(), q = s => bar.querySelector(s), el = (c, h) => { const d = document.createElement('div'); d.className = c; d.innerHTML = h || ''; return d; };
+    const tb = $('.manage-toolbar'), xym = r.period ? r.period.ym : null, cur = (curPeriod() || {}).ym, away = S.mMode !== 'month' || (S.manageYm && S.manageYm !== cur);
+    const modes = q('.czf-modes'), step = q('.czf-step'), groups = q('.czf-groups'), gm = q('.gmode'), gc = q('#gcrit'), dates = q('.czf-popdates'), note = q('.czf-pop .czf-note'), ap = q('[data-czf-apply]'), today = q('[data-czf-today]'), reset = q('[data-czf-reset]');
+    const view = tb.querySelector('[data-mv]').parentElement, dl = tb.querySelector('.monthly-download'), rf = $('#mrefresh');
+    if (step && r.period && S.mMode === 'month') q('.czf-date').insertAdjacentHTML('beforeend', `<em class="mb-st${r.period.status === '마감' ? ' end' : ''}">${stale ? '갱신 중' : r.period.status === '마감' ? '마감' : '진행중'}</em>`);
+    const find = el('mb-find', `<input id="czfMKeyword" placeholder="이름 · 사번 찾기" value="${esc(S.manageQuery || '')}">${S.manageQuery ? '<button data-fx title="찾기 지우기">✕</button>' : ''}`);
+    const goFind = v => { S.manageQuery = v.trim(); renderManage(); };
+    find.querySelector('input').onkeydown = e => { if (e.key === 'Enter') goFind(e.target.value); }; if (S.manageQuery) find.querySelector('[data-fx]').onclick = () => goFind('');
+    const tm = tMode() === 't', more = el('mb-more', `<button type="button" class="mb-mb">더보기 ▾</button><div class="mb-pop" hidden></div>`), pop = more.querySelector('.mb-pop');
+    const sec = (t, ...n) => { const s = el('mb-sec', `<b>${t}</b>`), b = el('mb-sb'); n.filter(Boolean).forEach(x => b.appendChild(x)); s.appendChild(b); pop.appendChild(s); return s; };
+    const rg = el('mb-dates'); rg.append(dates, ap); ap.textContent = '적용'; sec('기간 직접 지정', rg);
+    if (V === 'B') { const t = el('mb-tb'); t.id = 'mbtb'; sec('팀 효율 계산', t); }
+    { const lb = gm.querySelector('.muted'); if (lb) lb.remove(); } sec('목표 기준', gm, gc);
+    if (dl) { const s = dl.querySelector('small'); if (s) s.remove(); sec('엑셀 받기 (관리자)', dl); }
+    today.textContent = '이번 달로'; rf.textContent = '새로고침'; reset.textContent = '↻ 조건 모두 지우기'; const foot = el('mb-foot'); foot.append(rf, reset); pop.appendChild(foot);
+    more.querySelector('.mb-mb').onclick = e => { pop.hidden = !pop.hidden; e.stopPropagation(); };
+    const cond = [tm ? '팀 목표 기준' : '', mn === '기간 지정' ? '기간 직접 지정' : ''].filter(Boolean).map(t => `<span class="mb-c">${t}</span>`).join('');
+    const L = el('mb-l');
+    if (V === 'A') {
+      L.append(modes, step); if (away) L.append(today); L.append(groups, el('mb-sp'), view, el('mb-cs', cond), more);
+      bar.className = 'czf-v4 mb mbA'; bar.replaceChildren(L); $('#mbody').insertAdjacentHTML('beforebegin', '<div id="mbrow" class="mb-r"></div>'); $('#mbrow').appendChild(find);
+    } else {
+      const ms = el('mb-ms', `<select aria-label="조회 단위">${[...modes.querySelectorAll('button')].map(b => `<option ${b.classList.contains('on') ? 'selected' : ''}>${b.textContent}</option>`).join('')}${mn === '기간 지정' ? '<option selected>기간 지정</option>' : ''}</select>`);
+      ms.querySelector('select').onchange = e => { const b = [...modes.querySelectorAll('button')].find(x => x.textContent === e.target.value); if (b) b.click(); }; modes.hidden = true; ms.appendChild(modes);
+      const on = [...groups.querySelectorAll('.on')].map(b => b.textContent), gd = el('mb-gd', `<button type="button" class="mb-mb">${on.join(' · ')} ▾</button><div class="mb-pop l" hidden></div>`); gd.querySelector('.mb-pop').appendChild(groups);
+      gd.querySelector('.mb-mb').onclick = e => { const p = gd.querySelector('.mb-pop'); p.hidden = !p.hidden; e.stopPropagation(); };
+      L.append(el('mb-h', $('#main .ph h1').textContent), ms, step); if (away) L.append(today); L.append(gd, find, el('mb-sp'), (() => { const t = el('mb-row'); t.id = 'mbrow'; return t; })(), view, el('mb-cs', cond), more);
+      bar.className = 'czf-v4 mb mbB'; bar.replaceChildren(L); const ph = $('#main .ph'); ph.style.display = 'none';
+    }
+    tb.style.display = 'none';
   }
   function openUser(u, what, date, xym) {
     const tgt = { id: u.id, name: u.name, group: u.group, role: u.role };
@@ -512,6 +546,17 @@
       }).join('') || '<tr><td colspan="11" class="muted" style="padding:24px">표시할 인원이 없습니다</td></tr>'}
       </tbody></table></div>`;
     MF.bind();
+    if (MBV() && $('#mbrow')) {                                          // 미리보기 : 팀 효율 · 인원수 · 개인 목표를 한 줄로
+      const R = $('#mbrow'), c = $('#mbody .mteam'), p = $('#mbody .pfrow'), A = MBV() === 'A'; [...R.querySelectorAll('.mb-x')].forEach(x => x.remove());
+      const wrap = (cls, n) => { const d = document.createElement('div'); d.className = 'mb-x ' + cls; n.forEach(x => x && d.appendChild(x)); return d; };
+      if (c) { const k = [...c.querySelectorAll('.ddteam-k')], sg = c.querySelector('.ddtb'), pn = c.querySelector('.ddpend');
+        if (A) R.prepend(wrap('mb-t', [c.querySelector('.ddteam-t'), ...k, sg, c.querySelector(':scope>span.muted'), pn]));
+        else { const t = wrap('mb-t', [c.querySelector('.ddteam-t'), k[0], k[2], pn]); t.title = k[1].textContent + ' · ' + c.querySelector(':scope>span.muted').textContent; R.prepend(t); $('#mbtb').replaceChildren(sg); } c.remove(); }
+      const s = document.createElement('div'); s.className = 'mb-x mb-sp'; if (A) R.insertBefore(s, R.querySelector('.mb-find'));
+      const e = wrap('mb-e', [...p.children].filter(x => !x.getAttribute('style'))); if (A) R.insertBefore(e, R.querySelector('.mb-find')); else R.append(e);
+      const gt = e.querySelector('#gtopen'); if (gt) R.append((gt.classList.add('mb-x'), gt)); p.remove();
+      { const g = goalOf(xym), h = $('.mlist th[data-k=c8]'); if (h) h.insertAdjacentHTML('beforeend', `<span class="mb-lg" title="달성 ${g.ok}% 이상 · 주의 ${g.warn}% 이상 · 노력 ${g.warn}% 미만"><i class="r-hi"></i>${g.ok}%↑<i class="r-mid"></i>${g.warn}%↑<i class="r-lo"></i>${g.warn}%↓</span>`); }
+    }
     if ($('#mgrouporder')) $('#mgrouporder').onclick = () => { S.mSort = { k: 'group', d: 1 }; drawManage(r, S.manageYm || (r.period || {}).ym, false); };
     $$('[data-tb2]').forEach(b => (b.onclick = () => { S.tbase = b.dataset.tb2; try { localStorage.setItem('tbase', S.tbase); } catch (e) { } renderMList(r); }));
     if ($('#mpend')) $('#mpend').onclick = () => confirmModal(TR, xym, () => renderManage());
