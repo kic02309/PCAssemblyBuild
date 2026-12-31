@@ -334,6 +334,8 @@
     return `<span class="prw-name"><i aria-hidden="true">›</i><b>${esc(label)}</b></span><span class="prw-quantity" data-label=" 조립수량 · 작업환산"><span class="prw-qty"><b>${sub.qty}대</b> <small>(${incomplete?'확인 필요':f2(sub.S)})</small></span></span><span class="prw-other" data-label="기타시간"><span>${sub.H}분</span></span><span class="prw-total" data-label="총 배분환산" title="공동·개별 작업을 합친 기존 인정시간 비율 배분 결과"><b>${v?f2(v.p):'—'}</b>${v?`<small>생산 ${f2(v.s)} · 기타 ${f2(v.o)}</small>`:shared?'<small>참여시간 비율로 배분</small>':''}</span>`;
   }
 
+  // v37.93 : 잘린 모델명 · 부품 칸에 마우스를 올리면 전체 이름
+  document.addEventListener('mouseover', e => { const td = S.view === 'prod' && e.target.closest && e.target.closest('.prpg table.prt td'); if (!td || !$('.czn')) return; const i = $('.i-model,.i-case,.i-cooler,.i-psu', td); if (i) td.title = i.scrollWidth > i.clientWidth ? i.value : ''; });
   function drawProdBody() {
     const P = S.prP, box = $('#prbody'); if (!box) return; const R = prCalc(P), ed = P.edit && !S.pv, dis = ed ? '' : 'disabled', dr = P.draft;
     const U = P.users || [], uname = id => (U.find(u => u.id === id) || {}).name || '', opt = (arr, v) => arr.map(x => `<option ${x === v ? 'selected' : ''}>${x}</option>`).join('');
