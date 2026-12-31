@@ -265,8 +265,8 @@
     return svgW(w, h, g);
   }
   // v37.43 : 업무 종류 색 — 업무 색(일일 업무현황)과 같은 이름은 그 색, 나머지는 서로 구별되는 부드러운 색 (그룹 색과 안 겹치게)
-  const MIXN = { '운영체제': '#56b4aa', 'O/S': '#56b4aa', '출고 + 완충': '#d5ab8b', '출고': '#d5ab8b', '제조+옵션변경': '#b5a1e1', '조립+추가': '#8daed5', '안정화': '#a8cf6a', '기타시간': '#b8c0cd' };
-  const MIXP = ['#8bcbe0', '#e6c877', '#a8cf6a', '#eab1c8', '#e59a8f', '#8daed5', '#b5a1e1', '#56b4aa', '#d5ab8b', '#c2c98a', '#a7b4ea', '#b8c0cd'];
+  const MIXN = { '운영체제': '#56b4aa', 'O/S': '#56b4aa', '출고 + 완충': '#d5ab8b', '출고': '#d5ab8b', '제조+옵션변경': '#b5a1e1', '조립+추가': '#8daed5', '안정화': '#dfc562', '기타시간': '#b8c0cd' };
+  const MIXP = ['#8bcbe0', '#e6c877', '#6f86b8', '#eab1c8', '#e59a8f', '#8daed5', '#b5a1e1', '#56b4aa', '#d5ab8b', '#c2c98a', '#a7b4ea', '#b8c0cd'];
   const mixCols = ks => { const used = new Set(ks.map(k => MIXN[k]).filter(Boolean)), pool = MIXP.filter(c => !used.has(c)); let i = 0; return ks.map(k => MIXN[k] || pool[i++ % pool.length]); };
   // 업무 묶음 : 입력 표 윗줄 이름 그대로 + 기타시간
   const stMixGroups = () => { const last = (S.rates || []).slice(-1)[0] || {}, CT = last.cats || {}, NM = last.names || {};   // v28.49 : 추가 항목은 최근 설정의 구분으로
@@ -611,7 +611,7 @@
     $$('[data-pu]', box).forEach(b => (b.onclick = () => { const u = ((V.data || {}).users || []).find(x => x.id === b.dataset.pu) || {}; personCard({ id: b.dataset.pu, name: u.name || b.textContent.trim(), group: u.grp || '', stat: () => stPerson(b.dataset.pu) }); }));
   }
   // ---- v28.26 : 사고 (월말데이터에 올린 사고 파일 · 월 단위)
-  const ACC_K = ['오조립', '파손', '오발송', '미발송', '품질지적', '지시불이행'], ACC_C = ['#c83229', '#6b7280', '#b0801f', '#3f5a92', '#5f8f22', '#334155'];   // v37.43 : 사고 메뉴와 같은 구분 색
+  const ACC_K = ['오조립', '파손', '오발송', '미발송', '품질지적', '지시불이행'], ACC_C = ['#c83229', '#6b7280', '#b0801f', '#3f5a92', '#7d5cc7', '#334155'];   // v37.43 : 사고 메뉴와 같은 구분 색
   const accSt = i => `--k:${ACC_C[i]}${i === 5 ? ';--kp:68%' : ''}`;
   const ACC_W = [['메모리', /메모리|램|RAM|DIMM/i], ['CPU 쿨러', /쿨러|써멀|서멀|비닐/], ['그래픽카드', /그래픽|VGA|글카|RTX|GTX|라데온/i], ['SSD · 저장장치', /SSD|HDD|NVMe|M\.2|하드/i], ['파워', /파워|PSU|전원/i],
     ['메인보드 · 바이오스', /메인보드|보드|바이오스|BIOS/i], ['케이스 · 팬', /케이스|팬|RGB/i], ['윈도우 · OS', /윈도우|OS|정품|드라이버|인증/i], ['박스 · 구성품', /박스|구성품|설명서|부속|나사|케이블|브라켓/], ['배송 · 송장', /배송|송장|택배|퀵|주소|출고지/], ['파손 · 흠집', /파손|깨|스크래치|찍힘|휨|흠집|기스/]];
@@ -681,7 +681,7 @@
     const act = group(x => [String(x.act || '').trim() || '(적지 않음)']);
     const kmx = Math.max(1, ...kw.map(x => x[1].length)), amx = Math.max(1, ...act.map(x => x[1].length));
     h += `<div class="stat2"><div><div class="sub">원인 단어 (사고 내용) · 1건뿐인 것은 기타 · 누르면 내역</div><div class="accbars">${kw.map(([k, v]) => bar(esc(k), v.length, kmx, `<b>${v.length}</b>건`, `data-acs="kw|${esc(k)}"`, '#c2410c', sel && sel.t === 'kw' && sel.v === k)).join('') || '<div class="muted">내용이 있는 사고가 없습니다</div>'}</div></div>
-      <div><div class="sub">처리 방법 · 1건뿐인 것은 기타 · 누르면 내역</div><div class="accbars">${act.map(([k, v]) => bar(esc(k), v.length, amx, `<b>${v.length}</b>건`, `data-acs="act|${esc(k)}"`, '#0f766e', sel && sel.t === 'act' && sel.v === k)).join('') || '<div class="muted">처리 내용이 있는 사고가 없습니다</div>'}</div></div></div>`;
+      <div><div class="sub">처리 방법 · 1건뿐인 것은 기타 · 누르면 내역</div><div class="accbars">${act.map(([k, v]) => bar(esc(k), v.length, amx, `<b>${v.length}</b>건`, `data-acs="act|${esc(k)}"`, '#1f3f74', sel && sel.t === 'act' && sel.v === k)).join('') || '<div class="muted">처리 내용이 있는 사고가 없습니다</div>'}</div></div></div>`;
     const detT = list => `<div class="tw"><table class="list acct"><thead><tr><th>출고일</th><th>이름</th><th>그룹</th><th class="l">구분</th><th>주문번호</th><th>내용</th><th>처리</th></tr></thead><tbody>${list.slice(0, 300).map(x => `<tr><td>${esc(x.d ? x.d.slice(5).replace('-', '/') : (+x.ym.slice(5)) + '월')}</td><td>${esc(x.name)}</td><td>${esc(x.grp)}</td><td><span class="acck soft" style="--k:${ACC_C[ACC_K.indexOf(x.kind)]}">${esc(x.kind)}</span></td><td class="muted">${esc(x.ord)}</td><td>${x.det ? esc(x.txt) : '<span class="muted">내용 없음 (예전에 올린 파일)</span>'}</td><td>${esc(x.act)}</td></tr>`).join('')}</tbody></table></div>`;
     if (sel) { const L = sel.t === 'grp' ? RA.filter(x => x.grp === sel.v) : sel.t === 'kind' ? RA.filter(x => x.kind === sel.v) : ((sel.t === 'kw' ? kw : act).find(([k]) => k === sel.v) || [, []])[1];
       h += `<div class="accdet"><div class="sub"><b>${esc(sel.v)}</b> 내역 ${L.length}건 <button class="sm" data-acs="">닫기</button></div>${detT(L.slice().sort((a, b) => LC0(b.d, a.d)))}</div>`; }

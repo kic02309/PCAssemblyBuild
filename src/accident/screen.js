@@ -10,7 +10,7 @@
   let A = null;
   const Z = { year: null, ym: null, mode: '월간', range: null, detail: false, data: null, q: '', nameQ: '', fk: '', fg: '', at: 0 };
   const KINDS = ['오조립', '파손', '오발송', '미발송', '품질지적', '지시불이행'];
-  const KC = { 오조립: '#c83229', 파손: '#6b7280', 오발송: '#b0801f', 미발송: '#3f5a92', 품질지적: '#5f8f22', 지시불이행: '#334155' };   // v34.80 : 그룹 색과 안 겹치게
+  const KC = { 오조립: '#c83229', 파손: '#6b7280', 오발송: '#b0801f', 미발송: '#3f5a92', 품질지적: '#7d5cc7', 지시불이행: '#334155' };   // v34.80 : 그룹 색과 안 겹치게
   // 표시만 정리: 저장된 원문과 내보내기 자료는 보존
   function accProductName(value) {
     let name = String(value || '').replace(/^(?:(?:본|[gGvV])(?=\s|\[)|[ⓖⒼⓥⓋ])\s*/u, '').trim();

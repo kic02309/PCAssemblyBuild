@@ -1,6 +1,6 @@
   // ================================================================ v28.74 : 일정관리 (조립팀 일정 달력 · 구분 · 붙여넣기 · 다가오는 일정 알림)
   // 보기 = 매니저 · 관리자 · 팀장 (이사 제외) / 등록 · 구분 추가 = 같음 / 수정 · 삭제 = 작성자 + 관리자 · 팀장 / 구분 이름 · 색 = 관리자 · 팀장
-  const CAL_PAL = ['#2f6fe4', '#7c4dff', '#12a37a', '#64748b', '#e8902a', '#d6409f', '#0f9fb5', '#e5484d', '#5b6ee1'];
+  const CAL_PAL = ['#2f6fe4', '#7c4dff', '#24467f', '#64748b', '#e8902a', '#d6409f', '#0f9fb5', '#e5484d', '#5b6ee1'];
   const CAL_W = ['일', '월', '화', '수', '목', '금', '토'];
   const cDow = d => new Date(d + 'T00:00:00').getDay();
   const cSun = d => C.addDays(d, -cDow(d));
@@ -15,7 +15,7 @@
   async function calLoad(d, force) {
     const R = calRange(d || S.today), c = S.cal;
     if (!force && c && !c.err && c.from <= R.from && c.to >= R.to && Date.now() - c.t < 300000) return c;
-    try { const r = await api('calList', R); S.cal = { cats: r.cats || [], ev: r.ev || [], soon: r.soon || [], from: r.from, to: r.to, t: Date.now() }; }
+    try { const r = await api('calList', R); S.cal = { cats: (r.cats || []).map(k => k.color === '#12a37a' ? { ...k, color: '#24467f' } : k), ev: r.ev || [], soon: r.soon || [], from: r.from, to: r.to, t: Date.now() }; }
     catch (e) { S.cal = { err: e.message, cats: [], ev: [], soon: [], from: '', to: '', t: Date.now() }; }
     return S.cal;
   }

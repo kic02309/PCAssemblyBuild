@@ -78,9 +78,9 @@
     const groupRole = staff && adjOn(D.GY) ? 'all' : tBase(), groups = D.G.map(g => ddGroupForRole(g, groupRole));
     if (prodOk && groupRole !== 'all') { const line = groups.find(x => x.g === '라인'); if (line) line.mq += r._prod.qty; }
     const act = groups.filter(x => x.w || (x.g === '라인' && r._prod));
-    const pc = v => v == null ? '<b class="mdx-p">-</b>' : `<b class="mdx-p" style="color:${v >= 100 ? '#16a34a' : v >= 90 ? '#d97706' : '#dc2626'}">${v}<small>%</small></b>`;
+    const pc = v => v == null ? '<b class="mdx-p">-</b>' : `<b class="mdx-p" style="color:${v >= 100 ? '#2878e8' : v >= 90 ? '#d97706' : '#dc2626'}">${v}<small>%</small></b>`;
     const att = D.total - D.off.length;
-    const Q = [['#8daed5', '조립', D.sumQ, '대']].concat(D.sumBan ? [['#94a3b8', '반조', D.sumBan, '대']] : [], [['#d5ab8b', '출고', D.sumShip, '대'], ['#b5a1e1', '제조', D.sumMQ, '대'], ['#56b4aa', 'OS', D.sumOS || 0, '건'], ['#a8cf6a', '안정화', D.sumST || 0, '건']]);
+    const Q = [['#8daed5', '조립', D.sumQ, '대']].concat(D.sumBan ? [['#94a3b8', '반조', D.sumBan, '대']] : [], [['#d5ab8b', '출고', D.sumShip, '대'], ['#b5a1e1', '제조', D.sumMQ, '대'], ['#56b4aa', 'OS', D.sumOS || 0, '건'], ['#dfc562', '안정화', D.sumST || 0, '건']]);
     const sat = Array.isArray(r.satDuty);
     const tr = (lab, o) => `<span class="l">${lab}</span><span class="n">${o.tg ? f1d(o.tg) : '-'}</span><em>→</em><span class="n">${o.avg == null ? '-' : f1d(o.avg)}</span><em>=</em>${pc(o.rt)}`;
     const body = `<div class="mdx-c mdx-kp"><div>${D.off.length && !sat ? `<button type="button" id="mdoff">` : '<div>'}<span class="t">출근</span><span class="v">${att}<small>명</small></span><span class="s">${sat ? '토요근무' : '휴무 ' + D.off.length + '명' + (D.off.length ? ' ▾' : '')}</span>${D.off.length && !sat ? '</button>' : '</div>'}</div><i></i>

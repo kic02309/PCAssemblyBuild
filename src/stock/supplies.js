@@ -8,7 +8,7 @@
   const SP_ICON_NAMES = { box: '박스', tape: '박스테이프', ptape: '종이테이프', stretch: '스트레치 필름', shield: '실드에어', bubble: '에어롤·빨뽁', sponge: '스펀지', band: '띠지', ctie: '케이블타이', velcro: '벨크로', sticker: '스티커', label: '라벨·운송장', notice: '안내장', ribbon: '염료리본', bag: '봉투', paper: '용지', cutter: '커터기' };
   const SP_GEN = '<svg viewBox="0 0 24 24" fill="none" stroke="#9aa5b8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8 12 4l8.5 4v8L12 20l-8.5-4z"/><path d="M3.5 8 12 12l8.5-4M12 12v8"/></svg>';
   const spIcon = it => (it && SP_ICONS[it.icon]) ? `<img src="${SP_ICONS[it.icon]}" alt="" draggable="false">` : SP_GEN;
-  const SP_PAL = ['#2563eb', '#12a37a', '#d97706', '#7c3aed', '#0891b2', '#e5484d', '#db2777', '#475569'];
+  const SP_PAL = ['#2563eb', '#24467f', '#d97706', '#7c3aed', '#0891b2', '#e5484d', '#db2777', '#475569'];
   const spN = v => (v == null || v === '' ? '-' : Number(v).toLocaleString());
   const spMD = d => { const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(d || ''); return m ? (+m[1]) + '/' + (+m[2]) : ''; };
   const spHasParts = it => it.parts.length > 0 && it.parts[0].p !== '';
@@ -45,7 +45,7 @@
   }
   // v33.64 : 소모품 — 그룹별 배경색 · 호수별 색
   const spGc=n=>gcol(String(n||'').trim().replace(/파트$/,''));   // v37.47 : 조직도와 같은 그룹 색
-  const SPSC={'40호':'#0d9488','60호':'#ea580c','80호':'#4338ca'};
+  const SPSC={'40호':'#0891b2','60호':'#ea580c','80호':'#4338ca'};
   const spSc=s=>SPSC[String(s||'').trim()]||'';
   const spSpecTh=s=>{const c=spSc(s.s);return c?`<span class="sp64-spec" style="--sc:${c}">${esc(s.s)}</span>`:esc(s.s||'수량');};
   function sp89Chart(it,usage){   // v33.64 : 막대그래프 → 표 (행 = 파트 · 열 = 규격 · 칸 = 가장 최근 확인 구간)

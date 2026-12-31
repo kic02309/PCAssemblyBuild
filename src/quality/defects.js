@@ -200,7 +200,7 @@
     const P=dfData(),R=P.stats||{},facets=P.statFacets||{},tab=P.statGroup||'categories';
     const data=tab==='products'?R.products||[]:tab==='symptoms'?R.symptoms||[]:R.categories||[];
     // v37.45 : 막대 · 고르기 단추 = 목록 꼬리표(v37.31)와 같은 부품 · 증상 색
-    const palette={part:['#64748b','#344b75','#7d5cc7','#2a8a80','#c2557f','#5f8f22','#6b7280'],symptom:['#4f7fb8','#5f8f22','#7d5cc7','#2a8a80','#b07a4f','#c83229','#6b7280']};
+    const palette={part:['#64748b','#344b75','#7d5cc7','#2a8a80','#c2557f','#8a6d12','#6b7280'],symptom:['#4f7fb8','#8a6d12','#7d5cc7','#2a8a80','#b07a4f','#c83229','#6b7280']};
     const tone=(name,kind)=>kind==='part'&&name==='쿨러'?'#4f7fb8':palette[kind][dfTagTone(name,kind)%7];
     const pills=(kind,values,current)=>['',...new Set([...(values||[]),...(current?[current]:[])])].map(v=>`<button type="button" class="df-filter-pill${v===current||(!v&&!current)?' on':''}" data-dffilter="${kind}" data-dfvalue="${esc(v)}" aria-pressed="${v===(current||'')}"${v?` style="--df-accent:${tone(v,kind==='part'?'part':'symptom')}"`:''}>${esc(v||'전체')}</button>`).join('');
     const chart=(rows,title,kind)=>{

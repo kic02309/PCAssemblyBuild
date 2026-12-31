@@ -541,9 +541,9 @@
   const ddBand = p => p == null ? '' : p >= 100 ? 'b1' : p >= 95 ? 'b2' : p >= 90 ? 'b3' : p >= 85 ? 'b4' : 'b5';   // v34.14 : 100↑ 네이비 · 95 파랑 · 90 초록 · 85 주황 · 그 밑 빨강
   function ddSumNum(D, prodWait) {
     const T = D.cvt, f2 = n => (Math.round(n * 10) / 10).toFixed(1), tot = T ? T.asm + T.ship + T.mfg + T.other + T.os + T.st + T.support + T.training : 0, pc = n => tot > 0 ? Math.round(n / tot * 100) + '%' : '';
-    const segs = T ? [['조립', T.asm, '#4f7fd0'], ['출고', T.ship, '#c27a45'], ['제조', T.mfg, '#8b6fd0'], ['OS 설치', T.os, '#169e8f'], ['안정화', T.st, '#6ea83a'], ['기타시간', T.other, '#94a3b8'], ['지원', T.support, '#e07aa5'], ['교육', T.training, '#5fa79c']].filter(g => g[1] > 0.0001) : [];
+    const segs = T ? [['조립', T.asm, '#4f7fd0'], ['출고', T.ship, '#c27a45'], ['제조', T.mfg, '#8b6fd0'], ['OS 설치', T.os, '#169e8f'], ['안정화', T.st, '#b08a1e'], ['기타시간', T.other, '#94a3b8'], ['지원', T.support, '#e07aa5'], ['교육', T.training, '#5fa79c']].filter(g => g[1] > 0.0001) : [];
     const cell = (lab, v, sub, col) => `<div class="ddn-c${col ? '' : ' tot'}"${col ? ` style="--c:${col}"` : ''}><small>${lab}</small><b>${v}</b>${sub ? `<em>${sub}</em>` : ''}</div>`;   // v34.16 : 칸마다 자기 색 바탕 + 같은 계열 진한 숫자
-    const q = [['조립', D.sumQ + '대', '#4f7fd0'], ['반조', D.sumBan + '대', '#64748b'], ['출고', D.sumShip + '대', '#c27a45'], ['제조', D.sumMQ + '대', '#8b6fd0'], ['OS 설치', (D.sumOS || 0) + '건', '#169e8f'], ['안정화', (D.sumST || 0) + '건', '#6ea83a']];
+    const q = [['조립', D.sumQ + '대', '#4f7fd0'], ['반조', D.sumBan + '대', '#64748b'], ['출고', D.sumShip + '대', '#c27a45'], ['제조', D.sumMQ + '대', '#8b6fd0'], ['OS 설치', (D.sumOS || 0) + '건', '#169e8f'], ['안정화', (D.sumST || 0) + '건', '#b08a1e']];
     return (segs.length ? `<div class="ddn-l">환산 구성</div><div class="ddn-g">${segs.map(g => cell(g[0], f2(g[1]), pc(g[1]), g[2])).join('')}${cell('합계 환산', f2(tot), '', '')}</div>` : '')
       + (segs.length ? '' : `<div class="ddn-l">처리 수량</div><div class="ddn-g">${q.map(x => cell(x[0], x[1], '', x[2])).join('')}</div>`);   // v35.22 : 처리 수량은 조립 실적 카드에만 · v35.24 : 환산 구성이 없는 화면(사원)은 처리 수량 표시
   }
@@ -594,7 +594,7 @@
       const RD = '#c62828';
       const attRight = sat ? rows([['#1f5fbf', '토요근무', (() => { const Y = new Set((r.satPay || []).map(x => normName(x))); return new Set(r.satDuty.map(x => normName(x)).filter(n => !Y.has(n))).size; })(), '명'], ['#6d4fc4', '수당근무', (r.satPay || []).length, '명']])
         : `<div class="bfcol"><div class="bfl-h">${D.off.length ? `<button type="button" id="dd-off-toggle" class="bf-off" aria-expanded="false" aria-controls="dd-off-panel">휴무 ${D.off.length}명 ▾</button>` : '<span class="bf-off0">휴무 0명</span>'}</div>` + rows(Object.entries(offBy).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, n]) => [RD, k, n, '명'])) + '</div>';
-      const L1 = [['#8daed5', '조립', D.sumQ, '대', 'c-asm']].concat(D.sumBan ? [['#94a3b8', '반조', D.sumBan, '대', 'c-ban']] : [], [['#d5ab8b', '출고', D.sumShip, '대', 'c-ship'], ['#b5a1e1', '제조', D.sumMQ, '대', 'c-mfg'], ['#56b4aa', 'OS 설치', D.sumOS || 0, '건', 'c-os'], ['#a8cf6a', '안정화', D.sumST || 0, '건', 'c-st']]);
+      const L1 = [['#8daed5', '조립', D.sumQ, '대', 'c-asm']].concat(D.sumBan ? [['#94a3b8', '반조', D.sumBan, '대', 'c-ban']] : [], [['#d5ab8b', '출고', D.sumShip, '대', 'c-ship'], ['#b5a1e1', '제조', D.sumMQ, '대', 'c-mfg'], ['#56b4aa', 'OS 설치', D.sumOS || 0, '건', 'c-os'], ['#dfc562', '안정화', D.sumST || 0, '건', 'c-st']]);
       const QC = { C: '#4f46e5', D: '#a16207', D2: '#0891b2', E: '#db2777', E2: '#9333ea' };   // v35.02 : 마감예측 구분 색과 같게
       const L2 = D.sumBy.filter(([, n]) => n).map(([c, n]) => [QC[c] || '#64748b', C.QLAB[c], n, '대', 'qc-' + c]);
       const miss = D.tw.filter(p => pctR(p.v, p.target) < 100);
@@ -615,7 +615,7 @@
         ${ddView('sum') === 'num' ? ddSumNum(D, prodWait) : (() => { const mx = Math.max(1, D.sumQ, D.sumBan, D.sumShip, D.sumMQ), T = D.cvt, f2 = n => (Math.round(n * 10) / 10).toFixed(1);
           const tot = T ? T.asm + T.ship + T.mfg + T.other + T.os + T.st + T.support + T.training : 0;
           const pc = n => tot > 0 ? Math.round(n / tot * 100) : 0;
-          const segs = T && tot > 0 ? [['조립', T.asm, '#8daed5'], ['출고', T.ship, '#d5ab8b'], ['제조', T.mfg, '#b5a1e1'], ['OS 설치', T.os, '#56b4aa'], ['안정화', T.st, '#a8cf6a'], ['기타시간', T.other, ''], ['지원', T.support, '#eab1c8'], ['교육', T.training, '#a9cbc6']] : [];
+          const segs = T && tot > 0 ? [['조립', T.asm, '#8daed5'], ['출고', T.ship, '#d5ab8b'], ['제조', T.mfg, '#b5a1e1'], ['OS 설치', T.os, '#56b4aa'], ['안정화', T.st, '#dfc562'], ['기타시간', T.other, ''], ['지원', T.support, '#eab1c8'], ['교육', T.training, '#a9cbc6']] : [];
           const top = segs.length ? `<div class="ddq100" role="img" aria-label="${esc(segs.map(g => g[0] + ' ' + f2(g[1]) + ' (' + pc(g[1]) + '%)').join(' · '))}">${segs.filter(g => g[1] > 0.0001).map(g => `<span style="flex:${g[1]};${g[2] ? 'background:' + g[2] : ''}" class="${g[2] ? '' : 'ddq100-ot'}" title="${esc(g[0] + ' 환산 ' + f2(g[1]) + ' · ' + pc(g[1]) + '%')}">${g[1] / tot >= 0.09 ? g[0] + ' ' + pc(g[1]) + '%' : g[1] / tot >= 0.04 ? pc(g[1]) + '%' : ''}</span>`).join('')}</div><div class="ddq100-lg">${segs.filter(g => g[1] > 0.0001).map(g => `<span><i style="${g[2] ? 'background:' + g[2] : ''}" class="${g[2] ? '' : 'ddq100-ot'}"></i>${g[0]} <b>${f2(g[1])}</b></span>`).join('')}<span class="ddq100-sum">합계 환산 <b>${f2(tot)}</b></span></div>${T.carved ? '' : '<div class="ddq100-note">일부 인원은 OS · 안정화 환산을 조립/출고에서 나눌 수 없어 아래 OS · 안정화 환산이 위 구성에 포함돼 있을 수 있습니다</div>'}` : '';
           const cvOf = k => T ? '<em>환산 ' + f2(T[k]) + '</em>' : '<em></em>';
           const rows = [['조립수량', D.sumQ, '#1f5fbf', 'asm'], ['반조', D.sumBan, '#64748b', null], ['제조사용(출고)', D.sumShip, '#b45309', 'ship'], ['제조수량(제조)', D.sumMQ, '#6d3fc9', 'mfg']];
@@ -623,7 +623,7 @@
           const env = (label, n, col, raw) => `<div class="ddquick-bar"><span>${label}</span><div class="ddquick-track"><i style="width:${n / mxe * 100}%;background:${col}"></i></div><b>${n}건</b><em>${raw > 0 ? '환산 ' + f2(raw) : ''}</em></div>`;
           if (top) return top;   // v34.98 : 그래프형은 구성 막대만 (수량은 위 카드 · 숫자형에서 전체)
           return top + `<div class="ddquick-bars">${rows.map(([label, n, col, k]) => `<div class="ddquick-bar"><span>${label}</span><div class="ddquick-track"><i style="width:${n / mx * 100}%;background:${col}"></i></div><b>${n}대</b>${k ? cvOf(k) : '<em></em>'}</div>` + (k === 'mfg' && prodWait ? `<div class="ddquick-bar ddq-wait" title="라인생산 [최종 확정] 전 · 확정하면 제조수량에 더해집니다"><span>└ 라인 ${prodWait.status === '재확정 필요' ? '재확정 전' : '진행중'}</span><div class="ddquick-track"><i style="width:${prodWait.qty / mx * 100}%;background:repeating-linear-gradient(135deg,#a78bfa 0 4px,#ede9fe 4px 8px)"></i></div><b>${prodWait.qty}대</b><em>확정 전 · 합계 미포함</em></div>` : '')).join('')}</div>`   // v33.98 : 라인생산 미확정 = 제조수량 아래 진행중 줄
-            + `<div class="ddq-sep" title="OS 설치 = O/S · D+M 체크 건수 · 안정화 = 안정화 · 안+삭제 · 안정화(특수) 체크 건수 (줄당 한 번)"></div><div class="ddquick-bars">${env('OS 설치', D.sumOS || 0, '#56b4aa', D.sumOSC)}${env('안정화', D.sumST || 0, '#a8cf6a', D.sumSTC)}</div>`;
+            + `<div class="ddq-sep" title="OS 설치 = O/S · D+M 체크 건수 · 안정화 = 안정화 · 안+삭제 · 안정화(특수) 체크 건수 (줄당 한 번)"></div><div class="ddquick-bars">${env('OS 설치', D.sumOS || 0, '#56b4aa', D.sumOSC)}${env('안정화', D.sumST || 0, '#dfc562', D.sumSTC)}</div>`;
         })()}</div>
       <div class="card dd-support-v7${D.sup.length ? '' : ' bf-empty'}"><div class="bfs-h"><b>업무지원</b><span>${D.sup.length}<small>명</small></span></div>
         <div class="ddasg dd-support-grid">${tasks.concat(Object.values(D.sup.reduce((a, p) => (tasks.includes(p.task) || (a[p.task] = p.task), a), {}))).map(t => {

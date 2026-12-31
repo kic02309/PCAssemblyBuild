@@ -179,7 +179,7 @@
     S.mgAl = L; mgBadge(); mgTabN();
     if ($('#mgal')) mgAlDraw();
   }
-  const M2C = ['#2f6fe4', '#7c4dff', '#12a37a', '#e8902a', '#d6409f', '#0f9fb5', '#e5484d', '#5b6ee1'];
+  const M2C = ['#2f6fe4', '#7c4dff', '#24467f', '#e8902a', '#d6409f', '#0f9fb5', '#e5484d', '#5b6ee1'];
   const m2av = (n, g) => `<span class="m2av" style="background:${M2C[[...String(n || '')].reduce((t, c) => t + c.charCodeAt(0), 0) % M2C.length]}">${esc(String(n || '?').charAt(0))}</span>`;
   const m2bar = (v, ym) => v == null ? '-' : `<span class="m2bar ${rateCls(v, ym)}"><i style="width:${Math.max(3, Math.min(100, Math.round(v * 100)))}%"></i></span><b class="m2bv ${rateCls(v, ym)}t">${pct(v)}</b>`;
   function mgAlertsOpen() {

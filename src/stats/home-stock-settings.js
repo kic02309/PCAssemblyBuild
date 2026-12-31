@@ -136,7 +136,7 @@
 .mst-ps{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
 .mst-sl{border:1px dashed #cbd5e1;border-radius:8px;padding:9px;text-align:center;font-size:12px;color:#64748b}
 .mst-sl b{display:block;color:#1f2937;font-size:12.5px;margin-bottom:2px}
-.mst-sl.ok{border:1px solid #bbf7d0;background:#f0fdf4;color:#15803d}
+.mst-sl.ok{border:1px solid #b7c6e1;background:#edf1f8;color:#1f3f74}
 .mst-sl.u{grid-column:1/-1}
 .mst-ta{width:100%;height:90px;border:1px solid #e2e8f0;border-radius:8px;padding:8px;font-size:12px;resize:vertical}
 .mst-pv{font-size:12.5px;color:#334155;margin-top:8px;line-height:1.7}
@@ -221,7 +221,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     let SV = {}, svSeq = 0, uAll = false;   // uAll : 미회수 목록 펼침
     const chips = (rows, c, max) => `<br><small style="color:#64748b">${rows.slice().sort((x, y) => String(x[1]).localeCompare(String(y[1]), 'en', { numeric: true })).slice(0, max || rows.length).map(x => '<span style="display:inline-block;margin:2px 7px;white-space:nowrap">' + esc(x[1]) + ' ' + esc(x[0]) + ' <span style="font-weight:700;color:' + c + '">' + (+x[2] || 0) + '개</span></span>').join('')}</small>`;
     const sum = rows => rows.reduce((a, x) => a + (+x[2] || 0), 0), hm = m => m && m.at ? `${esc(m.at)}${m.by ? ' ' + esc(m.by) : ''}` : '';
-    const slot = (k, t, has, sub, m) => P.got[k] ? `<div class="mst-sl ok"><b>${t} ✓</b><span style="color:#15803d;font-weight:700">새로 붙임 · 저장 전</span><br>${sub(true)}</div>`
+    const slot = (k, t, has, sub, m) => P.got[k] ? `<div class="mst-sl ok"><b>${t} ✓</b><span style="color:#1f3f74;font-weight:700">새로 붙임 · 저장 전</span><br>${sub(true)}</div>`
       : has ? `<div class="mst-sl" style="border-style:solid;background:#f5f8fd;border-color:#c9d8ee"><b>${t}</b><span style="color:#1d63cf;font-weight:700">저장됨${hm(m) ? ' · ' + hm(m) : ''}</span><br>${sub(false)}</div>` : `<div class="mst-sl"><b>${t}</b>미입력</div>`;
     const draw = bg => {
       const D = SV.data || {}, src = (b, n) => n ? P[b] : D[b] || {}, su = n => n ? P.u : SV.unc.rows, sb = n => n ? P.b.rows : SV.bad.rows;
