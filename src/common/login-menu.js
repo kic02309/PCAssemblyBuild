@@ -119,7 +119,7 @@
     sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/></svg>',
   };
   // v37.71 : 위 메뉴 — 고른 것은 크고 굵게. 큰 글씨 자리를 미리 잡아 옆 메뉴가 안 밀림 · 누르는 순간 바로 표시(.tap)
-  const navT = t => `<span class="nt" data-t="${t}">${t}</span>`;
+  const navT = t => `<span class="nvt" data-t="${t}">${t}</span>`;
   document.addEventListener('pointerdown', e => { const b = e.target.closest && e.target.closest('.czn button'); if (!b || b.classList.contains('on')) return; $$('.czn .tap').forEach(x => x.classList.remove('tap')); b.classList.add('tap'); setTimeout(() => b.classList.remove('tap'), 1500); });
   const SIDE_VIEWS = ['education', 'dash', 'manage', 'people', 'leave', 'hr', 'settings', 'admin', 'stats', 'mfg', 'mstk', 'acc', 'goal', 'ptarget', 'setperiod', 'setrates', 'setbackup', 'setimport', 'qcr', 'qc1', 'qcp'];
   // v30.81 : 운영 설정 = 인원 현황/관리 · 월 기간·마감 · 목표 · 항목별 분 · 백업·보관함 · 엑셀 가져오기 · 통계

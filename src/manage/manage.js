@@ -135,7 +135,7 @@
     }
   }
   // v37.70 : 위쪽 다섯 줄 → 두 줄. 공통 조회 막대(다른 화면)는 그대로 두고 이 화면에서만 자리를 옮김
-  //  달 이름 = 누르면 기간 지정 · 목표 기준 = 표 머리글(현황판은 둘째 줄) · 새 자료 = 이 메뉴를 다시 누르거나 들어올 때 (30초 안은 방금 받은 것)
+  //  달 이름 = 누르면 기간 지정 · 목표 기준 = 표 머리글(현황판은 둘째 줄) · 새 자료 = 위 메뉴를 한 번 더 누를 때 · 다시 들어올 때 (30초 안은 방금 받은 것)
   function slimBar(bar, r, stale, mn) {
     const q = s => bar.querySelector(s), el = (c, h) => { const d = document.createElement('div'); d.className = c; d.innerHTML = h || ''; return d; };
     const cur = (curPeriod() || {}).ym, away = S.mMode !== 'month' || (S.manageYm && S.manageYm !== cur), custom = mn === '기간 지정', end = r.period && r.period.status === '마감';
@@ -159,6 +159,7 @@
     $$('.mb-g [data-tm]').forEach(b => (b.onclick = e => { e.stopPropagation(); if (b.classList.contains('on')) return; setTMode(b.dataset.tm); S.pc = {}; const c = S._mcache && S._mcache[S._mkey]; if (c) drawManage(c, S._mym, false); else renderManage(); }));
     $$('.mb-lg.pclk').forEach(b => (b.onclick = e => { e.stopPropagation(); go('goal'); }));
   }
+  document.addEventListener('click', e => { if (S.view === 'manage' && e.target.closest && e.target.closest('.czn button.on[data-go=manage]')) renderManage(true); });   // 켜져 있는 [월 업무현황] 메뉴를 한 번 더 누르면 새로 불러옴 ([새로고침] 단추 대신)
   document.addEventListener('click', e => { const p = document.querySelector('.mbz .czf-pop:not([hidden])'); if (p && !(e.target.closest && e.target.closest('.mb-dt'))) p.hidden = true; });   // 바깥을 누르면 닫힘
   function openUser(u, what, date, xym) {
     const tgt = { id: u.id, name: u.name, group: u.group, role: u.role };
