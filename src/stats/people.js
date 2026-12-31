@@ -61,6 +61,13 @@
     $$('[data-pt]').forEach(b => (b.onclick = () => { S.pTab = b.dataset.pt; try { sessionStorage.setItem('pTab', S.pTab); } catch (e) { } drawPeople(); }));
     if (S.pTab === 'org') drawOrg(); else drawPList();
   }
+  // v37.76 : 제목 줄에 있던 [명단 | 조직도]와 등록 수를 아래 줄로
+  function pplTop() {
+    const t = $('#pbody>.toolbar'), P = S._ppl; if (!slim() || S.view !== 'people' || !t || !P) return;
+    const h = $('#main>.ph'), c = $('.muted', h), d = $('.seg:not(.admseg)', h); if (!h || !c || !d) return;
+    h.className = 'ph ph-0'; const s = d.cloneNode(true), n = c.cloneNode(true); n.innerHTML = n.innerHTML.replace(/^명단 \d+명 · /, ''); s.classList.add('pt-s'); $$('[data-pt]', s).forEach(b => (b.onclick = () => $(`.ph [data-pt="${b.dataset.pt}"]`).click()));
+    t.prepend(s); if ($('#pcnt', t)) $('#pcnt', t).after(n); else s.after(n);
+  }
   // v28.1 : 엑셀 필터처럼 열 제목을 눌러 값 고르기 (여러 화면 공용)
   //  colFilter({ key, cols:[[k,'제목',x=>값]], base:()=>다른 조건까지 거른 목록, redraw, scope:'.표클래스' })
   function colFilter(o) {
@@ -149,6 +156,7 @@
           <td style="white-space:nowrap">${v.reg ? `<button data-vp="${esc(v.id)}" data-vn="${esc(v.name)}">비밀번호 초기화</button> ` : ''}<button class="danger" data-vd="${esc(v.name)}">빼기</button></td></tr>`).join('') || '<tr><td colspan="4" class="muted" style="padding:12px">없음</td></tr>'}</tbody></table>`) : ''}
       ${isAdm0() ? fold('acc', '사고 담당', '', '<div id="accadm"><span class="muted">사고 담당 불러오는 중…</span></div>') : ''}</div>`;
     $$('#pbody details[data-pf]').forEach(d => (d.ontoggle = () => { open[d.dataset.pf] = d.open; }));
+    pplTop();
     if ($('#accadm') && window.ACC) window.ACC.adminCard($('#accadm'));     // v28.42 : 사고 담당
     // 이름 검색은 줄을 숨기기만 함 (입력칸을 다시 그리지 않아 한글 입력이 ㄱㅏㅇ 처럼 풀리지 않음)
     const applyQ = () => {
@@ -368,6 +376,7 @@
         <aside class="og-n"><h3>조립팀 인원현황</h3>${D.sum.map(([k, n]) => `<div class="${big.includes(k) ? 'big' : ''}${n ? '' : ' z'}"><small>${k}</small><b>${n}</b></div>`).join('')}</aside></div></div>`;
     if (!view) $$('#pbody [data-n]').forEach(t => (t.onclick = () => personEdit(S._ppl.rows.find(x => x.name === t.dataset.n))));
     else if ($('#orgedit')) $('#orgedit').onclick = () => { S.pTab = 'org'; try { sessionStorage.setItem('pTab', 'org'); } catch (e) { } go('people', { tab: 'org' }); };
+    pplTop();
     $('#orgxl').onclick = orgExcel;
     if ($('#orgcfg')) $('#orgcfg').onclick = orgCfgEdit;
   }

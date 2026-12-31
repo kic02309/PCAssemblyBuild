@@ -3596,6 +3596,7 @@ html[data-theme=dark] body:has(.czn) #main .czf-v4 { border-color:var(--line)!im
 html[data-theme=dark] body:has(.czn) .mft.a b { color:#5cc3d8; } html[data-theme=dark] body:has(.czn) .mft.b b { color:#b9a6ff; } html[data-theme=dark] body:has(.czn) .mft.hand b { color:#f0a55c; } html[data-theme=dark] body:has(.czn) .mfk { color:#aab4c4; } html[data-theme=dark] body:has(.czn) .mfk.a { color:#5cc3d8; } html[data-theme=dark] body:has(.czn) .mfk.b { color:#b9a6ff; }
 @media(min-width:701px) { #main .ph-0+.pgb.acc .czf-v4 { padding:9px 14px!important;margin-bottom:10px; } #main .ph-0+.pgb.acc .acs-h { margin:-10px 0 0!important;padding:0 0 6px;line-height:16px; } }
 @media(min-width:701px) { #czfStatHost:has(>.czf-one) { padding-top:16px; } #main .czf-one .czf-extra .gmode { margin:0; } #main .czf-one .czf-actions>.sm { border:1px solid var(--line);border-radius:7px; } }
+@media(min-width:701px) { #main .ph-0+.pgb .toolbar.pl-tb { margin-top:0; } #main .ph-0+.pgb .pl-card { max-height:calc(100vh - 268px); } .pt-s { margin-right:4px; } }
 /* v37.67 : 월 업무현황 표 — 달성·미달 한 칸, 수량 이름표는 머리글에 한 번만 */
 #main table.mlist th { padding:8px 10px;white-space:nowrap; } #main table.mlist tr[data-u]>td { height:36px;box-sizing:border-box;white-space:nowrap;line-height:1.35; }
 #main table.mlist tr.ghd>td { padding:4px 12px!important;height:32px; }
@@ -10416,7 +10417,7 @@ html[data-theme=dark] .prep .tp{background:#1c2c47;color:#8ab8ff}
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v37.75';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v37.76';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -12177,7 +12178,7 @@ html[data-theme=dark] .prep .tp{background:#1c2c47;color:#8ab8ff}
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-ropair]'); if (b && S.view !== b.dataset.ropair) go(b.dataset.ropair); });
   // v37.72 : 위 메뉴에 같은 이름이 켜져 있는 화면은 큰 제목 줄을 뺌 (PC 만 · 팀장 보기와 휴대폰은 그대로 · 읽기 도구용 글자로는 남김)
   //  ph-0 = 제목뿐이라 줄 전체를 뺌 · ph-s = 단추가 함께 있어 제목만 빼고 얇은 줄로
-  const SLIM = ['mfg', 'acc', 'accpre', 'stats'];
+  const SLIM = ['mfg', 'acc', 'accpre', 'stats', 'people'];
   const slim = () => !!$('.czn') && window.innerWidth > 700 && SLIM.includes(S.view);
   const phCls = t => !slim() ? '' : /<(button|input|select)|id="/.test(t.replace(/<div class="seg ddtabs">.*?<\/div>/, '')) ? ' ph-s' : ' ph-0';
   const slimTake = (box, q) => { const h = $('#main .ph.ph-s'); if (!h || !box) return; box.append(...$$(q, h)); h.className = 'ph ph-0'; };   // 제목 줄 단추를 아래 줄로 옮김
@@ -19075,6 +19076,13 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     $$('[data-pt]').forEach(b => (b.onclick = () => { S.pTab = b.dataset.pt; try { sessionStorage.setItem('pTab', S.pTab); } catch (e) { } drawPeople(); }));
     if (S.pTab === 'org') drawOrg(); else drawPList();
   }
+  // v37.76 : 제목 줄에 있던 [명단 | 조직도]와 등록 수를 아래 줄로
+  function pplTop() {
+    const t = $('#pbody>.toolbar'), P = S._ppl; if (!slim() || S.view !== 'people' || !t || !P) return;
+    const h = $('#main>.ph'), c = $('.muted', h), d = $('.seg:not(.admseg)', h); if (!h || !c || !d) return;
+    h.className = 'ph ph-0'; const s = d.cloneNode(true), n = c.cloneNode(true); n.innerHTML = n.innerHTML.replace(/^명단 \d+명 · /, ''); s.classList.add('pt-s'); $$('[data-pt]', s).forEach(b => (b.onclick = () => $(`.ph [data-pt="${b.dataset.pt}"]`).click()));
+    t.prepend(s); if ($('#pcnt', t)) $('#pcnt', t).after(n); else s.after(n);
+  }
   // v28.1 : 엑셀 필터처럼 열 제목을 눌러 값 고르기 (여러 화면 공용)
   //  colFilter({ key, cols:[[k,'제목',x=>값]], base:()=>다른 조건까지 거른 목록, redraw, scope:'.표클래스' })
   function colFilter(o) {
@@ -19163,6 +19171,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
           <td style="white-space:nowrap">${v.reg ? `<button data-vp="${esc(v.id)}" data-vn="${esc(v.name)}">비밀번호 초기화</button> ` : ''}<button class="danger" data-vd="${esc(v.name)}">빼기</button></td></tr>`).join('') || '<tr><td colspan="4" class="muted" style="padding:12px">없음</td></tr>'}</tbody></table>`) : ''}
       ${isAdm0() ? fold('acc', '사고 담당', '', '<div id="accadm"><span class="muted">사고 담당 불러오는 중…</span></div>') : ''}</div>`;
     $$('#pbody details[data-pf]').forEach(d => (d.ontoggle = () => { open[d.dataset.pf] = d.open; }));
+    pplTop();
     if ($('#accadm') && window.ACC) window.ACC.adminCard($('#accadm'));     // v28.42 : 사고 담당
     // 이름 검색은 줄을 숨기기만 함 (입력칸을 다시 그리지 않아 한글 입력이 ㄱㅏㅇ 처럼 풀리지 않음)
     const applyQ = () => {
@@ -19382,6 +19391,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
         <aside class="og-n"><h3>조립팀 인원현황</h3>${D.sum.map(([k, n]) => `<div class="${big.includes(k) ? 'big' : ''}${n ? '' : ' z'}"><small>${k}</small><b>${n}</b></div>`).join('')}</aside></div></div>`;
     if (!view) $$('#pbody [data-n]').forEach(t => (t.onclick = () => personEdit(S._ppl.rows.find(x => x.name === t.dataset.n))));
     else if ($('#orgedit')) $('#orgedit').onclick = () => { S.pTab = 'org'; try { sessionStorage.setItem('pTab', 'org'); } catch (e) { } go('people', { tab: 'org' }); };
+    pplTop();
     $('#orgxl').onclick = orgExcel;
     if ($('#orgcfg')) $('#orgcfg').onclick = orgCfgEdit;
   }
