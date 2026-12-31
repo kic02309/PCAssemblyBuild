@@ -127,7 +127,6 @@ function draw(){const host=$('#main');if(!host||A.S.view!=='education')return;
  ${(()=>{const cm=eduCommon(monthly.map(v=>v.s));if(!cm||!(cm.t||cm.c||cm.p))return '';return `<div class="edu-common card"><span class="edu-ctag">교육 내용</span>${[cm.t,cm.c,cm.p].filter(Boolean).map(esc).join('<i>·</i>')}</div>`;})()}
  <div class="edu-board">${(()=>{const cm=eduCommon(monthly.map(v=>v.s));return monthly.map(({s,i})=>sessionCard(s,i,cm&&(cm.t||cm.c||cm.p)?cm:null)).join('');})()||`<div class="card edu-empty-month"><b>${month.replace('-','년 ')}월 교육일정이 없습니다.</b>${editor()?'[+ 회차]를 누르면 선택한 월에 교육일정을 등록할 수 있습니다.':'다른 월을 선택하거나 교육 목록을 변경해 주세요.'}</div>`}</div>
  ${editor()?'<div class="edu-note">⠿ 직원을 잡고 다른 날짜로 드래그해 이동 · 다른 달 일정은 월 이동 버튼으로 조회 · 수정 후 저장·최종 확정 시 알림 배포</div>':'<div class="edu-note">확정된 교육 일정만 표시됩니다. 알림은 교육 하루 전부터 나타납니다.</div>'}</div>`;
- if(A.pageHead.slim()){const t=$('.edu-toolbar',host),n=$('.edu-monthnav',host),c=$('.controls',n),m=$('.monthsum',n);t.prepend(c);const b=$('.edu-common',host);if(b){m.classList.add('edu-ms');b.append(m);}else $('.edu-sum',t).append(m);n.remove();}   // v37.82 : 월 이동을 위 줄에 합침
  status();
  $('#edu-prev').onclick=()=>eduSelectMonth(eduMonthShift(-1));
  $('#edu-next').onclick=()=>eduSelectMonth(eduMonthShift(1));
