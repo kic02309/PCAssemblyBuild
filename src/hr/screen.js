@@ -17,6 +17,7 @@
   const hrDefaultMonth = () => A.curPeriod()?.ym || hrMonths()[0];
   const admin = () => !!(META && META.admin);
   const ro = () => !!(META && META.ro);                                 // v28 : 보기 전용 관리자 (팀장님)
+  const slim = () => !!document.querySelector('.czn') && window.innerWidth > 700;   // v37.89 : PC 는 큰 제목을 빼고 한 줄로 (팀장 보기 · 휴대폰은 그대로)
   const superA = () => !!(META && META.superAdmin && !META.ro);
 
   function init(app) { A = app; window.addEventListener('beforeunload', e => { if (ST.dirty || ST.orderDirty) { e.preventDefault(); e.returnValue = ''; } }); }
@@ -121,8 +122,8 @@
     const tabs = admin() ? TABS_ADMIN.filter(t => !(ro() && ['data', 'cfg'].includes(t[0]))) : TABS_MGR;
     if (tab && tabs.some(t => t[0] === tab)) ST.tab = tab;
     if (!ST.tab || !tabs.some(t => t[0] === ST.tab)) ST.tab = tabs[0][0];
-    main.innerHTML = `<div class="ph"><h1>데이터 마감</h1><select id="hrMonth" style="width:auto">${monthOpts()}</select><span id="hrLock"></span>
-        <span style="flex:1"></span><span class="muted">${admin() ? '관리자' : esc(META.myParts.join(', ')) + ' · ' + esc(A.S.me.name)}</span></div>
+    main.innerHTML = `<div class="ph"><h1>데이터 마감</h1><select id="hrMonth" style="width:auto">${monthOpts()}</select><span class="hrlk"></span>
+        <span style="flex:1"></span><span class="muted">${whoTxt()}</span></div>
       <nav class="hrt" id="hrTabs">${tabs.map(([k, t]) => `<button data-hrt="${k}" class="${k === ST.tab ? 'on' : ''}">${t}</button>`).join('')}</nav>
       <div id="hrFilterHost" class="czf-hr-host"></div><div id="hrb" class="pgb hrw"></div>`;
     { const cz = document.querySelector('.czn'), nv = $('#hrTabs'); if (cz && nv) { nv.classList.add('top'); cz.replaceChildren(nv); nv.querySelectorAll('button').forEach(x => { const t = x.firstChild; if (t && t.nodeType === 3) { const z = document.createElement('span'); z.className = 'nvt'; z.dataset.t = z.textContent = t.textContent.trim(); t.replaceWith(z); } }); } }   // v28.19 : 탭 = 위 막대 세부 메뉴
@@ -138,7 +139,8 @@
     go(ST.tab);
   }
   function monthOpts() { return hrMonths().map(m => `<option value="${m}" ${m === ST.month ? 'selected' : ''}>${ymLab(m)}${(META.locks || {})[m] ? ' 🔒' : ''}</option>`).join(''); }
-  function lockChip() { const el = $('#hrLock'); if (el) el.innerHTML = (META.locks || {})[ST.month] ? '<span class="chip closed">🔒 마감</span>' : '<span class="chip open">진행중</span>'; }
+  const whoTxt = () => admin() ? '관리자' : esc(META.myParts.join(', ')) + ' · ' + esc(A.S.me.name);
+  function lockChip() { document.querySelectorAll('#main .hrlk').forEach(el => (el.innerHTML = (META.locks || {})[ST.month] ? '<span class="chip closed">🔒 마감</span>' : '<span class="chip open">진행중</span>')); }
   function refreshMonthSel() { const s = $('#hrMonth'); if (s) s.innerHTML = monthOpts(); lockChip(); }
 
   // 2026-10-21 v4: 월말데이터 조회 영역. 기간 조회는 평가자료를 읽기만 하고 입력/마감을 변경하지 않는다.
@@ -168,7 +170,9 @@
   }
   function attachHrFilter(){
     if (!window.CZFilterV4 || !META || !$('#hrFilterHost')) return;
-    if (!['overview', 'eval', 'mypart', 'att'].includes(ST.tab)) {
+    const hd = $('#hrMonth') && $('#hrMonth').closest('.ph'), bared = ['overview', 'eval', 'mypart', 'att'].includes(ST.tab);
+    if (hd && slim()) hd.className = 'ph ' + (bared ? 'ph-0' : 'ph-s');
+    if (!bared) {
       $('#hrFilterHost').innerHTML = '';
       const monthSelect = $('#hrMonth'); if (monthSelect) monthSelect.style.display = '';
       return;
@@ -177,7 +181,7 @@
     const allowAll = admin() && ['overview', 'att'].includes(ST.tab);
     const current=ST.hrv4mode||'귀속월';
     const bar=window.CZFilterV4.mount($('#hrFilterHost'),{
-      id:'hr',modes:['귀속월','3개월','6개월','연간'],mode:current,
+      id:'hr',one:slim(),extra:slim()?'<span class="hrlk"></span>'+(admin()?'':'<span class="muted">'+whoTxt()+'</span>'):'',modes:['귀속월','3개월','6개월','연간'],mode:current,
       label: ST.hrRange ? ST.hrRange.from+' ~ '+ST.hrRange.to : ST.month,
       todayLabel:'이번 달',onToday:async()=>{if(!(await guard()))return;const seq=ST.tseq;await A.refreshWorkPeriods();if(A.S.view!=='hr'||seq!==ST.tseq)return;const m=hrDefaultMonth();if(!m)return;ST.hrv4mode='귀속월';ST.hrRange=null;ST.month=m;ST.sel=null;refreshMonthSel();await autoSync(m);if(A.S.view==='hr'&&seq===ST.tseq)go(ST.tab);},
       groups: (allowAll ? [{label:'전체 그룹',value:'*'}] : []).concat(parts.map(g=>({label:g,value:g}))),selected:hrFilterPart()||(allowAll?'*':''),
@@ -204,6 +208,7 @@
         $('#czfHrApply').onclick=()=>applyHrNameSearch($('#czfHrKeyword').value);}},
       onError:e=>toast(e.message,true)
     });
+    lockChip();
     if(ST.hrv4keyword){const b=bar.querySelector('[data-czf-detail]');if(b)b.click();}
     const old=$('#hrMonth');if(old)old.style.display='none';
   }
