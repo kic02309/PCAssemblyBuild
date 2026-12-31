@@ -372,12 +372,13 @@
     };
     return `<div class="card ddnotes ddfeedback"><h3 class="ddh">특이사항 · 업무 피드백<small>${esc(dLabel(r.date))} 기준 · 그룹업무관리 작성 내용 · 읽기 전용</small></h3>${r.feedbackVersion===1?((r.feedbacks||[]).map(n=>row(n)).join('')||'<div class="muted">해당 업무일에 작성된 피드백이 없습니다.</div>'):'<div class="warn">피드백 연동용 v28.97 SQL을 먼저 적용해 주세요.</div>'}${(r.notes||[]).length?`<details class="ddlegacy"><summary>이전 일일 특이사항 ${(r.notes||[]).length}건 · 보존 기록</summary>${r.notes.map(n=>row(n,true)).join('')}</details>`:''}</div>`;
   }
+  const ddHead = h => $('.czn') && window.innerWidth > 700 ? h.replace('class="ph"', 'class="ph ph-0"') : h;   // v37.90 : PC 는 위 메뉴에 이름이 있어 큰 제목 줄을 뺌 (팀장 보기 · 휴대폰은 그대로)
   async function renderDash(requestedDate) {
     const main = $('#main'), staff = !isMgrUser();
     if (S._ddDateToday !== S.today) { S.ddDate = null; S._ddDateToday = S.today; }
     if (requestedDate && /^\d{4}-\d{2}-\d{2}$/.test(requestedDate)) S.ddDate = requestedDate > S.today ? S.today : requestedDate;
     if (!isMgrUser() && S.ddDate && !ddQuickDates(S.today).includes(S.ddDate)) S.ddDate = null;
-    main.innerHTML = pageHead('일일 업무현황', dailyTabs('dash'), '') + '<div class="pgb" id="ddb"><div class="muted" style="padding:30px">불러오는 중…</div></div>';
+    main.innerHTML = ddHead(pageHead('일일 업무현황', dailyTabs('dash'), '')) + '<div class="pgb" id="ddb"><div class="muted" style="padding:30px">불러오는 중…</div></div>';
     bindDailyTabs();
     const seq = S.ddSeq = (S.ddSeq || 0) + 1, tk = S.token;
     let r, lv = null;
@@ -573,10 +574,10 @@
     const canNote = p => !staff && !isRO() && (isAdm() || mine.includes(p.grp));
     const canLine = !staff && !isRO() && (isAdm() || mine.includes('라인'));
     const dl = r.date, isPrev = dl === r.prevWork;
-    const head = pageHead('일일 업무현황', dailyTabs('dash') + `<div class="ddnav">${staff ? '' : `<button id="ddp" title="전 날">◀</button>`}<b>${dl.slice(0, 4)}년 ${+dl.slice(5, 7)}월 ${+dl.slice(8)}일 (${C.WD[new Date(dl + 'T00:00:00').getDay()]})</b>
+    const head = ddHead(pageHead('일일 업무현황', dailyTabs('dash') + `<div class="ddnav">${staff ? '' : `<button id="ddp" title="전 날">◀</button>`}<b>${dl.slice(0, 4)}년 ${+dl.slice(5, 7)}월 ${+dl.slice(8)}일 (${C.WD[new Date(dl + 'T00:00:00').getDay()]})</b>
         ${staff ? '' : `<button id="ddn" title="다음 날" ${dl >= r.today ? 'disabled' : ''}>▶</button><input type="date" id="ddd" value="${dl}" max="${r.today}">`}
         ${isPrev ? '<span class="chip open">전 근무일</span>' : staff ? '' : '<button id="ddprev" class="sm">전 근무일로</button>'}${r.satDuty?.length ? '<span class="chip open">토요근무</span>' : r.workday ? '' : '<span class="chip closed">휴일</span>'}<span class="chip asmc hide" id="ddasmc"></span></div>`,
-      '');   // v35.02 : 버튼은 현황 브리핑 안으로 (업무배정 → 출근 카드 · 조립 야근 → 제목 줄 · 엑셀 숨김)
+      ''));   // v35.02 : 버튼은 현황 브리핑 안으로 (업무배정 → 출근 카드 · 조립 야근 → 제목 줄 · 엑셀 숨김)
     const att = D.total - D.off.length;
     const kinds = ['연차', '병가', '경조', '출산', '대체', '육아', '훈련'];
     const tasks = r.tasks || [];
