@@ -229,6 +229,7 @@
         onMode:m=>{Z.mode=m;Z.range=null;if(m==='월간'){Z.ym=(Z.ym||ymOf(today));Z.year=Z.ym.slice(0,4);}else Z.ym='';render(main);},
         onRange:(from,to)=>{Z.mode='기간 지정';Z.range={from,to};Z.year=to.slice(0,4);Z.ym='';render(main);},
         onGroup:g=>{Z.fg=window.CZFilterV4.toggle(Z.fg,g).join(',');render(main);},
+        noSearch:!self&&!!document.querySelector('.czn'),   // v37.91 : 오른쪽 사고 검색 칸의 [검색]과 겹침
         onSearch:()=>{const q=$('#acq');if(q)Z.q=q.value;render(main);},
         onReset:()=>{Z.mode='월간';Z.range=null;Z.ym=ymOf(today);Z.year=Z.ym.slice(0,4);Z.fg='';Z.fk='';Z.q='';Z.nameQ='';Z.detail=false;render(main);},
         onDetail:(D.staff || []).length ? null : (on=>{Z.detail=on;const orig=$('.accbar',main);if(orig)orig.classList.toggle('czf-expanded',on);}),

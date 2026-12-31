@@ -417,7 +417,7 @@
         onRange:(from,to)=>{const val=x=>V0.unit==='week'?monOf(x):V0.unit==='quarter'?qOf(x):V0.unit==='year'?x.slice(0,4):x;
           V0.custom={a:val(from),b:val(to)};V0.anchor=null;renderStats();},
         onGroup:g=>{V0.grp=window.CZFilterV4.toggle(V0.grp,g);renderStats();},
-        onSearch:()=>stLoad(),onReset:()=>{V0.unit='month';V0.anchor=null;V0.custom=null;V0.grp=[];V0.sel=[];V0.details=false;renderStats();},
+        noSearch:!!$('.czn'),onSearch:()=>stLoad(),onReset:()=>{V0.unit='month';V0.anchor=null;V0.custom=null;V0.grp=[];V0.sel=[];V0.details=false;renderStats();},
         onDetail:on=>{V0.details=on;const old=$('.stpick',main);if(old)old.style.display=on?'':'none';},onError:e=>toast(e.message,true),extra:goalBar(null,true)
       });
       bindGoalBar(()=>renderStats());
@@ -465,6 +465,7 @@
         }); }); });
     D.agg = rows;
   }
+  document.addEventListener('click', e => { if (S.view === 'stats' && e.target.closest && e.target.closest('.czn button.on[data-go=stats]')) go('stats'); });   // v37.91 : 켜져 있는 [통계] 메뉴를 한 번 더 누르면 새로 불러옴 (월 업무현황과 같음)
   async function stLoad() {
     const V = stState(), { keys, prevKeys } = stKeys(V), P = (V.data && V.data.periods) || S.periods || [];
     const all = prevKeys.concat(keys), rs = all.map(k => stRange(V.unit, k, P));

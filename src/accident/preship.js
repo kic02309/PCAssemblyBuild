@@ -118,7 +118,7 @@
       },
       onMode: m => { const was = Z.mode; if (m === was) return; Z.wasDay = false; Z.mode = m; Z.range = null; if (was === '일간') { Z.ym = ymOf(Z.day); Z.year = Z.ym.slice(0, 4); } if (m === '일간') { if (was === '월간' && Z.data && Z.data.items.length) Z.day = Z.data.items.map(r => r.d).sort().pop(); else Z.day = Z.data && Z.data.last || today(); return go(); } if (m === '월간' && (Z.ym || '').slice(0, 4) !== Z.year) Z.ym = ymOf(today()); go(); },
       onRange: (from, to) => { if (to > L) to = L; if (from > to) from = to; Z.mode = '기간 지정'; Z.range = { from, to }; Z.year = to.slice(0, 4); go(); },
-      onSearch: () => run(), onReset: () => { Z.mode = '일간'; Z.day = D.last || today(); Z.range = null; Z.ym = ymOf(today()); Z.year = Z.ym.slice(0, 4); Z.fk = Z.fc = Z.fs = ''; Z.st = false; Z.q = ''; go(); },
+      noSearch: !!document.querySelector('.czn'), onSearch: () => run(), onReset: () => { Z.mode = '일간'; Z.day = D.last || today(); Z.range = null; Z.ym = ymOf(today()); Z.year = Z.ym.slice(0, 4); Z.fk = Z.fc = Z.fs = ''; Z.st = false; Z.q = ''; go(); },
       actions: btns, onError: e => A.toast(e.message, true),
       extra: `<div class="acc-top-search" role="search" aria-label="선출고 검색"><label for="acc-quick-q">선출고 검색</label><input id="acc-quick-q" type="search" placeholder="주문번호 · AS번호 · 부품" value="${esc(Z.q)}" autocomplete="off"><button type="button" id="acc-quick-submit">검색</button><button type="button" id="acc-quick-clear">지우기</button><span class="acc-quick-status" role="status">조회 ${rows.length}건 / 전체 ${all0.length}건</span></div>`
     });
