@@ -817,7 +817,7 @@
           const d0 = new Date(), t0 = fcFmt(d0.getHours() * 60 + d0.getMinutes());
           try { await api('fc', { op: 'save', early: true, s: { t: t0, early: true, cards: R0.cards.length }, r: { outTot: R0.outTot, procTot: R0.procTot, out: R0.out, proc: R0.proc, cards: R0.cards, people: R0.people, miss: [] } }); } catch (e) { return toast('저장 실패 : ' + e.message, true); }
           S.fc.early = (S.fc.early || 0) + 1; $('#fcraw', bg).value = ''; const pv0 = S.fc.prev || null; S.fc.prev = fcPrevOf(R0.cards, t0);
-          $('#fcout', bg).innerHTML = `<div class="fcwarn" style="background:#dde4f1;border-color:#b7c6e1;color:#24477f">✅ ${t0} 상황판 기록 저장 (주문 ${R0.cards.length}건) · 오늘 ${S.fc.early}번째<br><small>예측은 ${esc(fcCfg().open)}부터 보여 드립니다. 오전 기록은 시간대별 처리량 분석에 쓰입니다. 1시간마다 붙여넣어 주세요.</small></div>` + fcBoardHtml(R0.cards, pv0, fcHm(t0));
+          $('#fcout', bg).innerHTML = `<div class="fcwarn" style="background:#d3ddee;border-color:#b7c6e1;color:#1f3f74">✅ ${t0} 상황판 기록 저장 (주문 ${R0.cards.length}건) · 오늘 ${S.fc.early}번째<br><small>예측은 ${esc(fcCfg().open)}부터 보여 드립니다. 오전 기록은 시간대별 처리량 분석에 쓰입니다. 1시간마다 붙여넣어 주세요.</small></div>` + fcBoardHtml(R0.cards, pv0, fcHm(t0));
           const el0 = $('#fcchip'); if (el0) el0.outerHTML = fcChipHtml(); return;
         }
         if (!raw.trim()) { if (raw2) return $('#fcgo2', bg).onclick(); return toast('관리툴 화면을 붙여 넣으세요', true); }

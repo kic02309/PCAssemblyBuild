@@ -10,7 +10,7 @@
     // v34.87 : 팝업 간소화 — 본인 상태 크게 · 그룹별 한 줄(펼치기 없음) · 수당은 끝나는 시각별 묶음
     const GO = ['1그룹', '2그룹', '3그룹', '4그룹', '라인', '제조', '안정화', '지원', '출력', '영상'], go = g => (GO.indexOf(g) + 1) || 99;
     const lines = list => { const B = {}; list.forEach(p => (B[p[1] || '기타'] = B[p[1] || '기타'] || []).push(p[0])); return Object.keys(B).sort((a, b) => go(a) - go(b)).map(g => `<div class="gl"><b style="color:${C[g] || '#64748b'}">● ${esc(g)}</b><div>${B[g].map(n => n === me ? `<em>${esc(n)}</em>` : esc(n)).join(' · ')}</div></div>`).join(''); };
-    const HC = { 12: ['#e0f2fe', '#0369a1'], 13: ['#e0e7ff', '#3730a3'], 14: ['#dde4f1', '#24477f'], 15: ['#fef3c7', '#b45309'], 16: ['#ffedd5', '#c2410c'], 17: ['#ffe4e6', '#be123c'], 18: ['#ede9fe', '#6d28d9'] };
+    const HC = { 12: ['#e0f2fe', '#0369a1'], 13: ['#e0e7ff', '#3730a3'], 14: ['#d3ddee', '#1f3f74'], 15: ['#fef3c7', '#b45309'], 16: ['#ffedd5', '#c2410c'], 17: ['#ffe4e6', '#be123c'], 18: ['#ede9fe', '#6d28d9'] };
     const hs = Array.from(new Set(x.pay.map(p => +p[2]))).sort((a, b) => a - b);
     const myG = (x.duty.concat(x.pay).find(p => p[0] === me) || [])[1] || (S.me.grp || '');
     const bg = document.createElement('div'); bg.className = 'modal-bg';

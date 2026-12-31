@@ -277,7 +277,7 @@
       const lt = A.$('#lvt'); if (lt) { lt.textContent = '이번 주'; lt.onclick = () => { L.spD = null; drawSatPay(); }; }
       ['spper', 'spdays', 'spxl'].forEach(i => { const x = A.$('#' + i); if (x) x.remove(); });
       let cp = A.$('#spchip'); if (!cp && lt) { cp = document.createElement('span'); cp.id = 'spchip'; const rt = A.$('#spright'); if (rt) rt.prepend(cp); else lt.after(cp); }
-      if (cp) { cp.className = 'chip'; cp.style.cssText = r.conf ? 'background:#dde4f1;color:#24477f' : ''; cp.textContent = r.conf ? `✔ 최종 확정 (${r.confBy || ''})` : me.adm || (me.mg || []).length ? '조사중 · 확정 전까지 수정 가능' : '보기 전용'; }
+      if (cp) { cp.className = 'chip'; cp.style.cssText = r.conf ? 'background:#d3ddee;color:#1f3f74' : ''; cp.textContent = r.conf ? `✔ 최종 확정 (${r.confBy || ''})` : me.adm || (me.mg || []).length ? '조사중 · 확정 전까지 수정 가능' : '보기 전용'; }
       if (me.adm) spModeBtn(false); }
     { const nl = A.$('.spnl', el), sm = A.$('.spsum', el), lg = A.$('.splg', el);   // v34.78 : 특이사항 = 오른쪽 패널 아래 · 안내 = 제목 줄 ⓘ
       if (nl && sm) sm.appendChild(nl);
@@ -344,7 +344,7 @@
       const lt = A.$('#lvt'); if (lt) { lt.textContent = '오늘'; lt.onclick = () => { L.otD = null; drawOt(); }; }
       ['spper', 'spdays', 'spxl'].forEach(i => { const x = A.$('#' + i); if (x) x.remove(); });
       let cp = A.$('#spchip'); if (!cp && lt) { cp = document.createElement('span'); cp.id = 'spchip'; const rt = A.$('#spright'); if (rt) rt.prepend(cp); else lt.after(cp); }
-      if (cp) { cp.className = 'chip'; cp.style.cssText = r.conf ? 'background:#dde4f1;color:#24477f' : ''; cp.textContent = r.conf ? `✔ 최종 확정 (${r.confBy || ''}) · 개인 야근 · 식사 자동 반영` : me.adm || (me.mg || []).length ? '조사중 · 확정 전까지 수정 가능' : '보기 전용'; cp.title = '고르면 바로 자동 저장 · 20:30부터 간식 대상(자동 집계) · 관리자가 최종 확정하면 각자 업무데이터의 야근 · 식사가 조사대로 들어갑니다 (개인이 넣은 값도 조사 값으로 고침)'; }
+      if (cp) { cp.className = 'chip'; cp.style.cssText = r.conf ? 'background:#d3ddee;color:#1f3f74' : ''; cp.textContent = r.conf ? `✔ 최종 확정 (${r.confBy || ''}) · 개인 야근 · 식사 자동 반영` : me.adm || (me.mg || []).length ? '조사중 · 확정 전까지 수정 가능' : '보기 전용'; cp.title = '고르면 바로 자동 저장 · 20:30부터 간식 대상(자동 집계) · 관리자가 최종 확정하면 각자 업무데이터의 야근 · 식사가 조사대로 들어갑니다 (개인이 넣은 값도 조사 값으로 고침)'; }
       if (me.adm) otModeBtn(false);
       if (me.fadm && A.asmModal) { let ob = A.$('#otasm'); if (!ob) { ob = document.createElement('button'); ob.id = 'otasm'; ob.className = 'otasm'; const rt = A.$('#spright'); if (rt) rt.prepend(ob); }   // v35.35 : 공식 야근(조립 야근) = 일일 현황에서 옮김
         const show = m => { ob.textContent = m ? `🌙 공식 야근 ${m}분` : '🌙 공식 야근 등록'; ob.classList.toggle('on', !!m); };
