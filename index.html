@@ -9710,6 +9710,7 @@ html[data-theme=dark] .hr-hi{color:#82b2ff!important}html[data-theme=dark] .hr-m
         onMode:m=>{Z.mode=m;Z.range=null;if(m==='월간'){Z.ym=(Z.ym||ymOf(today));Z.year=Z.ym.slice(0,4);}else Z.ym='';render(main);},
         onRange:(from,to)=>{Z.mode='기간 지정';Z.range={from,to};Z.year=to.slice(0,4);Z.ym='';render(main);},
         onGroup:g=>{Z.fg=window.CZFilterV4.toggle(Z.fg,g).join(',');render(main);},
+        noSearch:!self&&!!document.querySelector('.czn'),   // v37.91 : 오른쪽 사고 검색 칸의 [검색]과 겹침
         onSearch:()=>{const q=$('#acq');if(q)Z.q=q.value;render(main);},
         onReset:()=>{Z.mode='월간';Z.range=null;Z.ym=ymOf(today);Z.year=Z.ym.slice(0,4);Z.fg='';Z.fk='';Z.q='';Z.nameQ='';Z.detail=false;render(main);},
         onDetail:(D.staff || []).length ? null : (on=>{Z.detail=on;const orig=$('.accbar',main);if(orig)orig.classList.toggle('czf-expanded',on);}),
@@ -10271,7 +10272,7 @@ html[data-theme=dark] .prep .tp{background:#1c2c47;color:#8ab8ff}
       },
       onMode: m => { const was = Z.mode; if (m === was) return; Z.wasDay = false; Z.mode = m; Z.range = null; if (was === '일간') { Z.ym = ymOf(Z.day); Z.year = Z.ym.slice(0, 4); } if (m === '일간') { if (was === '월간' && Z.data && Z.data.items.length) Z.day = Z.data.items.map(r => r.d).sort().pop(); else Z.day = Z.data && Z.data.last || today(); return go(); } if (m === '월간' && (Z.ym || '').slice(0, 4) !== Z.year) Z.ym = ymOf(today()); go(); },
       onRange: (from, to) => { if (to > L) to = L; if (from > to) from = to; Z.mode = '기간 지정'; Z.range = { from, to }; Z.year = to.slice(0, 4); go(); },
-      onSearch: () => run(), onReset: () => { Z.mode = '일간'; Z.day = D.last || today(); Z.range = null; Z.ym = ymOf(today()); Z.year = Z.ym.slice(0, 4); Z.fk = Z.fc = Z.fs = ''; Z.st = false; Z.q = ''; go(); },
+      noSearch: !!document.querySelector('.czn'), onSearch: () => run(), onReset: () => { Z.mode = '일간'; Z.day = D.last || today(); Z.range = null; Z.ym = ymOf(today()); Z.year = Z.ym.slice(0, 4); Z.fk = Z.fc = Z.fs = ''; Z.st = false; Z.q = ''; go(); },
       actions: btns, onError: e => A.toast(e.message, true),
       extra: `<div class="acc-top-search" role="search" aria-label="선출고 검색"><label for="acc-quick-q">선출고 검색</label><input id="acc-quick-q" type="search" placeholder="주문번호 · AS번호 · 부품" value="${esc(Z.q)}" autocomplete="off"><button type="button" id="acc-quick-submit">검색</button><button type="button" id="acc-quick-clear">지우기</button><span class="acc-quick-status" role="status">조회 ${rows.length}건 / 전체 ${all0.length}건</span></div>`
     });
@@ -10452,7 +10453,7 @@ html[data-theme=dark] .prep .tp{background:#1c2c47;color:#8ab8ff}
  * ============================================================ */
 (function () {
   'use strict';
-  const APP_VER = 'v37.90';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
+  const APP_VER = 'v37.91';   // 화면 버전 (로그인 화면 · 왼쪽 위 로고에 표시)
   const C = window.Core;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -12157,7 +12158,7 @@ html[data-theme=dark] .prep .tp{background:#1c2c47;color:#8ab8ff}
     if (view === 'home') return renderRoHome();
     if (view === 'mfg') { $('#proxy').innerHTML = ''; return isManager() ? renderMfg(true) : go('dash'); }
     if (['setperiod', 'setrates', 'setbackup', 'setimport'].includes(view)) return (SET_SECS().find(x => x[0] === view) || [])[2] ? renderSettings(view) : go('dash');
-    if (view === 'stats') return can('stats') ? renderStats() : go('dash');
+    if (view === 'stats') { if (S.stv && $('.czn')) S.stv.key = ''; return can('stats') ? renderStats() : go('dash'); }   // v37.91 : 통계 메뉴를 다시 누르거나 돌아오면 새 자료 (1분 안은 받은 것)
     if (view === 'admin') return canHub() ? renderAdminHub() : go('settings');
     if (view === 'goal') return isAdm0() && !isRO() ? renderGoal() : go('dash');          // v28.51 : 팀 목표 · 달성 기준 (관리자만)
     if (view === 'ptarget') return isManager() && !isRO() ? renderPTarget() : go('dash');   // v28.51 : 개인 목표 (관리자 · 매니저)
@@ -17726,7 +17727,7 @@ html[data-theme=dark] .prep .tp{background:#1c2c47;color:#8ab8ff}
         onRange:(from,to)=>{const val=x=>V0.unit==='week'?monOf(x):V0.unit==='quarter'?qOf(x):V0.unit==='year'?x.slice(0,4):x;
           V0.custom={a:val(from),b:val(to)};V0.anchor=null;renderStats();},
         onGroup:g=>{V0.grp=window.CZFilterV4.toggle(V0.grp,g);renderStats();},
-        onSearch:()=>stLoad(),onReset:()=>{V0.unit='month';V0.anchor=null;V0.custom=null;V0.grp=[];V0.sel=[];V0.details=false;renderStats();},
+        noSearch:!!$('.czn'),onSearch:()=>stLoad(),onReset:()=>{V0.unit='month';V0.anchor=null;V0.custom=null;V0.grp=[];V0.sel=[];V0.details=false;renderStats();},
         onDetail:on=>{V0.details=on;const old=$('.stpick',main);if(old)old.style.display=on?'':'none';},onError:e=>toast(e.message,true),extra:goalBar(null,true)
       });
       bindGoalBar(()=>renderStats());
@@ -17774,6 +17775,7 @@ html[data-theme=dark] .prep .tp{background:#1c2c47;color:#8ab8ff}
         }); }); });
     D.agg = rows;
   }
+  document.addEventListener('click', e => { if (S.view === 'stats' && e.target.closest && e.target.closest('.czn button.on[data-go=stats]')) go('stats'); });   // v37.91 : 켜져 있는 [통계] 메뉴를 한 번 더 누르면 새로 불러옴 (월 업무현황과 같음)
   async function stLoad() {
     const V = stState(), { keys, prevKeys } = stKeys(V), P = (V.data && V.data.periods) || S.periods || [];
     const all = prevKeys.concat(keys), rs = all.map(k => stRange(V.unit, k, P));
@@ -27628,7 +27630,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     ${opts.range?wrapButton('▣ 기간 지정','czf-btn outline'+(mode==='기간 지정'?' on':''),'data-czf-range'):''}
     <span class="czf-spacer"></span><div class="czf-actions">
     ${opts.actions?opts.actions.map((a,i)=>wrapButton(clean(a.label),'czf-btn outline',`data-czf-action="${i}"`)).join(''):''}
-    ${wrapButton('검색','czf-btn blue','data-czf-search')}${wrapButton('↻ 초기화','czf-btn outline','data-czf-reset')}
+    ${opts.noSearch?'':wrapButton('검색','czf-btn blue','data-czf-search')}${wrapButton('↻ 초기화','czf-btn outline','data-czf-reset')}
     </div>${opts.extra?'<div class="czf-extra">'+opts.extra+'</div>':''}</div><div class="czf-line"><span class="czf-caption">그룹</span><div class="czf-groups">${ghtml}</div>${opts.onDetail?wrapButton('상세보기 ▾','czf-btn outline','data-czf-detail'):''}</div>
     ${opts.range?`<div class="czf-pop" hidden><div class="czf-pophead">조회 기간 지정</div><div class="czf-popdates"><label>시작${opts.range.type==='month'?'월':'일'}<input data-czf-from type="${opts.range.type||'date'}" value="${clean(opts.range.from)}"></label><span style="padding-bottom:7px;color:var(--sub)">~</span><label>종료${opts.range.type==='month'?'월':'일'}<input data-czf-to type="${opts.range.type||'date'}" value="${clean(opts.range.to)}"></label></div><div class="czf-note">${clean(opts.range.note||'선택한 기간의 자료를 조회합니다.')}</div><div class="czf-popacts">${wrapButton('취소','czf-btn outline','data-czf-close')}${wrapButton('기간 적용','czf-btn blue','data-czf-apply')}</div></div>`:''}
     <div class="czf-detail" data-czf-detail-box></div>`;

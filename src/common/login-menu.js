@@ -440,7 +440,7 @@
     if (view === 'home') return renderRoHome();
     if (view === 'mfg') { $('#proxy').innerHTML = ''; return isManager() ? renderMfg(true) : go('dash'); }
     if (['setperiod', 'setrates', 'setbackup', 'setimport'].includes(view)) return (SET_SECS().find(x => x[0] === view) || [])[2] ? renderSettings(view) : go('dash');
-    if (view === 'stats') return can('stats') ? renderStats() : go('dash');
+    if (view === 'stats') { if (S.stv && $('.czn')) S.stv.key = ''; return can('stats') ? renderStats() : go('dash'); }   // v37.91 : 통계 메뉴를 다시 누르거나 돌아오면 새 자료 (1분 안은 받은 것)
     if (view === 'admin') return canHub() ? renderAdminHub() : go('settings');
     if (view === 'goal') return isAdm0() && !isRO() ? renderGoal() : go('dash');          // v28.51 : 팀 목표 · 달성 기준 (관리자만)
     if (view === 'ptarget') return isManager() && !isRO() ? renderPTarget() : go('dash');   // v28.51 : 개인 목표 (관리자 · 매니저)
