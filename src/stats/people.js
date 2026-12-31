@@ -199,7 +199,7 @@
     const fullA = isAdm0() && !isRO(), locked = isRO() || (!isAdm0() && !!(a && a.role !== '일반'));   // v28 : 보기 전용 · 추가 권한 매니저
     const opt = (list, val, blank) => (blank ? '<option value=""></option>' : '') + list.concat(val && !list.includes(val) ? [val] : []).map(o => `<option ${o === (val || '') ? 'selected' : ''}>${esc(o)}</option>`).join('');
     // v37.66 : 수정 창 — 조직도 · 연차 토요 · 월말데이터를 한 화면에, 한 줄에 두 칸. 계정은 항목이 많아 탭으로. 입력 id · 저장 내용은 그대로
-    const fld = (label, body, help, c) => `<div class="fld${c ? ' ' + c : ''}"><label>${label}</label>${body}${help ? `<small>${help}</small>` : ''}</div>`;
+    const fld = (label, body, help, c) => `<div class="fld${c ? ' ' + c : ''}"><label>${label}${help ? ` <small>${help}</small>` : ''}</label>${body}</div>`;
     const inp = (id, label, val, help, at, c) => fld(label, `<input id="${id}" value="${esc(val == null ? '' : val)}" autocomplete="off"${at ? ' ' + at : ''}>`, help, c);
     const sel = (id, label, list, val, help) => fld(label, `<select id="${id}">${opt(list, val, true)}</select>`, help);
     const acS = !x ? null : !a ? ['미등록', 'wait'] : a.nopin ? ['비번 없음', 'bad'] : a.tmp ? ['임시 비번', 'tmp'] : null;
@@ -208,20 +208,20 @@
       <div class="seg pe-tb"><button data-tb="base" class="on">인원 정보</button><button data-tb="acct">계정 · 권한${acS ? ` <span class="pl-c ${acS[1]}">${acS[0]}</span>` : ''}</button></div>
       <div data-pane="base" class="pe-g">
         <section class="pe-s"><h4>기본 <small>조직도</small></h4><div class="pe-f">
-          ${inp('p_name', '이름', v.disp || v.name, '관리툴에 있는 이름 그대로')}${inp('p_empno', '사번', v.empno)}
+          ${inp('p_name', '이름', v.disp || v.name, '관리툴 이름 그대로')}${inp('p_empno', '사번', v.empno)}
           ${sel('p_grp', '그룹', P.groups, v.grp)}${sel('p_job', '세부직무', ['조립', '지원', '안정', '출력', '영상'], v.job)}
           ${sel('p_title', '직책', ['팀장', '매니저', '파트장', '사원'], v.title)}${sel('p_rank', '직급', ['팀장', '매니저', '사원', '계약직'], v.rank)}
           ${sel('p_level', '레벨', LV, v.level)}${inp('p_seq', '순번', v.seq, '조직도 안 순서')}
-          ${fld('상태', `<select id="p_status" hidden>${opt(['육아', '계약', '병가', '사고처리'], v.status, true)}</select><div class="pe-st" role="group" aria-label="상태"></div>`, '', 'w2')}</div>
+          ${fld('상태', `<select id="p_status" hidden>${opt(['육아', '계약', '병가', '사고처리'], v.status, true)}</select><div class="pe-st" role="group" aria-label="상태"></div>`, '', 'w2')}
+          <div class="pe-hint w2" hidden></div></div>
           <div class="note">그룹 변경은 현황·연차·월말데이터에 바로 반영. 이름 변경 시 계정·기록 이름도 바뀝니다.</div></section>
         <div class="pe-r"><section class="pe-s"><h4>연차 · 토요</h4><div class="pe-f">
-          <div class="pe-hint w2" hidden></div>
           ${sel('p_off', '토요제외', ['직무제외', '계약', '육아휴직', '병가', '근무제외'], v.sat_off)}${sel('p_lvg', '연차 등급', P.lvGrades, v.lv_grade, '토요근무 배정 기준')}
           <label class="dck w2"><input type="checkbox" id="p_sat" ${v.in_roster !== false ? 'checked' : ''}><span><b>토요 명단에 포함</b><small>끄면 토요근무 배정 · 연차 인원표에서 빠짐</small></span></label>
-          ${inp('p_grant', '연차 부여일수', v.grant_days)}${inp('p_memo', '메모', v.memo, '관리자만 봄 · 200자까지', 'maxlength="200"')}</div></section>
+          ${inp('p_grant', '연차 부여일수', v.grant_days)}${inp('p_memo', '메모', v.memo, '관리자만 · 200자까지', 'maxlength="200"')}</div></section>
         <section class="pe-s"><h4>월말데이터</h4>${P.hrOn ? '' : '<div class="note">월말데이터 자료 전입니다. 이 값은 가져온 뒤 반영됩니다.</div>'}<div class="pe-f">
           <label class="dck w2"><input type="checkbox" id="p_hru" ${v.hr_use !== false ? 'checked' : ''}><span><b>월말데이터 대상</b><small>끄면 목록에서 빠짐 (기록은 남음)</small></span></label>
-          ${sel('p_hrg', '레벨 (목표수량)', P.hrGrades, v.hr_grade)}${inp('p_alias', '원본이름', v.hr_alias, '업무데이터 이름이 다를 때')}
+          ${sel('p_hrg', '레벨 (목표수량)', P.hrGrades, v.hr_grade)}${inp('p_alias', '원본이름', v.hr_alias, '이름이 다를 때')}
           ${inp('p_hnote', '비고', v.hr_note, '100자까지', 'maxlength="100"', 'w2')}</div>
           <div class="note">파트는 그룹(${esc(v.grp || '-')})을 따릅니다. 담당 매니저는 [데이터 마감 → 기준 · 명단 → 파트]에서 정합니다.</div></section></div>
       </div>
@@ -285,8 +285,8 @@
       const paint = () => {
         stB.innerHTML = [...stS.options].map(o => `<button type="button" data-st="${esc(o.value)}" class="${o.value === stS.value ? 'on' : ''}${['육아', '병가', '사고처리'].includes(o.value) ? ' off' : ''}" aria-pressed="${o.value === stS.value}"${locked ? ' disabled' : ''}>${esc(o.value || '없음')}</button>`).join('');
         $$('[data-st]', stB).forEach(b => (b.onclick = () => { stS.value = b.dataset.st; stS.dispatchEvent(new Event('change', { bubbles: true })); $('[data-st].on', stB).focus(); }));
-        const W = want(); hint.hidden = !W.length;
-        hint.innerHTML = !W.length ? '' : `<span>${stS.value ? `상태는 <b>${esc(stS.value)}</b>인데 아래 값이 달라요.` : '상태를 비웠는데 예전 값이 남아 있어요.'}</span>` + W.map((q, i) => `<button type="button" data-fx="${i}">${q[2]} → ${esc(q[1] || '비우기')}</button>`).join('');
+        const W = want(); hint.hidden = !W.length; ['#p_off', '#p_lvg'].forEach(k => $(k, bg).classList.toggle('pe-no', W.some(q => q[0] === $(k, bg))));
+        hint.innerHTML = !W.length ? '' : `<span>${stS.value ? `상태는 <b>${esc(stS.value)}</b>인데 ${W.map(q => q[2]).join(' · ')} 값이 달라요.` : '상태를 비웠는데 예전 값이 남아 있어요.'}</span>` + W.map((q, i) => `<button type="button" data-fx="${i}">${q[2]} → ${esc(q[1] || '비우기')}</button>`).join('');
         $$('[data-fx]', hint).forEach(b => (b.onclick = () => { const q = W[+b.dataset.fx]; q[0].value = q[1]; paint(); }));
       };
       bg.addEventListener('change', paint); paint();
