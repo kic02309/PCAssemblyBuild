@@ -197,31 +197,33 @@
     }catch(e){if(token!==S.token||S.view!=='df'||seq!==P.statsSeq)return;P.stats=null;P.statsError=e.message;dfDrawStats();}
   }
   function dfDrawStats(){
-    const P=dfData(),R=P.stats||{},facets=P.statFacets||{};
+    const P=dfData(),R=P.stats||{},facets=P.statFacets||{},tab=P.statGroup||'categories';
+    const data=tab==='products'?R.products||[]:tab==='symptoms'?R.symptoms||[]:R.categories||[];
     // v37.45 : 막대 · 고르기 단추 = 목록 꼬리표(v37.31)와 같은 부품 · 증상 색
     const palette={part:['#64748b','#344b75','#7d5cc7','#2a8a80','#c2557f','#8a6d12','#6b7280'],symptom:['#4f7fb8','#8a6d12','#7d5cc7','#2a8a80','#b07a4f','#c83229','#6b7280']};
     const tone=(name,kind)=>kind==='part'&&name==='쿨러'?'#4f7fb8':palette[kind][dfTagTone(name,kind)%7];
     const pills=(kind,values,current)=>['',...new Set([...(values||[]),...(current?[current]:[])])].map(v=>`<button type="button" class="df-filter-pill${v===current||(!v&&!current)?' on':''}" data-dffilter="${kind}" data-dfvalue="${esc(v)}" aria-pressed="${v===(current||'')}"${v?` style="--df-accent:${tone(v,kind==='part'?'part':'symptom')}"`:''}>${esc(v||'전체')}</button>`).join('');
-    // v37.63 : 한 화면 — 세 목록을 나란히. 처음에는 앞줄만 보이고 나머지는 [더 보기]로 펼침 (안쪽 스크롤 없음)
-    const can=dfCaseCan(),total=Number(R.total)||0,LIM={categories:10,symptoms:10,products:8},open=P.statOpen=P.statOpen||{};
-    const card=(rows,title,note,kind)=>{
-      const max=Math.max(1,...rows.map(x=>Number(x.count))),lim=LIM[kind],more=rows.length-lim>1?rows.length-lim:0,tag=can?'button':'div';
-      return `<section class="df-reportcard df-chartcard${kind==='products'?' pdcard':''}"><div class="df-chart-title"><h3>${title}</h3><small>${note}</small><button type="button" data-dfcsv="${kind}">엑셀</button></div><div class="df-chartrows${more&&!open[kind]?' few':''}">${rows.map((x,i)=>{
-        const count=Number(x.count)||0,share=total?count/total*100:0,xt=more&&i>=lim?' xt':'',at=can?` type="button" data-dfchart="${kind}" data-dfchartindex="${i}" aria-label="${esc(kind==='products'?x.code:x.name)} ${count}건 내역 보기"`:'';
-        return kind==='products'?`<${tag}${at} class="df-chartrow pd${xt}"><span class="df-chartname"><b>${esc(x.code)}</b><span>${esc(x.name||'')}</span></span>${dfChip(x.part||'미분류','part')}<span class="df-chartvalue"><b>${count}<em>건</em></b></span></${tag}>`
-        :`<${tag}${at} class="df-chartrow${xt}" style="--df-accent:${tone(x.name,kind==='categories'?'part':'symptom')}"><span class="df-chartname">${esc(x.name)}</span><span class="df-charttrack"><span style="width:${count/max*100}%"></span></span><span class="df-chartvalue"><b>${count}<em>건</em></b><small>${share.toFixed(1)}%</small></span></${tag}>`;
-      }).join('')||'<div class="df-empty">해당 조건의 기록이 없습니다.</div>'}</div>${more?`<button type="button" class="df-stmore" data-dfmore="${kind}" data-n="${more}" aria-expanded="${!!open[kind]}">${open[kind]?'접기 ▴':more+'개 더 보기 ▾'}</button>`:''}</section>`;
+    const chart=(rows,title,kind)=>{
+      const max=Math.max(1,...rows.map(x=>Number(x.count))),total=Number(R.total)||0;
+      return `<section class="df-reportcard df-chartcard"><div class="df-chart-title"><h3>${title}</h3><small>접수 본체 기준</small></div><div class="df-chartrows">${rows.map((x,i)=>{
+        const tag=dfCaseCan()?'button':'div',count=Number(x.count)||0,share=total?count/total*100:0;
+        return `<${tag}${tag==='button'?' type="button"':''} class="df-chartrow"${tag==='button'?` data-dfchart="${kind}" data-dfchartindex="${i}" aria-label="${esc(x.name)} ${count}건 내역 보기"`:''} style="--df-accent:${tone(x.name,kind==='categories'?'part':'symptom')}"><span class="df-chartname">${esc(x.name)}</span><span class="df-charttrack"><span style="width:${count/max*100}%"></span></span><span class="df-chartvalue"><b>${count}<em>건</em></b><small>${share.toFixed(1)}%</small></span></${tag}>`;
+      }).join('')||'<div class="df-empty">해당 조건의 기록이 없습니다.</div>'}</div></section>`;
     };
     $('#main').innerHTML=`<div class="pgb df-root df-report">${dfBackBar('불량 통계')}
-      <section class="df-statfilters"><div class="df-strow"><div class="df-statpresets">${[['month','이번 달'],['7','최근 7일'],['30','최근 30일']].map(([k,t])=>`<button type="button" data-dfperiod="${k}">${t}</button>`).join('')}</div>
-        <div class="df-stat-tools"><label>시작일<input type="date" id="df-from" value="${esc(P.from)}"></label><label>종료일<input type="date" id="df-to" value="${esc(P.to)}"></label><label>제품코드<input type="search" id="df-stat-code" maxlength="80" placeholder="코드 전체 입력" value="${esc(P.statCode||'')}"></label><button type="button" id="df-stat-apply" class="primary">조회</button><button type="button" id="df-stat-reset">초기화</button></div></div>
+      <section class="df-statfilters"><div class="df-statpresets">${[['month','이번 달'],['7','최근 7일'],['30','최근 30일']].map(([k,t])=>`<button type="button" data-dfperiod="${k}">${t}</button>`).join('')}<small>최초 접수일 기준 · 삭제 제외</small></div>
+        <div class="df-stat-tools"><label>시작일<input type="date" id="df-from" value="${esc(P.from)}"></label><label>종료일<input type="date" id="df-to" value="${esc(P.to)}"></label><label>제품코드<input type="search" id="df-stat-code" maxlength="80" placeholder="코드 전체 입력" value="${esc(P.statCode||'')}"></label><button type="button" id="df-stat-apply" class="primary">조회</button><button type="button" id="df-stat-reset">초기화</button></div>
         <div class="df-filter-line"><b>부품 카테고리</b><div class="df-filter-buttons" role="group" aria-label="부품 카테고리 선택">${pills('part',facets.parts,P.statPart)}</div></div>
         <div class="df-filter-line"><b>발생 증상</b><div class="df-filter-buttons" role="group" aria-label="발생 증상 선택">${pills('symptom',facets.symptoms,P.statSymptom)}</div></div>
       </section>
       ${P.statsError?`<p class="warn" role="alert">${esc(P.statsError)}</p>`:''}
-      <div class="df-stsum"><span>선택 조건의 불량 본체</span><strong id="df-total">${P.stats?total:'—'}<em>건</em></strong>${can?'<button type="button" id="df-cases-all">전체 내역 보기</button><small>줄을 누르면 해당 처리 내역을 봅니다.</small>':''}<details class="df-strule"><summary>집계 기준</summary><p>최초 접수일 기준이고 삭제한 기록은 뺍니다. 확인중·진행중·완료를 포함한 접수 본체 기준입니다.<br>한 본체의 같은 항목은 한 번 집계합니다. 여러 부품·증상이 있는 본체는 각 항목에 포함되므로 항목별 합계가 전체보다 클 수 있습니다. 비율은 선택 조건의 전체 본체 대비입니다.<br>제품코드는 완료·초기불량 확정 부품 중 코드가 기록된 건만 집계합니다. 코드 미기록 과거 자료는 포함되지 않습니다.</p></details></div>
-      <div class="df-stcards">${card(R.categories||[],'카테고리별','접수 본체','categories')}${card(R.symptoms||[],'증상별','접수 본체','symptoms')}${card(R.products||[],'제품코드별','초기불량 확정 부품','products')}</div>
-      <div id="df-stat-details" class="df-stat-details"></div></div>`;
+      <div class="df-stat-overview"><div><small>선택 조건의 불량 본체</small><strong id="df-total">${P.stats?Number(R.total)||0:'—'}<em>건</em></strong></div><p>한 본체의 같은 항목은 한 번 집계합니다. 여러 부품·증상이 있는 본체는 각 항목에 포함되므로 항목별 합계가 전체보다 클 수 있습니다.<br>비율은 선택 조건의 전체 본체 대비입니다.${dfCaseCan()?' 그래프를 누르면 해당 처리 내역을 봅니다.':''}</p></div>
+      <div class="df-reportgrid df-chart-grid">${chart(R.categories||[],'카테고리별 불량 본체','categories')}${chart(R.symptoms||[],'증상별 불량 본체','symptoms')}</div>
+      <section class="df-reportcard"><div class="df-breakdown-head"><div class="df-group-tabs">${[['categories','카테고리별'],['symptoms','증상별'],['products','제품코드별']].map(([k,t])=>`<button type="button" data-dfgroup="${k}" class="${tab===k?'on':''}" aria-pressed="${tab===k}">${t}</button>`).join('')}</div><button type="button" id="df-stat-csv">엑셀 다운로드</button>${dfCaseCan()?'<button type="button" id="df-cases-all">조건에 맞는 전체 내역</button>':''}</div>
+        <p class="df-help">${tab==='products'?'제품코드는 완료·초기불량 확정 부품 중 코드가 기록된 건만 집계합니다. 코드 미기록 과거 자료는 포함되지 않습니다.':'확인중·진행중·완료를 포함한 접수 본체 기준입니다.'} 같은 본체의 동일 항목은 1건으로 집계합니다.</p>
+        <div class="df-tablewrap"><table><thead><tr>${tab==='products'?'<th>제품코드</th><th>모델명</th><th>카테고리</th>':'<th>'+ (tab==='symptoms'?'발생 증상':'부품 카테고리')+'</th>'}<th>건수</th>${dfCaseCan()?'<th>내역</th>':''}</tr></thead><tbody>${data.map((x,i)=>`<tr>${tab==='products'?`<td><b>${esc(x.code)}</b></td><td>${esc(x.name||'')}</td><td>${esc(x.part)}</td>`:`<td>${dfChip(x.name,tab==='categories'?'part':'symptom')}</td>`}<td><b>${Number(x.count)||0}</b>건</td>${dfCaseCan()?`<td><button type="button" data-dfdetail="${i}">내역 보기</button></td>`:''}</tr>`).join('')||'<tr><td colspan="5">해당 조건의 기록이 없습니다.</td></tr>'}</tbody></table></div>
+        <div id="df-stat-details" class="df-stat-details"></div>
+      </section></div>`;
     if($('#df-back'))$('#df-back').onclick=async()=>{P.tab='work';await dfFetch(true);};
     const take=()=>{P.from=$('#df-from').value;P.to=$('#df-to').value;P.statCode=$('#df-stat-code').value.trim().toUpperCase();};
     $('#df-stat-apply').onclick=()=>{take();dfStatsLoad();};
@@ -229,16 +231,17 @@
     $('#df-stat-code').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();take();dfStatsLoad();}};
     $('#df-stat-reset').onclick=()=>{P.statPart=P.statSymptom=P.statCode='';P.from=P.date.slice(0,7)+'-01';P.to=P.date;dfStatsLoad();};
     $$('[data-dfperiod]').forEach(b=>b.onclick=()=>{take();P.to=S.today;P.from=b.dataset.dfperiod==='month'?S.today.slice(0,7)+'-01':C.addDays(S.today,1-Number(b.dataset.dfperiod));dfStatsLoad();});
-    $$('[data-dfmore]').forEach(b=>b.onclick=()=>{const k=b.dataset.dfmore,on=open[k]=!open[k];b.previousElementSibling.classList.toggle('few',!on);b.setAttribute('aria-expanded',String(on));b.textContent=on?'접기 ▴':b.dataset.n+'개 더 보기 ▾';});
-    $$('[data-dfchart]').forEach(b=>b.onclick=()=>{const kind=b.dataset.dfchart,x=(R[kind]||[])[+b.dataset.dfchartindex];dfShowCases({...P.statsQuery,...(kind==='products'?{code:x.code}:kind==='symptoms'?{symptom:x.name}:{part:x.name})},1,kind==='products');});
+    $$('[data-dfgroup]').forEach(b=>b.onclick=()=>{P.statGroup=b.dataset.dfgroup;P.caseSeq=(P.caseSeq||0)+1;dfDrawStats();});
+    $$('[data-dfchart]').forEach(b=>b.onclick=()=>{const kind=b.dataset.dfchart,x=(kind==='categories'?R.categories:R.symptoms)[+b.dataset.dfchartindex];dfShowCases({...P.statsQuery,...(kind==='categories'?{part:x.name}:{symptom:x.name})},1,false);});
+    $$('[data-dfdetail]').forEach(b=>b.onclick=()=>{const x=data[+b.dataset.dfdetail];dfShowCases({...P.statsQuery,...(tab==='products'?{code:x.code}:tab==='symptoms'?{symptom:x.name}:{part:x.name})},1,tab==='products');});
     if($('#df-cases-all'))$('#df-cases-all').onclick=()=>dfShowCases(P.statsQuery,1,false);
-    $$('[data-dfcsv]').forEach(btn=>btn.onclick=async()=>{
-      const tab=btn.dataset.dfcsv,data=R[tab]||[];btn.disabled=true;try{
+    $('#df-stat-csv').onclick=async()=>{
+      const btn=$('#df-stat-csv');btn.disabled=true;try{
         const X=await loadXLSX(),rows=tab==='products'?[['제품코드','모델명','카테고리','초기불량건수'],...data.map(x=>[String(x.code),String(x.name||''),String(x.part||''),Number(x.count)])]:[[tab==='symptoms'?'발생 증상':'카테고리','본체 접수건수'],...data.map(x=>[String(x.name),Number(x.count)])];
         const ws=X.utils.aoa_to_sheet(rows);for(let i=1;i<rows.length;i++)for(let j=0;j<rows[i].length-1;j++)ws[X.utils.encode_cell({r:i,c:j})]={t:'s',v:rows[i][j],z:'@'};
         const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'불량통계');X.writeFile(wb,'조립불량_'+tab+'_'+P.from+'_'+P.to+'.xlsx');
       }catch(e){toast(e.message,true);}finally{btn.disabled=false;}
-    });
+    };
   }
   // Display-only cleanup. Stored feedback and source notes remain unchanged.
   function dfCaseSummary(c, items) {
@@ -264,16 +267,14 @@
   async function dfShowCases(query,page,initial){
     const P=dfData(),panel=$('#df-stat-details'),seq=P.caseSeq=(P.caseSeq||0)+1,token=S.token;
     if(!panel||!dfCaseCan())return;panel.innerHTML='<p>처리 내역을 조회 중입니다…</p>';
-    const wrap=panel.closest('.df-report'),shut=()=>{P.caseSeq++;panel.innerHTML='';wrap?.classList.remove('cases');};wrap?.classList.add('cases');
     try{
       const data=await api('defect',{op:initial?'productCases':'cases',...query,page});
       if(token!==S.token||S.view!=='df'||seq!==P.caseSeq||!panel.isConnected)return;
       const rows=data.rows||[],pages=Math.max(1,Math.ceil(data.total/data.page_size));
       const filtered=c=>(c.details||[]).filter(d=>(!query.code||d.code===query.code)&&(!query.part||(d.part||'미분류')===query.part)&&(!query.symptom||d.symptom===query.symptom)&&(!initial||d.cause==='initial'));
-      const what=[query.code,query.part,query.symptom].filter(Boolean).join(' · ')||'전체';
-      panel.innerHTML=`<div class="df-casehd"><button type="button" id="df-cases-shut">‹ 통계로</button><h4>처리 내역 · ${esc(what)} · ${data.total}건</h4></div><div class="df-tablewrap"><table class="df-case-table"><colgroup><col style="width:108px"><col style="width:138px"><col style="width:78px"><col style="width:36%"><col></colgroup><thead><tr><th>접수일</th><th>주문번호 / 제조명</th><th>상태</th><th>증상 · 부품 · 제품코드</th><th>최종 확인</th></tr></thead><tbody>${rows.map(c=>dfCaseRow(c,filtered(c))).join('')||'<tr><td colspan="5">조건에 맞는 내역이 없습니다.</td></tr>'}</tbody></table></div><div class="df-casepages"><button type="button" data-dfpage="-1"${page<=1?' disabled':''}>이전</button><span>${page} / ${pages} 페이지 · ${data.page_size}건씩 표시</span><button type="button" data-dfpage="1"${page>=pages?' disabled':''}>다음</button></div>`;
-      $$('[data-dfpage]',panel).forEach(b=>b.onclick=()=>dfShowCases(query,page+Number(b.dataset.dfpage),initial));$('#df-cases-shut').onclick=shut;
-    }catch(e){if(panel.isConnected&&seq===P.caseSeq){panel.innerHTML=`<div class="df-casehd"><button type="button" id="df-cases-shut">‹ 통계로</button></div><p class="warn">${esc(e.message)}</p>`;$('#df-cases-shut').onclick=shut;}}
+      panel.innerHTML=`<h4>처리 내역 · ${data.total}건</h4><div class="df-tablewrap"><table class="df-case-table"><colgroup><col style="width:108px"><col style="width:138px"><col style="width:78px"><col style="width:36%"><col></colgroup><thead><tr><th>접수일</th><th>주문번호 / 제조명</th><th>상태</th><th>증상 · 부품 · 제품코드</th><th>최종 확인</th></tr></thead><tbody>${rows.map(c=>dfCaseRow(c,filtered(c))).join('')||'<tr><td colspan="5">조건에 맞는 내역이 없습니다.</td></tr>'}</tbody></table></div><div class="df-casepages"><button type="button" data-dfpage="-1"${page<=1?' disabled':''}>이전</button><span>${page} / ${pages} 페이지 · ${data.page_size}건씩 표시</span><button type="button" data-dfpage="1"${page>=pages?' disabled':''}>다음</button></div>`;
+      $$('[data-dfpage]',panel).forEach(b=>b.onclick=()=>dfShowCases(query,page+Number(b.dataset.dfpage),initial));panel.scrollIntoView({block:'nearest',behavior:'smooth'});
+    }catch(e){if(panel.isConnected&&seq===P.caseSeq)panel.innerHTML=`<p class="warn">${esc(e.message)}</p>`;}
   }
 
   async function dfSettingsLoad(){
