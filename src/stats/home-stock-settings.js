@@ -613,7 +613,6 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     };
     draw();
   }
-  const IMP_T = '여러 명의 기존 개인 엑셀을 한꺼번에 (파일 이름으로 인원 찾기)', IMP_B = '<button id="bimp">📥 여러 명 엑셀 가져오기</button>';   // v37.68 : 백업 화면 안으로 (백업 권한이 없으면 예전처럼 따로 메뉴)
   function renderSettings(sec) {
     const main = $('#main'), me = S.me;
     sec = sec || (isSetView(S.view) && S.view !== 'settings' ? S.view : (SET_SECS().find(x => x[2]) || ['setperiod'])[0]);
@@ -621,19 +620,19 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
     main.innerHTML = admHead(T, sec, isAdm0() ? '' : '<span class="muted">받은 권한만</span>') + `<div class="pgb"><div class="sgrid sgrid1">
       ${me.period && on('setperiod') ? `<section class="card scard"><div class="sct"><b>월 기간 · 마감</b><span>귀속월 열기 · 마감 · 기간 수정</span></div>${periodBody()}</section>` : ''}
       <div class="scol">
-      ${me.period && on('setrates') ? `<section class="card scard"><div id="rtbox"></div></section>` : ''}
-      ${isRO() || !on('setimport') ? '' : `<section class="card scard"><div class="sct"><b>예전 엑셀 가져오기</b><span>${IMP_T}</span></div>
-        <div class="row"><span class="muted" style="flex:1">처음 옮길 때만 쓰는 기능</span>${IMP_B}</div></section>`}
+      ${me.period && on('setrates') ? `<section class="card scard"><div class="sct"><b>항목별 분 · 설명</b><span>귀속월마다 적용 · 항목 이름은 못 바꿈</span></div>
+        <div class="row"><span class="muted" style="flex:1">${(S.rates || []).length ? '설정된 달 : ' + S.rates.map(r => ymLabel(r.ym)).join(', ') : '지금은 기본값(원본 엑셀)으로 계산 중'}</span><button class="primary" id="prt">항목별 분 · 설명 열기</button></div></section>` : ''}
+      ${isRO() || !on('setimport') ? '' : `<section class="card scard"><div class="sct"><b>예전 엑셀 가져오기</b><span>여러 명의 기존 개인 엑셀을 한꺼번에 (파일 이름으로 인원 찾기)</span></div>
+        <div class="row"><span class="muted" style="flex:1">처음 옮길 때만 쓰는 기능</span><button id="bimp">📥 여러 명 엑셀 가져오기</button></div></section>`}
       </div>
       ${can('hr') && on('setbackup') ? `<section class="card scard" style="grid-column:1/-1"><div class="sct"><b>월 백업 · 오래된 달 정리</b><span>한 달 자료를 파일 1개로 · 마감 후 받아 두세요</span></div>
         <div id="bkbox"><div class="muted">불러오는 중…</div></div>
-        ${isAdm0() ? `<div class="set-t"><div><p><b>지운 자료 보관함</b><span class="muted">지우거나 바꾼 자료는 180일 동안 보관됩니다</span></p><button id="trashb">보관함 열기</button></div>
-          <div><p><b>자동 백업</b><span class="muted" id="abst">매일 · 확인 중…</span></p><button id="abkey">열쇠 관리</button></div></div>` : ''}
-        <div class="pl-fs set-f">${isRO() ? '' : `<details class="pl-f"><summary>예전 엑셀 가져오기 <span>처음 옮길 때만</span></summary><div class="pl-fb"><div class="row"><span class="muted" style="flex:1">${IMP_T}</span>${IMP_B}</div></div></details>`}
-        ${me.period && me.role === '관리자' ? '<details class="pl-f"><summary>시험 자료 지우기 <span>평소에는 쓰지 않음</span></summary><div class="pl-fb"><div class="row"><span class="muted" style="flex:1">운영 전 시험 데이터 삭제용 · <b>한 달만</b> = 그 귀속월의 일일 입력 · 근태 · 일일 현황만 (기간 · 목표 · 다른 달 그대로)</span><button class="danger" id="pmwipe">한 달 데이터만 지우기…</button><button class="danger" id="pwipe">데이터 전체 삭제…</button></div></div></details>' : ''}</div></section>` : ''}
+        ${isAdm0() ? `<div class="row" style="margin-top:12px"><span class="muted" style="flex:1">지우거나 바꾼 자료는 180일 동안 보관됩니다</span><button id="trashb">🗂 지운 자료 보관함</button></div>` : ''}
+        ${isAdm0() ? `<div class="row" style="margin-top:12px"><span class="muted" style="flex:1" id="abst">자동 백업 (매일) : 확인 중…</span><button id="abkey">🔑 자동 백업 열쇠</button></div>` : ''}
+        ${me.period && me.role === '관리자' ? '<div class="row" style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)"><span class="muted" style="flex:1">운영 전 시험 데이터 삭제용 · <b>한 달만</b> = 그 귀속월의 일일 입력 · 근태 · 일일 현황만 (기간 · 목표 · 다른 달 그대로)</span><button class="danger" id="pmwipe">한 달 데이터만 지우기…</button><button class="danger" id="pwipe">데이터 전체 삭제…</button></div>' : ''}</section>` : ''}
       </div></div>`;
     if (me.period && on('setperiod')) bindPeriodPanel();
-    if ($('#rtbox')) editRates($('#rtbox'));
+    if ($('#prt')) $('#prt').onclick = editRates;
     if ($('#bimp')) $('#bimp').onclick = async () => { try { if (!S._musers) S._musers = (await api('listUsers', ulistReq())).users || [];   /* v28.30 : 귀속월 없이 부르면 서버가 거절하던 것 */ } catch (e) { return toast(e.message, true); } bulkImport(); };
     if ($('#bkbox')) drawBackup();
     if ($('#trashb')) $('#trashb').onclick = trashModal;
@@ -792,9 +791,9 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
   async function autoBkStatus() {
     const el = $('#abst'); if (!el) return;
     try { const r = await api('autoBkKey');
-      el.innerHTML = !r.on ? '매일 · <b class="t-lo">꺼짐</b> · 열쇠를 GitHub 비공개 저장소에 넣으면 켜집니다'
-        : '매일 · <b>켜짐</b> · 마지막 자동 백업 ' + (r.last ? '<b>' + esc(r.last.slice(0, 16)) + '</b> (' + r.lastRows.toLocaleString() + '행)' + (Date.now() - new Date(r.last.replace(' ', 'T') + '+09:00') > 2 * 864e5 ? ' <b class="t-lo">· 2일 넘게 안 됨 → GitHub 확인</b>' : '') : '<span class="t-lo">아직 없음</span>');
-    } catch (e) { el.textContent = '확인 못 함 : ' + e.message; }
+      el.innerHTML = !r.on ? '자동 백업 (매일) : <b class="t-lo">꺼짐</b> · 열쇠를 GitHub 비공개 저장소에 넣으면 켜집니다'
+        : '자동 백업 (매일) : <b>켜짐</b> · 마지막 자동 백업 ' + (r.last ? '<b>' + esc(r.last.slice(0, 16)) + '</b> (' + r.lastRows.toLocaleString() + '행)' + (Date.now() - new Date(r.last.replace(' ', 'T') + '+09:00') > 2 * 864e5 ? ' <b class="t-lo">· 2일 넘게 안 됨 → GitHub 확인</b>' : '') : '<span class="t-lo">아직 없음</span>');
+    } catch (e) { el.textContent = '자동 백업 : ' + e.message; }
   }
   async function autoBkModal() {
     let r; try { r = await api('autoBkKey'); } catch (e) { return toast(e.message, true); }

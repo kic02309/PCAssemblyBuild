@@ -120,10 +120,9 @@
   };
   const SIDE_VIEWS = ['education', 'dash', 'manage', 'people', 'leave', 'hr', 'settings', 'admin', 'stats', 'mfg', 'mstk', 'acc', 'goal', 'ptarget', 'setperiod', 'setrates', 'setbackup', 'setimport', 'qcr', 'qc1', 'qcp'];
   // v30.81 : 운영 설정 = 인원 현황/관리 · 월 기간·마감 · 목표 · 항목별 분 · 백업·보관함 · 엑셀 가져오기 · 통계
-  const impOwn = () => !isRO() && canSetPage() && !can('hr');   // v37.68 : 엑셀 가져오기는 백업 · 보관함 안에 있음 — 백업 권한 없이 기간 권한만 있는 사람에게만 따로 메뉴
-  const SET_SECS = () => [['setperiod', '월 기간 · 마감', !!(S.me && S.me.period)], ['setrates', '항목별 분', !!(S.me && S.me.period)], ['setbackup', '백업 · 보관함', can('hr')], ['setimport', '엑셀 가져오기', impOwn()]];
+  const SET_SECS = () => [['setperiod', '월 기간 · 마감', !!(S.me && S.me.period)], ['setrates', '항목별 분', !!(S.me && S.me.period)], ['setbackup', '백업 · 보관함', can('hr')], ['setimport', '엑셀 가져오기', !isRO() && canSetPage()]];
   const isSetView = v => v === 'settings' || ['setperiod', 'setrates', 'setbackup', 'setimport'].includes(v);
-  const ADM_MENU = () => [['people', '인원 현황/관리', can('people')], ['setperiod', '월 기간 · 마감', !!(S.me && S.me.period)], ['goal', '목표', isAdm0() && !isRO()], ['setrates', '항목별 분', !!(S.me && S.me.period)], ['setbackup', '백업 · 보관함', can('hr')], ['setimport', '엑셀 가져오기', impOwn()], ['stats', '통계', can('stats')], ['qc1', '1차 검수 현황', !!(S.me && ['관리자', '팀장'].includes(S.me.role))], ['qcp', '제품코드 목록', canQcp()]];
+  const ADM_MENU = () => [['people', '인원 현황/관리', can('people')], ['setperiod', '월 기간 · 마감', !!(S.me && S.me.period)], ['goal', '목표', isAdm0() && !isRO()], ['setrates', '항목별 분', !!(S.me && S.me.period)], ['setbackup', '백업 · 보관함', can('hr')], ['setimport', '엑셀 가져오기', !isRO() && canSetPage()], ['stats', '통계', can('stats')], ['qc1', '1차 검수 현황', !!(S.me && ['관리자', '팀장'].includes(S.me.role))], ['qcp', '제품코드 목록', canQcp()]];
   // v28 : 관리자 · 보기 전용 관리자 · 추가 권한 받은 매니저
   const isAdm0 = () => !!(S.me && S.me.role === '관리자');
   const canQcp = () => !!(S.me && S.me.role === '관리자' && !S.me.ro && !S.me.readonly && !S.pv && !S.mpv);   // v31.38 : 제품코드 목록 = 관리자(보기 전용 아님)만 · 매니저 · 팀장 · 이사 안 보임
@@ -389,7 +388,6 @@
       const ok = k => { const m = ADM_MENU().find(x => x[0] === k); return !!(m && m[2]); };
       view = [S.admLast, ...ADM_MENU().map(x => x[0])].find(k => k && ok(k)) || 'settings';
     }
-    if (view === 'setimport' && can('hr')) view = 'setbackup';             // v37.68 : 예전 주소 → 백업 · 보관함
     if (view === 'settings') view = (SET_SECS().find(x => x[2]) || ['setperiod'])[0];   // v30.81 : 예전 '기간 · 백업 · 설정' 주소 → 첫 세부 메뉴
     if (['people', 'stats', 'qcr', 'qcp', 'goal', 'setperiod', 'setrates', 'setbackup', 'setimport'].includes(view)) S.admLast = view;
     const lay = layoutOf(view);
