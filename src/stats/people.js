@@ -333,11 +333,11 @@
     const big = ['인원', '총인원', '실근무인원'];
     $('#pbody').innerHTML = `<div class="toolbar${view ? ' og-tb' : ''}"><span class="muted">${view ? '조직도 보기' : '이름 클릭 = 수정'} · 배치 : 매니저 → 파트장 → 사원(A→D) → 육아·병가</span><span style="flex:1"></span>
         ${view ? (isAdm0() && !isRO() ? '<button id="orgedit">✎ 편집 (인원 현황/관리)</button>' : '') : '<button id="orgcfg">조직도 제목 · 블록 설정</button>'}<button class="primary" id="orgxl">⬇ 조직도 엑셀</button></div>
-      <div class="card orgwrap${view ? '' : ' ed'}"><div class="og-m">
-        <div class="og-h"><h2>${esc(orgTitle(cfg.title))}</h2><div class="og-t">${top}</div><div class="og-g"><span class="mg">매니저</span><span class="pl">파트장</span><span class="off">육아 · 병가</span></div></div>
-        <div class="og-r">${D.blocks.map(b => { const n = b.cols.reduce((a, c) => a + c.length, 0), m = String(b.mgr || '').match(/^매니저\s*:\s*(.+)$/), gs = b.gs;
+      <div class="card orgwrap${view ? '' : ' ed'}">
+        <div class="og-top"><div class="og-h"><h2>${esc(orgTitle(cfg.title))}</h2><div class="og-t">${top}</div><div class="og-g"><span class="mg">매니저</span><span class="pl">파트장</span><span class="off">육아 · 병가</span></div></div></div>
+        <div class="og-w"><div class="og-m"><div class="og-r">${D.blocks.map(b => { const n = b.cols.reduce((a, c) => a + c.length, 0), m = String(b.mgr || '').match(/^매니저\s*:\s*(.+)$/), gs = b.gs;
           return `<section class="og-b" style="--gc:${gcol(b.g)};--n:${b.cols.length || 1}"><div class="og-hd"><h3>${esc(b.name)}</h3><p>${b.mgr ? `<span>${m ? `<small>매니저</small> <b>${esc(m[1]).replace(/\//g, '/<wbr>')}</b>` : `<b>${esc(b.mgr)}</b>`}</span>` : ''}<strong>${n}<small>명</small></strong></p></div><div class="og-cs">${b.cols.map((c, i) => col(c, gs[i], b.cols.length > 1)).join('')}</div></section>`; }).join('')}</div></div>
-        <aside class="og-n"><h3>조립팀 인원현황</h3>${D.sum.map(([k, n]) => `<div class="${big.includes(k) ? 'big' : ''}${n ? '' : ' z'}"><small>${k}</small><b>${n}</b></div>`).join('')}</aside></div>`;
+        <aside class="og-n"><h3>조립팀 인원현황</h3>${D.sum.map(([k, n]) => `<div class="${big.includes(k) ? 'big' : ''}${n ? '' : ' z'}"><small>${k}</small><b>${n}</b></div>`).join('')}</aside></div></div>`;
     if (!view) $$('#pbody [data-n]').forEach(t => (t.onclick = () => personEdit(S._ppl.rows.find(x => x.name === t.dataset.n))));
     else if ($('#orgedit')) $('#orgedit').onclick = () => { S.pTab = 'org'; try { sessionStorage.setItem('pTab', 'org'); } catch (e) { } go('people', { tab: 'org' }); };
     $('#orgxl').onclick = orgExcel;
