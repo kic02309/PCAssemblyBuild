@@ -317,6 +317,7 @@
    // v30.90
 
       $('.czn').innerHTML = cat === 'mgr' ? mgTabs().map(([k, t]) => `<button data-mgt="${k}" class="${((S.mgv || {}).tab || 'fb') === k ? 'on' : ''}">${navT(t)}${k === 'cal' ? `<i class="mgtn${calAlerts().length ? '' : ' hide'}">${calAlerts().length}</i>` : ''}</button>`).join('') : it.map(([k, t]) => `<button data-go="${k}" class="${k === v ? 'on' : k === 'line' && v === 'linestats' ? 'lo-parent-on' : ''}${k === 'pa' ? ' pa-tab' : ''}">${navT(t)}${k === 'pa' && paNew() ? '<i class="pa-new">NEW</i>' : ''}</button>`).join('');
+      const cn = $('.czn'), co = $('.on,.lo-parent-on', cn); if (co && cn.scrollWidth > cn.clientWidth) cn.scrollLeft = co.offsetLeft - cn.offsetLeft - 60;   // 넘칠 때도 고른 메뉴는 보이게
     }
     const p = $('#proxy'); if (!p) return;
     if (S.target && S.target.id !== S.me.id) {
