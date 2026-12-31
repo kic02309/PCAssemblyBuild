@@ -629,8 +629,7 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
         <div id="bkbox"><div class="muted">불러오는 중…</div></div>
         ${isAdm0() ? `<div class="set-t"><div><p><b>지운 자료 보관함</b><span class="muted">지우거나 바꾼 자료는 180일 동안 보관됩니다</span></p><button id="trashb">보관함 열기</button></div>
           <div><p><b>자동 백업</b><span class="muted" id="abst">매일 · 확인 중…</span></p><button id="abkey">열쇠 관리</button></div></div>` : ''}
-        <div class="pl-fs set-f">${isRO() ? '' : `<details class="pl-f"><summary>예전 엑셀 가져오기 <span>처음 옮길 때만</span></summary><div class="pl-fb"><div class="row"><span class="muted" style="flex:1">${IMP_T}</span>${IMP_B}</div></div></details>`}
-        ${me.period && me.role === '관리자' ? '<details class="pl-f"><summary>시험 자료 지우기 <span>평소에는 쓰지 않음</span></summary><div class="pl-fb"><div class="row"><span class="muted" style="flex:1">운영 전 시험 데이터 삭제용 · <b>한 달만</b> = 그 귀속월의 일일 입력 · 근태 · 일일 현황만 (기간 · 목표 · 다른 달 그대로)</span><button class="danger" id="pmwipe">한 달 데이터만 지우기…</button><button class="danger" id="pwipe">데이터 전체 삭제…</button></div></div></details>' : ''}</div></section>` : ''}
+        <div class="pl-fs set-f">${isRO() ? '' : `<details class="pl-f"><summary>예전 엑셀 가져오기 <span>처음 옮길 때만</span></summary><div class="pl-fb"><div class="row"><span class="muted" style="flex:1">${IMP_T}</span>${IMP_B}</div></div></details>`}</div></section>` : ''}
       </div></div>`;
     if (me.period && on('setperiod')) bindPeriodPanel();
     if ($('#rtbox')) editRates($('#rtbox'));
@@ -936,29 +935,5 @@ html[data-theme=dark] .mst{background:#fff;color:#1f2937}
         if (r) { upd(r); toast('지난 달 ' + n + '개를 추가했습니다'); } else refreshAfterFail();
       };
     }
-    if (b('pmwipe')) b('pmwipe').onclick = () => {           // v28.31 : 한 귀속월만
-      const L = S.periods.slice().reverse(); if (!L.length) return toast('귀속월이 없습니다', true);
-      const def = (curPeriod() || L[0]).ym;
-      modal(`<h3 style="color:var(--red)">한 달 데이터만 지우기</h3>
-      <div class="fld"><label>귀속월</label><select id="pmym">${L.map(p => `<option value="${p.ym}" ${p.ym === def ? 'selected' : ''}>${ymLabel(p.ym)} (${p.start} ~ ${p.end || '진행 중'})</option>`).join('')}</select></div>
-      <div style="line-height:1.7"><b>지워지는 것</b> : 그 기간 모든 인원의 일일 입력 · 근태 기록 · 일일 현황(업무배정 · 특이사항 · 병가/경조 · 라인 총량) · 수정 요청<br><b>남는 것</b> : 귀속월 기간 · 월 목표 · 다른 달 · 계정 · 연차 · 월말데이터<br><span class="muted">지운 내용은 [지운 자료 보관함]에 남습니다.</span></div>
-      <div class="fld" style="margin-top:10px"><label>확인 : 귀속월 <b id="pmcf"></b> 을(를) 그대로 입력</label><input id="pmin" placeholder="예) 2026-10" autocomplete="off"></div>
-      <div class="acts"><button data-c>취소</button><button class="danger" data-s>지우기</button></div>`, (bg, close) => {
-        const sh = () => ($('#pmcf', bg).textContent = $('#pmym', bg).value); sh(); $('#pmym', bg).onchange = sh;
-        $('[data-c]', bg).onclick = close;
-        $('[data-s]', bg).onclick = async () => {
-          try { const r = await api('deletePeriodData', { ym: $('#pmym', bg).value, confirm: $('#pmin', bg).value.trim() }); close(); upd(r); toast('일일 ' + r.n + '건을 지웠습니다'); } catch (e) { toast(e.message, true); }
-        };
-      });
-    };
-    if (b('pwipe')) b('pwipe').onclick = () => modal(`<h3 style="color:var(--red)">데이터 전체 삭제</h3>
-      <div style="line-height:1.6"><b>지워지는 것</b> : 모든 인원의 일일 입력 · 월 목표 · 월 기간 · 월말데이터 <u>근태</u> 기록<br><b>남는 것</b> : 계정 · 조직도 명단 · 연차·토요 · 월말데이터 점수·평가 기록<br>운영 전 시험 데이터 삭제용 <b>한 번만</b> 쓰세요.<br>되돌릴 수 없습니다. 계속하려면 <b>전체삭제</b> 라고 입력하세요.</div>
-      <div class="fld" style="margin-top:10px"><input id="cf" placeholder="여기에 직접 입력"></div>
-      <div class="acts"><button data-c>취소</button><button class="danger" data-s>삭제</button></div>`, (bg, close) => {
-      $('[data-c]', bg).onclick = close;
-      $('[data-s]', bg).onclick = async () => {
-        try { upd(await api('deleteAllData', { confirm: $('#cf', bg).value })); close(); toast('전체 삭제했습니다'); } catch (e) { toast(e.message, true); }
-      };
-    });
   }
 
