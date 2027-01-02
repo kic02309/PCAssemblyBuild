@@ -50,7 +50,7 @@ function page(kind, code) {
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const root = w => w.document.getElementById('pcab-inv').shadowRoot;
 const $ = (w, s) => root(w).querySelector(s);
-async function say(w, t, how) { const i = $(w, '.vin'); if (how === 'comp') { i.dispatchEvent(new w.Event('compositionstart')); i.value = t.slice(0, 3); i.dispatchEvent(new w.Event('input')); await sleep(100); i.value = t; i.dispatchEvent(new w.Event('input')); await sleep(300); i.dispatchEvent(new w.Event('compositionend')); await sleep(900); } else { i.value = t; i.dispatchEvent(new w.Event('input')); await sleep(1000); } }
+async function say(w, t, how) { const i = $(w, '.vin'); if (how === 'comp') { i.dispatchEvent(new w.Event('compositionstart')); i.value = t.slice(0, 3); i.dispatchEvent(new w.Event('input')); await sleep(100); i.value = t; i.dispatchEvent(new w.Event('input')); await sleep(300); i.dispatchEvent(new w.Event('compositionend')); await sleep(1400); } else { i.value = t; i.dispatchEvent(new w.Event('input')); await sleep(1300); } }
 function lastAi(w) { const m = root(w).querySelectorAll('.vm.a'); return m.length ? m[m.length - 1].textContent : ''; }
 function E(w) { return JSON.parse(w.localStorage.getItem('pcabInvVoice') || '{}')[TAB]?.E || {}; }
 module.exports = { page, sleep, root, $, say, lastAi, E, get nav() { return nav; }, set nav(v) { nav = v; }, get DB() { return DB; }, get saves() { return saves; }, set failNext(v) { failNext = v; }, set wrongDetail(v) { wrongDetail = v; }, get LS() { return LS; }, set SS(v) { SS = v; }, P };

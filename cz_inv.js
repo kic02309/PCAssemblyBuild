@@ -1,4 +1,4 @@
-/* PCAB-INV v1 (v38.01 음성 재고조사 · 말한 시각 · 말하는 동안 로그인 유지 · 키보드 🎤로 말하면 전산과 바로 비교 · 닫을 때 모아서 저장) — 조립QC : 컴퓨존 모바일 재고조사 화면 위에 덧대는 화면
+/* PCAB-INV v1 (v38.02 음성 재고조사 · 입력칸을 기본 글칸으로(삼성 키보드 음성) · 최종값 불러오기 · 말한 시각 · 말하는 동안 로그인 유지 · 키보드 🎤로 말하면 전산과 바로 비교 · 닫을 때 모아서 저장) — 조립QC : 컴퓨존 모바일 재고조사 화면 위에 덧대는 화면
  *  - 앱(InvActivity)이 컴퓨존 모바일 재고 화면에만 넣어 실행 (주소는 앱이 확인 · 이 파일에는 적지 않음). 이 파일만 배포하면 APK 없이 바뀜
  *  - 저장은 컴퓨존 화면의 수량 칸을 채우고 컴퓨존 [저장] 버튼을 대신 누름 (저장 요청을 따로 만들지 않음)
  *  - 컴퓨존의 [이전상품]/[다음 상품]도 저장 주소로 전송되므로 절대 누르지 않음
@@ -110,24 +110,30 @@
     + '.ls.c-iworks .gh{background:#16213b;color:#93c5fd;border-left:4px solid #3b82f6}.ls.c-recom .gh{background:#221a36;color:#c4b5fd;border-left:4px solid #8b5cf6}.ls.c-parts .gh{background:#122b28;color:#5eead4;border-left:4px solid #14b8a6}'
     + '.ls .r.alt{background:rgba(255,255,255,.025)}'
     + '.pi{flex:none;margin:2px 14px 6px;font-size:13px;color:#fcd34d}.f.c-ea_defect:not(.on){background:#2b1719;border-color:#6b2a30}.f.c-ea_UnCollected:not(.on){background:#2b2414;border-color:#6b5520}.f.c-ea_RealStock:not(.on),.f.c-ea_complete:not(.on){background:#17213b;border-color:#2c4a8a}.f.c-ea_parts:not(.on){background:#221a36;border-color:#4a3578}';
-  // v38.00 : 음성 재고조사 화면
-  CSS += '.vgo{flex:none;margin:0 14px 8px;height:50px;border-radius:14px;background:linear-gradient(135deg,#0f766e,#14b8a6);border:1px solid #5eead4;color:#fff;font-size:17px;font-weight:700;box-shadow:0 4px 14px rgba(20,184,166,.35)}.vgo small{display:block;font-size:11px;font-weight:400;color:#ccfbf1;margin-top:1px}'
-    + '.vs{flex:none;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 14px 8px}.vs div{border-radius:12px;background:#1b1e25;border:1px solid #2f333d;padding:5px 0;font-size:12px;color:#9ca3af}.vs b{display:block;font-size:22px;line-height:26px;color:#fff}.vs .ok b{color:#5fd39a}.vs .ng b{color:#ff7b7b}'
-    + '.vc{flex:1;min-height:60px;overflow-y:auto;padding:4px 14px 8px;-webkit-overflow-scrolling:touch;text-align:left}.vm{display:flex;margin:6px 0}.vm span{max-width:86%;padding:8px 11px;border-radius:14px;font-size:15px;line-height:21px;word-break:keep-all;overflow-wrap:anywhere}.vm small{display:block;font-size:12px;line-height:16px;color:#9ca3af;margin-top:2px}'
-    + '.vm{align-items:flex-end;gap:5px}.vtm{flex:none;font-style:normal;font-size:11px;color:#6b7280;line-height:14px;padding-bottom:2px}'
-    + '.vm.u{justify-content:flex-end}.vm.u span{background:#2563eb;color:#fff;border-bottom-right-radius:4px}.vm.a span{background:#1f232b;border:1px solid #2f333d;color:#e5e7eb;border-bottom-left-radius:4px}.vm.ok span{border-color:#10b981;background:#0f2a22}.vm.ng span{border-color:#ef4444;background:#2b1719}.vm.ask span{border-color:#f59e0b;color:#fde68a}.vm.err span{color:#fca5a5}.vm.info span{color:#cbd5e1}'
-    + '.vp{display:inline-block;font-style:normal;font-size:12px;font-weight:700;padding:0 7px;border-radius:999px;line-height:19px;margin-right:2px;vertical-align:1px}.vp.ok{background:#10b981;color:#052e22}.vp.ng{background:#ef4444;color:#fff}'
-    + '.vh{margin:18px 4px;padding:14px;border-radius:14px;background:#1b1e25;border:1px dashed #3b4252;color:#cbd5e1;font-size:14px;line-height:23px;text-align:center}.vh b{display:block;font-size:15px;color:#fff;margin-bottom:4px}.vh small{display:block;color:#5eead4;font-size:13px;margin-top:6px}'
-    + '.vpk{flex:none;display:grid;gap:6px;margin:0 14px 6px}.vpk.two{grid-template-columns:1fr 1fr}.vpk button{min-height:46px;border-radius:12px;background:#2e2a1a;border:1px solid #a16207;color:#fde68a;font-size:15px;font-weight:700;padding:4px 8px}.vpk button b{display:inline-block;width:22px;height:22px;line-height:22px;border-radius:50%;background:#fde68a;color:#1c1917;font-size:13px}.vpk small{display:block;font-size:12px;font-weight:400;color:#d6b25e}'
-    + '.vi{flex:none;display:flex;gap:6px;margin:0 14px 8px}.vin{flex:1;min-width:0;height:50px;border-radius:14px;background:#0e1014;border:2px solid #14b8a6;color:#fff;font:17px -apple-system,"Noto Sans KR",sans-serif;padding:0 12px;outline:none;user-select:text;-webkit-user-select:text}.vin::placeholder{color:#6b7280;font-size:14px}.vi button{flex:none;width:64px;border-radius:14px;background:#22252d;border:1px solid #3b4252;font-size:15px;color:#e5e7eb}'
-    + '.vb{flex:none;display:flex;gap:8px;margin:0 14px 14px}.vb .vu{flex:none;width:92px;height:56px;border-radius:16px;background:#22252d;border:1px solid #3b4252;font-size:16px;color:#e5e7eb}.vb .save{flex:1;margin:0}'
-    + '.top .vtb{left:auto;right:8px;height:32px;top:7px;padding:0 10px;border-radius:999px;background:#2e2a1a;border:1px solid #a16207;color:#fde68a;font-size:13px;font-weight:700}.top .vtb.on{background:#f59e0b;color:#1c1917}.top.vt{color:#fcd34d}.top .vun{display:none}'
-    + '.vtn{flex:none;margin:0 14px 8px;padding:6px 8px;border-radius:10px;background:#3a2a06;border:1px solid #f59e0b;color:#fde68a;font-size:13px;font-weight:700}'
-    + '.vcd{flex:none;margin:0 14px}.vk{margin-bottom:8px;padding:8px 12px 9px;border-radius:14px;background:#1b1e25;border:1px solid #2f333d;display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center}.vz{grid-row:span 2;text-align:center;min-width:64px}.vz b{display:block;font-size:22px;line-height:26px;color:#fff}.vz small{display:block;font-size:11px;color:#9ca3af;max-width:84px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
-    + '.vn{display:flex;align-items:baseline;justify-content:center;gap:6px}.vn b{font-size:26px;line-height:30px;color:#fff}.vn .g{color:#cbd5e1}.vn small{font-size:12px;color:#9ca3af;margin-left:2px}.vn .sl{color:#4b5563;font-size:20px}.vn em{font-style:normal;font-size:13px;font-weight:700;padding:1px 8px;border-radius:999px;margin-left:4px}'
-    + '.vbar{height:8px;border-radius:999px;background:#2f333d;overflow:hidden;margin-top:4px}.vbar i{display:block;height:100%;border-radius:999px}.vbr{grid-column:1 / span 2;font-size:12px;color:#9ca3af;margin-top:5px}'
-    + '.vk.ok{border-color:#10b981}.vk.ok em{background:#064e3b;color:#a7f3d0}.vk.ok .vbar i{background:#10b981}.vk.lo em{background:#3a2a06;color:#fde68a}.vk.lo .vbar i{background:#f59e0b}.vk.hi{border-color:#ef4444}.vk.hi em{background:#7f1d1d;color:#fecaca}.vk.hi .vbar i{background:#ef4444}'
-    + '.vl{max-height:46vh;overflow-y:auto;margin:4px 0}.vr{display:grid;grid-template-columns:56px 1fr 62px 80px;align-items:center;height:38px;border-bottom:1px solid #2f333d;font-size:14px;text-align:center}.vr i{font-style:normal;color:#ff7b7b;font-size:11px}.vr small{color:#9ca3af;font-size:11px}';
+  // v38.00 : 음성 재고조사 화면 (v38.02 : 예전 .ok .g 와 이름이 겹쳐 38px로 눌리던 것 고침 · 글씨 크기를 키워도 안 겹치게 줄 높이는 비율로 · 키보드가 열려 낮아지면 위 숫자·아래 버튼 숨김)
+  CSS += '.vgo{flex:none;margin:0 14px 8px;min-height:50px;padding:6px 8px;border-radius:14px;background:linear-gradient(135deg,#0f766e,#14b8a6);border:1px solid #5eead4;color:#fff;font-size:17px;line-height:1.25;font-weight:700;box-shadow:0 4px 14px rgba(20,184,166,.35)}.vgo small{display:block;font-size:11px;font-weight:400;color:#ccfbf1;margin-top:1px}'
+    + '.top.vroot{display:flex;align-items:center;gap:6px;height:auto;min-height:46px;line-height:1.3;padding:4px 8px}.top.vroot button{position:static;height:auto;min-height:36px;line-height:1.3}.top.vroot [data-vx]{flex:none;padding:0 6px}.vtt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.top .vtb{flex:none;padding:0 10px;border-radius:999px;background:#2e2a1a;border:1px solid #a16207;color:#fde68a;font-size:13px;font-weight:700;white-space:nowrap}.top .vtb.on{background:#f59e0b;color:#1c1917}.top.vt{color:#fcd34d}.top .vun{display:none}'
+    + '.vtn{flex:none;margin:0 14px 8px;padding:6px 8px;border-radius:10px;background:#3a2a06;border:1px solid #f59e0b;color:#fde68a;font-size:13px;line-height:1.35;font-weight:700}'
+    + '.vs{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 14px 8px}.vs div{border-radius:12px;background:#1b1e25;border:1px solid #2f333d;padding:5px 2px;font-size:12px;line-height:1.3;color:#9ca3af;min-width:0}.vs b{display:block;font-size:22px;line-height:1.2;color:#fff}.vs .k-ok b{color:#5fd39a}.vs .k-ng b{color:#ff7b7b}'
+    + '.vcd{flex:none;margin:0 14px}.vk{margin-bottom:8px;padding:8px 10px 9px;border-radius:14px;background:#1b1e25;border:1px solid #2f333d;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;align-items:center}.vz{grid-row:span 2;text-align:center;min-width:58px;max-width:92px}.vz b{display:block;font-size:22px;line-height:1.2;color:#fff;white-space:nowrap}.vz small{display:block;font-size:11px;line-height:1.3;color:#9ca3af;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+    + '.vn{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;column-gap:6px;row-gap:2px;min-width:0}.vn span{white-space:nowrap}.vn b{font-size:26px;line-height:1.15;color:#fff}.vn .vg{color:#cbd5e1}.vn small{font-size:12px;color:#9ca3af;margin-left:2px}.vn .sl{color:#4b5563;font-size:20px}.vn em{font-style:normal;font-size:13px;line-height:1.5;font-weight:700;padding:0 8px;border-radius:999px;white-space:nowrap}'
+    + '.vbar{height:8px;border-radius:999px;background:#2f333d;overflow:hidden;margin-top:5px}.vbar i{display:block;height:100%;border-radius:999px}.vbr{grid-column:1 / span 2;font-size:12px;line-height:1.35;color:#9ca3af;margin-top:5px;overflow-wrap:anywhere}'
+    + '.vk.k-ok{border-color:#10b981}.vk.k-ok em{background:#064e3b;color:#a7f3d0}.vk.k-ok .vbar i{background:#10b981}.vk.k-lo em{background:#3a2a06;color:#fde68a}.vk.k-lo .vbar i{background:#f59e0b}.vk.k-hi{border-color:#ef4444}.vk.k-hi em{background:#7f1d1d;color:#fecaca}.vk.k-hi .vbar i{background:#ef4444}'
+    + '.vc{flex:1 1 0;min-height:48px;overflow-y:auto;padding:4px 14px 8px;-webkit-overflow-scrolling:touch;text-align:left}.vm{display:flex;align-items:flex-end;gap:5px;margin:6px 0}.vm span{display:block;max-width:82%;min-width:0;padding:8px 11px;border-radius:14px;font-size:15px;line-height:1.4;word-break:keep-all;overflow-wrap:anywhere}.vm small{display:block;font-size:12px;line-height:1.35;color:#9ca3af;margin-top:2px}.vtm{flex:none;font-style:normal;font-size:11px;line-height:1.3;color:#6b7280;padding-bottom:2px}'
+    + '.vm.u{justify-content:flex-end}.vm.u span{background:#2563eb;color:#fff;border-bottom-right-radius:4px}.vm.a span{background:#1f232b;border:1px solid #2f333d;color:#e5e7eb;border-bottom-left-radius:4px}.vm.k-ok span{border-color:#10b981;background:#0f2a22}.vm.k-ng span{border-color:#ef4444;background:#2b1719}.vm.k-ask span{border-color:#f59e0b;color:#fde68a}.vm.k-err span{color:#fca5a5}.vm.k-info span{color:#cbd5e1}'
+    + '.vp{display:inline-block;font-style:normal;font-size:12px;line-height:1.55;font-weight:700;padding:0 7px;border-radius:999px;margin-right:4px;white-space:nowrap;vertical-align:1px}.vp.k-ok{background:#10b981;color:#052e22}.vp.k-ng{background:#ef4444;color:#fff}'
+    + '.vh{margin:14px 2px;padding:12px;border-radius:14px;background:#1b1e25;border:1px dashed #3b4252;color:#cbd5e1;font-size:14px;line-height:1.6;text-align:center}.vh b{display:block;font-size:15px;color:#fff;margin-bottom:4px}.vh small{display:block;color:#5eead4;font-size:13px;margin-top:6px}'
+    + '.vpw{flex:none}.vpk{display:grid;gap:6px;margin:0 14px 6px}.vpk.two{grid-template-columns:1fr 1fr}.vpk button{min-height:46px;border-radius:12px;background:#2e2a1a;border:1px solid #a16207;color:#fde68a;font-size:15px;line-height:1.3;font-weight:700;padding:6px 8px}.vpk button b{display:inline-block;width:1.5em;height:1.5em;line-height:1.5em;border-radius:50%;background:#fde68a;color:#1c1917;font-size:13px}.vpk small{display:block;font-size:12px;font-weight:400;color:#d6b25e;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
+    + '.vi{flex:none;display:flex;gap:6px;margin:0 14px 8px;-webkit-user-select:text;user-select:text}.vin{display:block;flex:1;min-width:0;min-height:50px;height:auto;border-radius:14px;background:#0e1014;border:2px solid #14b8a6;color:#fff;font-family:-apple-system,"Noto Sans KR",sans-serif;font-size:17px;line-height:1.3;padding:12px;outline:none;resize:none;overflow:hidden;white-space:nowrap;text-align:left;user-select:text;-webkit-user-select:text}.vin::placeholder{color:#6b7280;font-size:14px}.vi button{flex:none;width:64px;border-radius:14px;background:#22252d;border:1px solid #3b4252;font-size:15px;color:#e5e7eb}'
+    + '.vst{flex:none;margin:-4px 14px 6px;font-size:12px;line-height:1.35;color:#6b7280;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vst.on{color:#5eead4}'
+    + '.vb{flex:none;display:flex;gap:8px;margin:0 14px 14px}.vb .vu{flex:none;width:92px;min-height:56px;border-radius:16px;background:#22252d;border:1px solid #3b4252;font-size:16px;color:#e5e7eb}.vb .save{flex:1;margin:0;height:auto;min-height:56px;line-height:1.25;padding:6px}'
+    + '.vb .vfb{width:auto;padding:0 10px;font-size:14px;white-space:nowrap}.vft{display:block;width:100%;height:120px;background:#0e1014;color:#e5e7eb;border:1px solid #3b4252;border-radius:10px;padding:8px;font-family:monospace;font-size:14px;line-height:1.4;user-select:text;-webkit-user-select:text;resize:none}.vfh{font-size:13px;line-height:1.4;color:#cbd5e1;margin:8px 0 2px;text-align:center}.vfh em{font-style:normal;color:#ff7b7b;font-weight:700}'
+    + '.vr.vfl{grid-template-columns:54px minmax(0,1fr) minmax(0,1.3fr);text-align:left;column-gap:6px;padding:5px 0}.vr.vfl b{text-align:center}.vr.vfl i{display:block;font-size:11px;color:#6b7280;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vfs{font-size:12px;line-height:1.35}.vfl.k-ok .vfs{color:#5fd39a}.vfl.k-ng .vfs{color:#fca5a5}.vfl.k-err .vfs{color:#fcd34d;font-weight:700}.vfl.k-info .vfs{color:#9ca3af}'
+    + '.vpw2{padding:12px 10px;align-items:stretch}.vpw2 .pb{display:flex;flex-direction:column;max-height:100%}.vpw2 .pb>*{flex:none}.vpw2 .vfr{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}.vpw2 .vl{flex:1 1 auto;min-height:60px;max-height:none}.vpw2 .vft{height:96px}.vpw2 .pbt{margin-top:8px}.vpw2 .pbt button{height:auto;min-height:44px;line-height:1.25;padding:4px}'
+    + '.vl{max-height:46vh;overflow-y:auto;margin:4px 0}.vr{display:grid;grid-template-columns:56px minmax(0,1fr) 62px 84px;align-items:center;min-height:38px;padding:3px 0;border-bottom:1px solid #2f333d;font-size:14px;line-height:1.3;text-align:center}.vr span{overflow-wrap:anywhere}.vr i{font-style:normal;color:#ff7b7b;font-size:11px}.vr small{color:#9ca3af;font-size:11px}'
+    // 키보드가 열려 화면이 낮아지면 : 위 숫자판 · 아래 버튼 · 안내 숨기고 대화 · 카드 · 입력칸만
+    + '@media (max-height:560px){.vs,.vb,.vh,.vtn{display:none}.vk{padding:5px 10px 6px}.vbr{display:none}.vz b{font-size:19px}.vn b{font-size:21px}}'
+    + '@media (max-height:380px){.vcd{display:none}}';
   var host = null, box = null;
   function mount(html) {
     if (!host) {
@@ -377,6 +383,30 @@
     zs.forEach(function (z, k) { var c = vCmd(s.slice(z.e, k + 1 < zs.length ? zs[k + 1].s : s.length)); out.push(z.prod ? { type: 'prod', codes: z.prod.codes, w: z.prod.w, cmd: c } : { type: 'zone', z: z.z, near: z.near, cmd: c }); });
     return out;
   }
+  // 최종값 목록 읽기 : 한 줄에 한 상품 — [분류] 구역|상품코드 수량 [불량 n] [미회수 n] [부품 n]
+  //   예) 부품 K-25 5 · 웍스 J-21 3 불량 1 · 추천 C-17 1380006 7 · 1087286 4   (분류 : 부품 / 웍스·아이웍스 / 추천·추천조립, 없으면 지금 목록)
+  function vFinal(text) {
+    var out = [];
+    String(text || '').split(/\r?\n/).forEach(function (ln, idx) {
+      var raw = ln.trim(); if (!raw || /^#/.test(raw)) return;
+      var s = vNorm(raw).replace(/^\d+[.)]\s+/, '').replace(/(\d)\s*(개|EA|대)/g, '$1').replace(/[:=]/g, ' ').replace(/\s+/g, ' ').trim(), w = s.split(' '), o = { raw: raw, n: idx + 1, cat: '', z: '', code: '', r: null, d: null, u: null, p: null, err: '' };
+      var c0 = w[0] || '';
+      if (/^(부품|PARTS)$/.test(c0)) { o.cat = 'parts'; w.shift(); } else if (/^(웍스|아이웍스|IWORKS|워크스)$/.test(c0)) { o.cat = 'iworks'; w.shift(); } else if (/^(추천|추천조립|RECOM)$/.test(c0)) { o.cat = 'recom'; w.shift(); }
+      var i = 0, key = 'r';
+      if (w[i] && /^[A-Z]{1,3}-?\d{1,4}$/.test(w[i])) { o.z = w[i].replace(/^([A-Z]+)-?/, '$1-').replace(/-0+(\d)/, '-$1'); i++; }
+      if (w[i] && /^\d{6,8}$/.test(w[i]) && (o.z || w.length > i + 1)) { o.code = w[i]; i++; }
+      for (; i < w.length; i++) {
+        var t = w[i];
+        if (/^(불량|불량품)$/.test(t)) { key = 'd'; continue; } if (/^(미회수)$/.test(t)) { key = 'u'; continue; } if (/^(부품)$/.test(t)) { key = 'p'; continue; } if (/^(실사|완료|수량|재고)$/.test(t)) { key = 'r'; continue; }
+        if (/^\d{1,5}$/.test(t)) { if (o[key] != null) { o.err = '숫자가 겹쳐요'; break; } o[key] = +t; key = 'r'; continue; }
+        o.err = '읽을 수 없는 말 "' + t + '"'; break;
+      }
+      if (!o.err && !o.z && !o.code) o.err = '구역이나 상품코드가 없어요';
+      if (!o.err && o.r == null && o.d == null && o.u == null && o.p == null) o.err = '수량이 없어요';
+      out.push(o);
+    });
+    return out;
+  }
   /*VP-END*/
 
   /* ── v38.00 음성 재고조사 : 목록 화면 위 대화창 · 말한 수량은 폰에 쌓이고 전산과 바로 비교 · 닫을 때 모아서 컴퓨존 [저장]을 차례로 누름 ── */
@@ -425,6 +455,7 @@
       mount(''); draw(true);
     }
     put({ vOpen: tab });
+    vBeep('none');   // 소리 켜기 : '말로 세기'를 누른 손짓에 맞춰 한 번 (입력칸을 누를 때는 소리 장치를 건드리지 않음)
     function byCode(c) { return all.filter(function (x) { return x.code === c; })[0]; }
     function nameOf(x) { return x.name || NM[x.code] || ''; }
     function log(w, t, k, sub) { D.log.push({ w: w, t: t, k: k || '', s: sub || '', at: Date.now() }); }
@@ -462,6 +493,7 @@
     function handle(raw) {
       raw = String(raw || '').trim(); if (!raw) return;
       var nrm = vNorm(raw);
+      if (/^(개|개요|대|요|이요|입니다|EA|번|에|은|는)$/.test(nrm)) return;   // 끊겨 들어온 '개' 같은 조각은 조용히 버림
       if (nrm === last && Date.now() - lastAt < 5000) return;   // 키보드가 같은 말을 두 번 넣는 경우
       last = nrm; lastAt = Date.now();
       log('u', raw); ping();
@@ -526,28 +558,28 @@
       var k = c.diff === 0 ? 'ok' : c.diff < 0 ? 'lo' : 'hi', w = c.diff === 0 ? '맞음' : c.diff < 0 ? -c.diff + '개 남음' : c.diff + '개 많음';
       var br = [];
       if (e) { br.push((kind === 'parts' ? '실사 ' : '완료 ') + (e.l && e.l.length > 1 ? e.l.join('+') : c.r)); if (c.p) br.push('부품 ' + c.p); if (c.d) br.push('불량 ' + c.d); if (c.u) br.push('미회수 ' + c.u); }
-      return '<div class="vk ' + k + '"><div class="vz"><b>' + esc(x.area) + '</b><small>' + esc((nameOf(x) || x.code).slice(0, 18)) + '</small></div>'
-        + '<div class="vn"><span><b>' + c.tot + '</b><small>개 셈</small></span><span class="sl">/</span><span><b class="g">' + st0 + '</b><small>개 전산</small></span><em>' + w + '</em></div>'
+      return '<div class="vk k-' + k + '"><div class="vz"><b>' + esc(x.area) + '</b><small>' + esc((nameOf(x) || x.code).slice(0, 18)) + '</small></div>'
+        + '<div class="vn"><span><b>' + c.tot + '</b><small>개 셈</small></span><span class="sl">/</span><span><b class="vg">' + st0 + '</b><small>개 전산</small></span><em>' + w + '</em></div>'
         + '<div class="vbar"><i style="width:' + pct + '%"></i></div>' + (br.length ? '<div class="vbr">' + esc(br.join(' · ')) + (e && e.st === 'ok' ? ' · 저장됨' : '') + (e && e.t ? ' · 마지막 ' + vHm(e.t) : '') + '</div>' : '<div class="vbr">아직 안 셈 · 수량을 말해 주세요</div>') + '</div>';
     }
-    function pill(k, w) { return '<em class="vp ' + k + '">' + esc(w) + '</em>'; }
+    function pill(k, w) { return '<em class="vp k-' + k + '">' + esc(w) + '</em>'; }
     function draw(keep) {   // 틀(입력칸)은 한 번만 만들고 안쪽만 바꿈 → 키보드 음성 입력이 끊기지 않게
       var S = sum();
       if (!box || !box.querySelector('.vroot')) {
-        mount('<div class="top vroot' + (TM ? ' vt' : '') + '"><button data-vx>‹ 목록</button>' + (TM ? '음성 테스트 중' : '말로 세기 · ' + esc(TABS[tab])) + '<button class="vtb' + (TM ? ' on' : '') + '" data-vt>' + (TM ? '테스트 끝' : '🧪 음성 테스트') + '</button><small class="tip vun"></small></div>' + (TM ? '<div class="vtn">테스트 중 · 여기서 말한 건 저장되지 않고 테스트를 끝내면 지워져요</div>' : '') + '<div class="vs"></div><div class="vcd"></div><div class="vc"></div><div class="vpw"></div>'
-          + '<div class="vi"><input class="vin" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" placeholder="누르고 키보드 🎤 · 예) K25 5개"><button data-vg>넣기</button></div>'
-          + '<div class="vb"><button class="vu" data-vu>↶ 취소</button><button class="save" data-vs></button></div>');
+        mount('<div class="top vroot' + (TM ? ' vt' : '') + '"><button data-vx>‹ 목록</button><span class="vtt">' + (TM ? '음성 테스트 중' : '말로 세기 · ' + esc(TABS[tab])) + '</span><button class="vtb' + (TM ? ' on' : '') + '" data-vt>' + (TM ? '테스트 끝' : '🧪 테스트') + '</button><small class="tip vun"></small></div>' + (TM ? '<div class="vtn">테스트 중 · 여기서 말한 건 저장되지 않고 테스트를 끝내면 지워져요</div>' : '') + '<div class="vs"></div><div class="vcd"></div><div class="vc"></div><div class="vpw"></div>'
+          + '<div class="vi"><textarea class="vin" rows="1" placeholder="누르고 키보드 🎤 · 예) K25 5개"></textarea><button data-vg>넣기</button></div><div class="vst">입력칸을 누르고 키보드의 🎤 를 눌러 말해요</div>'
+          + '<div class="vb"><button class="vu" data-vu>↶ 취소</button><button class="vu vfb" data-vf>📋 최종값</button><button class="save" data-vs></button></div>');
         bindInput(box.querySelector('.vin'));
       }
       var ch = D.log.slice(-60).map(function (m) {
         if (m.w === 'u') return '<div class="vm u"><i class="vtm">' + vHm(m.at) + '</i><span>' + esc(m.t) + '</span></div>';
         var k = m.k;
-        return '<div class="vm a ' + k + '"><span>' + (k === 'ok' || k === 'ng' ? pill(k, k === 'ok' ? '✓ 맞음' : '다름') + ' ' : '') + esc(m.t) + (m.s ? '<small>' + esc(m.s) + '</small>' : '') + '</span><i class="vtm">' + vHm(m.at) + '</i></div>';
+        return '<div class="vm a k-' + k + '"><span>' + (k === 'ok' || k === 'ng' ? pill(k, k === 'ok' ? '✓ 맞음' : '다름') + ' ' : '') + esc(m.t) + (m.s ? '<small>' + esc(m.s) + '</small>' : '') + '</span><i class="vtm">' + vHm(m.at) + '</i></div>';
       }).join('');
       var pb = pend && pend.k === 'pick' ? '<div class="vpk">' + pend.opts.map(function (c, i) { var x = byCode(c) || {}; return '<button data-vk="' + i + '"><b>' + (i + 1) + '</b> ' + esc(x.area || '') + ' · ' + esc(c) + '<small>' + esc((nameOf(x) || '').slice(0, 24)) + ' · 전산 ' + (x.stock || 0) + '</small></button>'; }).join('') + '</div>'
         : pend && pend.k === 'near' ? '<div class="vpk two"><button data-vy>네, ' + esc(pend.opts[0]) + '</button><button data-vn>아니요</button></div>' : '';
       box.querySelector('.vun').textContent = TM ? '' : S.un ? '저장 전 ' + S.un + '건' : '';
-      box.querySelector('.vs').innerHTML = '<div><b>' + S.n + '</b>센 상품</div><div class="ok"><b>' + S.ok + '</b>맞음</div><div class="ng"><b>' + S.ng + '</b>다름</div>';
+      box.querySelector('.vs').innerHTML = '<div><b>' + S.n + '</b>센 상품</div><div class="k-ok"><b>' + S.ok + '</b>맞음</div><div class="k-ng"><b>' + S.ng + '</b>다름</div>';
       box.querySelector('.vc').innerHTML = ch || '<div class="vh"><b>이렇게 말해 보세요</b>K25 5개 · 케이 이십오 다섯 개<br>K25 불량 하나 추가 · 3개 더<br>3181 2개 (모델명) · 1087286 4개 (상품코드)<br>잘못 들었으면 "취소" · "다시"<br><small>아래 입력칸을 누르고 키보드의 🎤 를 눌러 말해요</small></div>';
       box.querySelector('.vpw').innerHTML = pb;
       box.querySelector('.vcd').innerHTML = card();
@@ -555,21 +587,92 @@
       var c = box.querySelector('.vc'); c.scrollTop = c.scrollHeight;
       if (keep) { try { box.querySelector('.vin').focus(); } catch (e) { } }
     }
-    function flush(ni, force) {   // 키보드 음성 입력이 끝나면(잠깐 멈춤) 새로 들어온 글자만 처리
+    function stat(t, on) { var e = box && box.querySelector('.vst'); if (e) { e.textContent = t; e.className = 'vst' + (on ? ' on' : ''); } }
+    function flush(ni, force) {   // 키보드 음성 입력이 끝나면(잠깐 멈춤) 새로 들어온 글자만 처리 · 조합 중(밑줄)이면 끝날 때까지 기다림
       clearTimeout(tmr); tmr = null;
       if (comp && !force) return;
-      var v = ni.value, nw = v.slice(off).trim();
-      if (!nw) return;
+      var v = ni.value.replace(/\r?\n/g, ' '), nw = v.slice(off).trim();
+      if (!nw) { if (!comp && /\n/.test(ni.value)) { ni.value = ''; off = 0; seen = ''; } return; }
       off = v.length; handle(nw); save();
       if (!comp) { ni.value = ''; off = 0; }
+      seen = ni.value;
+      stat('받은 말 : ' + nw, true);
       draw(false);
     }
+    var seen = '', poll = null, burst = 0;
+    function complete(t) { var a = vParse(t, Z, P); return a.length && a.every(function (x) { return x.type !== '?' && x.type !== 'noise' && (!x.cmd || x.cmd.ops.length || x.cmd.pick || x.cmd.cancel); }) && !/[0-9]$/.test(t.trim()) || /(개|대|취소|다시)\s*$/.test(t.trim()); }
     function bindInput(ni) {
+      function changed(byPoll) {
+        var grew = ni.value.length - seen.length; if (grew >= 2) burst = Date.now();   // 한 번에 2글자 이상 = 음성 입력으로 봄 (손으로 칠 땐 한 글자씩)
+        seen = ni.value;
+        if (ni.value.length < off) off = 0;
+        var nw = ni.value.slice(off).trim();
+        if (nw) stat('듣는 중 : ' + nw, true);
+        clearTimeout(tmr);
+        if (/\n/.test(ni.value)) { comp = false; return flush(ni, true); }   // 키보드의 엔터 = 바로 넣기
+        var voice = Date.now() - burst < 4000;
+        // 음성 : 잠깐 멈추면 넣음 · 손으로 칠 때 : 엔터/넣기, 또는 3초 멈췄고 '구역+수량'처럼 끝난 말일 때만
+        tmr = setTimeout(function () { if (voice || complete(ni.value.slice(off))) flush(ni, comp); else stat('다 쳤으면 엔터나 [넣기]', false); }, voice ? (comp ? 2200 : 1100) : 3000);
+      }
       ni.addEventListener('compositionstart', function () { comp = true; });
-      ni.addEventListener('compositionend', function () { comp = false; clearTimeout(tmr); tmr = setTimeout(function () { flush(ni); }, 700); });
-      ni.addEventListener('input', function () { if (ni.value.length < off) off = 0; clearTimeout(tmr); tmr = setTimeout(function () { flush(ni, !comp ? false : true); }, comp ? 2200 : 900); });
-      ni.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); comp = false; flush(ni, true); } });
-      ni.addEventListener('focus', function () { vBeep('none'); });   // 소리 켜기 (처음 한 번 눌러야 소리가 남)
+      ni.addEventListener('compositionend', function () { comp = false; changed(); });
+      ni.addEventListener('input', function () { changed(); });
+      ni.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); comp = false; flush(ni, true); } });
+      // 어떤 키보드는 글자를 넣고도 input 신호를 안 보냄 → 눌려 있는 동안 0.6초마다 글자가 바뀌었는지 직접 확인
+      ni.addEventListener('focus', function () { clearInterval(poll); poll = setInterval(function () { if (!ni.isConnected) return clearInterval(poll); if (ni.value !== seen) changed(true); }, 600); });
+      ni.addEventListener('blur', function () { clearInterval(poll); poll = null; if (ni.value.slice(off).trim()) { comp = false; tmr = setTimeout(function () { flush(ni, true); }, 300); } });
+    }
+    function startSave(codes) { save(); put({ vOpen: tab, vq: { tab: tab, list: codes, i: 0, ok: 0, ng: 0 } }); vBeep('save'); return vRun(tab, all); }
+    // 최종값 불러오기 : 붙여넣은 목록 → 줄마다 미리보기(맞음·다름·못 찾음·다른 분류·여럿) → [넣고 저장] 한 번 → 실사(부품)/완료(본체)를 그 값으로 바꾸고 차례로 저장
+    function finalUI() {
+      if (TM) { log('a', '테스트 중에는 최종값을 불러오지 않아요 · "테스트 끝" 뒤에 해 주세요', 'info'); draw(); return; }
+      var keep = ''; try { keep = localStorage.getItem('pcabInvFinal') || ''; } catch (e) { }
+      box.insertAdjacentHTML('beforeend', '<div class="pw vpw2"><div class="pb"><b>최종값 불러오기</b><small>예) 부품 K-25 5 · 웍스 J-21 3 불량 1 · 1087286 4<br>적은 값으로 바꿔 넣어요 (더하지 않음)</small><textarea class="vft" placeholder="부품 K-25 5&#10;부품 Z-1 8 미회수 2">' + esc(keep) + '</textarea><div class="vfr"></div><div class="pbt"><button data-fx>닫기</button><button class="on" data-fr>읽기</button></div></div></div>');
+      var w = box.querySelector('.pw'), ta = w.querySelector('.vft'), rr = w.querySelector('.vfr'), plan = [];
+      function read() {
+        try { localStorage.setItem('pcabInvFinal', ta.value); } catch (e) { }
+        plan = [];
+        var R = vFinal(ta.value), other = 0, bad = 0;
+        var html = R.map(function (o) {
+          var st0 = '', k = 'err', x = null;
+          if (o.err) st0 = o.err;
+          else if (o.cat && o.cat !== tab) { st0 = TABS[o.cat] + ' 목록에서 불러와요'; k = 'info'; other++; }
+          else {
+            var L0 = all.filter(function (y) { return o.code ? y.code === o.code && (!o.z || y.area === o.z) : y.area === o.z; });
+            if (!L0.length) st0 = (o.code || o.z) + ' 가 ' + TABS[tab] + ' 목록에 없어요';
+            else if (L0.length > 1) st0 = o.z + ' 에 상품이 ' + L0.length + '개 · 상품코드를 같이 적어 주세요 (' + L0.map(function (y) { return y.code; }).join(', ') + ')';
+            else if (plan.some(function (p) { return p.x.code === L0[0].code; })) st0 = '같은 상품이 두 줄이에요';
+            else {
+              x = L0[0];
+              var e0 = D.E[x.code], ne = { c: x.code, s: x.stock, r: o.r != null ? o.r : e0 ? e0.r : null, d: o.d != null ? o.d : e0 ? e0.d : null, u: o.u != null ? o.u : e0 ? e0.u : null, p: o.p != null ? o.p : e0 ? e0.p : null };
+              var cc = vCalc(ne, kind, PRE, BAD); k = cc.k;
+              st0 = cc.tot + ' / 전산 ' + x.stock + ' · ' + cc.word + (e0 && e0.r != null && o.r != null && e0.r !== o.r ? ' · 말한 ' + e0.r + ' → ' + o.r : '');
+              plan.push({ x: x, o: o });
+            }
+          }
+          if (k === 'err' && !(o.cat && o.cat !== tab)) bad++;
+          return '<div class="vr vfl k-' + k + '"><b>' + esc(o.z || (x && x.area) || '-') + '</b><span>' + esc(o.code || (x && x.code) || '') + '<i>' + esc(o.raw) + '</i></span><span class="vfs">' + esc(st0) + '</span></div>';
+        }).join('');
+        rr.innerHTML = R.length ? '<div class="vfh">' + TABS[tab] + ' ' + plan.length + '건 넣음' + (bad ? ' · <em>못 넣는 ' + bad + '줄</em>' : '') + (other ? ' · 다른 분류 ' + other + '줄' : '') + '</div><div class="vl">' + html + '</div>' : '<div class="vfh"><em>읽을 줄이 없어요</em></div>';
+        var go = w.querySelector('[data-fr]'); go.textContent = plan.length ? '넣고 저장 ' + plan.length + '건' : '읽기'; go.toggleAttribute('data-fg', !!plan.length);
+      }
+      ta.addEventListener('input', function () { var g = w.querySelector('[data-fr]'); g.textContent = '읽기'; g.removeAttribute('data-fg'); });
+      w.onclick = function (ev) {
+        ev.stopPropagation(); var b = ev.target.closest('button'); if (!b) return;
+        if (b.hasAttribute('data-fx')) { w.remove(); return; }
+        if (b.hasAttribute('data-fg') && plan.length) {   // 미리보기에서 한 번 확인 = 그 값으로 바꿔 넣고 바로 저장 시작
+          plan.forEach(function (p) {
+            var x = p.x, o = p.o, e = D.E[x.code], prev = e ? JSON.parse(JSON.stringify(e)) : null;
+            if (!e) e = D.E[x.code] = { c: x.code, n: x.no, a: x.area, s: x.stock, r: null, l: [], d: null, u: null, p: null, st: '', res: '', day: day, done: x.done ? 1 : 0 };
+            e.s = x.stock; e.n = x.no; e.a = x.area; e.day = day; e.st = ''; e.res = ''; e.t = Date.now();
+            if (o.r != null) { e.r = o.r; e.l = [o.r]; } if (o.d != null) e.d = o.d; if (o.u != null) e.u = o.u; if (o.p != null) e.p = o.p;
+            D.U.push({ c: x.code, prev: prev });
+          });
+          log('a', '최종값 ' + plan.length + '건 불러옴 · 저장 시작', 'info');
+          return startSave(plan.map(function (p) { return p.x.code; }));
+        }
+        if (b.hasAttribute('data-fr')) return read();
+      };
     }
     function confirmSave() {
       if (TM) { log('a', '테스트 중에는 저장하지 않아요 · 위의 "테스트 끝"을 누르면 실제 세기로 돌아가요', 'info'); draw(); return; }
@@ -577,13 +680,13 @@
       if (!L.length) { log('a', '저장할 게 없어요', 'info'); draw(); return; }
       L.sort(function (a, b) { return a.a < b.a ? -1 : a.a > b.a ? 1 : 0; });
       var rows = L.map(function (e) { var x = vLine(e, kind, PRE, BAD); return '<div class="vr"><b>' + esc(e.a) + '</b><span>' + esc(e.c) + (e.st === 'fail' ? ' <i>저장 안 됨</i>' : '') + '</span><span>' + x.c.tot + '<small>/' + e.s + '</small></span>' + pill(x.k, x.k === 'ok' ? '맞음' : x.w) + '</div>'; }).join('');
-      box.insertAdjacentHTML('beforeend', '<div class="pw"><div class="pb"><b>컴퓨존에 저장할까요?</b><small>' + L.length + '건을 차례로 열어 컴퓨존 [저장]을 눌러요 · 다른 것은 ＋더하기 상태로 남겨요</small><div class="vl">' + rows + '</div><div class="pbt"><button data-vc>계속 세기</button><button data-vq>닫기만 (기록 남김)</button><button class="on" data-vgo>저장 시작</button></div></div></div>');
+      box.insertAdjacentHTML('beforeend', '<div class="pw vpw2"><div class="pb"><b>컴퓨존에 저장할까요?</b><small>' + L.length + '건을 차례로 열어 컴퓨존 [저장]을 눌러요 · 다른 것은 ＋더하기 상태로 남겨요</small><div class="vl">' + rows + '</div><div class="pbt"><button data-vc>계속 세기</button><button data-vq>닫기만 (기록 남김)</button><button class="on" data-vgo>저장 시작</button></div></div></div>');
       var w = box.querySelector('.pw');
       w.onclick = function (ev) {
         ev.stopPropagation(); var b = ev.target.closest('button'); if (!b) return;
         if (b.hasAttribute('data-vc')) { w.remove(); return; }
         if (b.hasAttribute('data-vq')) { save(); put({ vOpen: '' }); return close(); }
-        if (b.hasAttribute('data-vgo')) { save(); put({ vOpen: tab, vq: { tab: tab, list: L.map(function (e) { return e.c; }), i: 0, ok: 0, ng: 0 } }); vBeep('save'); return vRun(tab, all); }
+        if (b.hasAttribute('data-vgo')) return startSave(L.map(function (e) { return e.c; }));
       };
     }
     function close() { window.__pcabVoiceIn = null; window.__pcabInvBack = function () { return 'exit'; }; redraw(); }
@@ -592,6 +695,7 @@
       if (b.hasAttribute('data-vt')) return testMode(!TM);
       if (b.hasAttribute('data-vx')) { if (TM) testMode(false); save(); put({ vOpen: '' }); return close(); }
       if (b.hasAttribute('data-vs')) return confirmSave();
+      if (b.hasAttribute('data-vf')) return finalUI();
       if (b.hasAttribute('data-vu')) { handle('취소'); last = ''; save(); return draw(); }
       if (b.hasAttribute('data-vg')) { var ni = box.querySelector('.vin'); comp = false; return flush(ni, true); }
       if (b.dataset.vk !== undefined && pend) { var c = pend.opts[+b.dataset.vk], pc = pend.cmd; pend = null; target([byCode(c)], pc, ''); save(); return draw(true); }
