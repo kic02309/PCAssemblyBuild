@@ -1,0 +1,21 @@
+const h = require('./h.js'); const { page, sleep, $, say, lastAi, E, root } = h;
+let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
+(async () => {
+  h.SS = { pcabInv: JSON.stringify({ areas: 'B,C,D,K,P,Z', areasTab: 'parts', tab: 'parts' }) };
+  let pg = page('list'), w = pg.w;
+  $(w, '[data-voice]').click(); await sleep(30);
+  await say(w, 'K25 5개');
+  $(w, '[data-vt]').click(); await sleep(30);
+  ok(/음성 테스트 중/.test($(w, '.top').textContent) && !!$(w, '.vtn'), '테스트 표시 : ' + $(w, '.vtn').textContent);
+  await say(w, 'B3 7개'); ok(/맞음/.test(lastAi(w)), '테스트 중에도 알아듣고 비교 : ' + lastAi(w));
+  await say(w, 'K25 9개');
+  ok(!E(w)['1000003'] && E(w)['1000001'].r === 5, '테스트로 말한 건 실제 기록에 안 섞임 (K25 그대로 5)');
+  ok($(w, '[data-vs]').disabled && /테스트 중/.test($(w, '[data-vs]').textContent), '테스트 중 저장 버튼 꺼짐');
+  await say(w, '저장'); ok(/저장하지 않아요/.test(lastAi(w)), '"저장"이라고 말해도 저장 안 함');
+  pg.keep(); const p2 = page('list'); await sleep(50);
+  ok(!/B-3/.test(p2.w.document.getElementById('pcab-inv').shadowRoot.querySelector('.vc').textContent) , '새로고침하면 테스트 기록은 없음(실제 기록만)');
+  $(w, '[data-vt]').click(); await sleep(30);
+  ok(!/음성 테스트 중/.test($(w, '.top').textContent) && /K-25 · 실사 5/.test(root(w).querySelector('.vc').textContent) && !/B-3/.test(root(w).querySelector('.vc').textContent), '테스트 끝 → 실제 대화로 돌아옴, 테스트 줄 없음');
+  ok(!$(w, '[data-vs]').disabled && /1건/.test($(w, '[data-vs]').textContent), '실제 저장 버튼 1건 : ' + $(w, '[data-vs]').textContent);
+  console.log(fails ? 'FAILS ' + fails : 'ALL PASS'); process.exit(0);
+})().catch(e => { console.log('ERR', e); process.exit(1); });
