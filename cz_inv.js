@@ -122,6 +122,10 @@
     + '.vb{flex:none;display:flex;gap:8px;margin:0 14px 14px}.vb .vu{flex:none;width:92px;height:56px;border-radius:16px;background:#22252d;border:1px solid #3b4252;font-size:16px;color:#e5e7eb}.vb .save{flex:1;margin:0}'
     + '.top .vtb{left:auto;right:8px;height:32px;top:7px;padding:0 10px;border-radius:999px;background:#2e2a1a;border:1px solid #a16207;color:#fde68a;font-size:13px;font-weight:700}.top .vtb.on{background:#f59e0b;color:#1c1917}.top.vt{color:#fcd34d}.top .vun{display:none}'
     + '.vtn{flex:none;margin:0 14px 8px;padding:6px 8px;border-radius:10px;background:#3a2a06;border:1px solid #f59e0b;color:#fde68a;font-size:13px;font-weight:700}'
+    + '.vcd{flex:none;margin:0 14px}.vk{margin-bottom:8px;padding:8px 12px 9px;border-radius:14px;background:#1b1e25;border:1px solid #2f333d;display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center}.vz{grid-row:span 2;text-align:center;min-width:64px}.vz b{display:block;font-size:22px;line-height:26px;color:#fff}.vz small{display:block;font-size:11px;color:#9ca3af;max-width:84px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+    + '.vn{display:flex;align-items:baseline;justify-content:center;gap:6px}.vn b{font-size:26px;line-height:30px;color:#fff}.vn .g{color:#cbd5e1}.vn small{font-size:12px;color:#9ca3af;margin-left:2px}.vn .sl{color:#4b5563;font-size:20px}.vn em{font-style:normal;font-size:13px;font-weight:700;padding:1px 8px;border-radius:999px;margin-left:4px}'
+    + '.vbar{height:8px;border-radius:999px;background:#2f333d;overflow:hidden;margin-top:4px}.vbar i{display:block;height:100%;border-radius:999px}.vbr{grid-column:1 / span 2;font-size:12px;color:#9ca3af;margin-top:5px}'
+    + '.vk.ok{border-color:#10b981}.vk.ok em{background:#064e3b;color:#a7f3d0}.vk.ok .vbar i{background:#10b981}.vk.lo em{background:#3a2a06;color:#fde68a}.vk.lo .vbar i{background:#f59e0b}.vk.hi{border-color:#ef4444}.vk.hi em{background:#7f1d1d;color:#fecaca}.vk.hi .vbar i{background:#ef4444}'
     + '.vl{max-height:46vh;overflow-y:auto;margin:4px 0}.vr{display:grid;grid-template-columns:56px 1fr 62px 80px;align-items:center;height:38px;border-bottom:1px solid #2f333d;font-size:14px;text-align:center}.vr i{font-style:normal;color:#ff7b7b;font-size:11px}.vr small{color:#9ca3af;font-size:11px}';
   var host = null, box = null;
   function mount(html) {
@@ -498,11 +502,22 @@
     }
     window.__pcabVoiceIn = function (t) { handle(t); save(); draw(); };   // 새 앱의 음성 인식 결과도 같은 길로
     function save() { if (!TM) vPut(tab, D); }
+    function card() {   // 방금 말한 구역 : 전산 N개 중 지금까지 센 수 (말할 때마다 바뀜)
+      var x = ctx && byCode(ctx), e = x && D.E[x.code];
+      if (!x) return '';
+      var c = e ? vCalc(e, kind, PRE, BAD) : { tot: 0, diff: -x.stock, r: 0, d: 0, u: 0, p: 0 }, st0 = x.stock, pct = st0 > 0 ? Math.min(100, Math.round(c.tot / st0 * 100)) : c.tot ? 100 : 0;
+      var k = c.diff === 0 ? 'ok' : c.diff < 0 ? 'lo' : 'hi', w = c.diff === 0 ? '맞음' : c.diff < 0 ? -c.diff + '개 남음' : c.diff + '개 많음';
+      var br = [];
+      if (e) { br.push((kind === 'parts' ? '실사 ' : '완료 ') + (e.l && e.l.length > 1 ? e.l.join('+') : c.r)); if (c.p) br.push('부품 ' + c.p); if (c.d) br.push('불량 ' + c.d); if (c.u) br.push('미회수 ' + c.u); }
+      return '<div class="vk ' + k + '"><div class="vz"><b>' + esc(x.area) + '</b><small>' + esc((nameOf(x) || x.code).slice(0, 18)) + '</small></div>'
+        + '<div class="vn"><span><b>' + c.tot + '</b><small>개 셈</small></span><span class="sl">/</span><span><b class="g">' + st0 + '</b><small>개 전산</small></span><em>' + w + '</em></div>'
+        + '<div class="vbar"><i style="width:' + pct + '%"></i></div>' + (br.length ? '<div class="vbr">' + esc(br.join(' · ')) + (e && e.st === 'ok' ? ' · 저장됨' : '') + '</div>' : '<div class="vbr">아직 안 셈 · 수량을 말해 주세요</div>') + '</div>';
+    }
     function pill(k, w) { return '<em class="vp ' + k + '">' + esc(w) + '</em>'; }
     function draw(keep) {   // 틀(입력칸)은 한 번만 만들고 안쪽만 바꿈 → 키보드 음성 입력이 끊기지 않게
       var S = sum();
       if (!box || !box.querySelector('.vroot')) {
-        mount('<div class="top vroot' + (TM ? ' vt' : '') + '"><button data-vx>‹ 목록</button>' + (TM ? '음성 테스트 중' : '말로 세기 · ' + esc(TABS[tab])) + '<button class="vtb' + (TM ? ' on' : '') + '" data-vt>' + (TM ? '테스트 끝' : '🧪 음성 테스트') + '</button><small class="tip vun"></small></div>' + (TM ? '<div class="vtn">테스트 중 · 여기서 말한 건 저장되지 않고 테스트를 끝내면 지워져요</div>' : '') + '<div class="vs"></div><div class="vc"></div><div class="vpw"></div>'
+        mount('<div class="top vroot' + (TM ? ' vt' : '') + '"><button data-vx>‹ 목록</button>' + (TM ? '음성 테스트 중' : '말로 세기 · ' + esc(TABS[tab])) + '<button class="vtb' + (TM ? ' on' : '') + '" data-vt>' + (TM ? '테스트 끝' : '🧪 음성 테스트') + '</button><small class="tip vun"></small></div>' + (TM ? '<div class="vtn">테스트 중 · 여기서 말한 건 저장되지 않고 테스트를 끝내면 지워져요</div>' : '') + '<div class="vs"></div><div class="vcd"></div><div class="vc"></div><div class="vpw"></div>'
           + '<div class="vi"><input class="vin" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" placeholder="누르고 키보드 🎤 · 예) K25 5개"><button data-vg>넣기</button></div>'
           + '<div class="vb"><button class="vu" data-vu>↶ 취소</button><button class="save" data-vs></button></div>');
         bindInput(box.querySelector('.vin'));
@@ -518,6 +533,7 @@
       box.querySelector('.vs').innerHTML = '<div><b>' + S.n + '</b>센 상품</div><div class="ok"><b>' + S.ok + '</b>맞음</div><div class="ng"><b>' + S.ng + '</b>다름</div>';
       box.querySelector('.vc').innerHTML = ch || '<div class="vh"><b>이렇게 말해 보세요</b>K25 5개 · 케이 이십오 다섯 개<br>K25 불량 하나 추가 · 3개 더<br>3181 2개 (모델명) · 1087286 4개 (상품코드)<br>잘못 들었으면 "취소" · "다시"<br><small>아래 입력칸을 누르고 키보드의 🎤 를 눌러 말해요</small></div>';
       box.querySelector('.vpw').innerHTML = pb;
+      box.querySelector('.vcd').innerHTML = card();
       var sb = box.querySelector('[data-vs]'); sb.disabled = TM || !S.un; sb.textContent = TM ? '테스트 중 · 저장 안 함' : S.un ? '닫고 저장 ' + S.un + '건' : '저장할 것 없음';
       var c = box.querySelector('.vc'); c.scrollTop = c.scrollHeight;
       if (keep) { try { box.querySelector('.vin').focus(); } catch (e) { } }

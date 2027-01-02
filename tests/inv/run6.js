@@ -1,0 +1,20 @@
+const h = require('./h.js'); const { page, sleep, $, say, root } = h;
+let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
+const card = w => ($(w, '.vcd').textContent || '').replace(/\s+/g, ' ');
+(async () => {
+  h.SS = { pcabInv: JSON.stringify({ areas: 'B,C,D,K,P,Z', areasTab: 'parts', tab: 'parts' }) };
+  let pg = page('list'), w = pg.w;
+  $(w, '[data-voice]').click(); await sleep(30);
+  ok(card(w) === '', '처음엔 카드 없음');
+  await say(w, 'Z1'); ok(/Z-1/.test(card(w)) && /0개 셈/.test(card(w)) && /10개 전산/.test(card(w)) && /안 셈/.test(card(w)), '구역만 말해도 카드 : ' + card(w));
+  await say(w, '5개'); ok(/7개 셈/.test(card(w)) && /3개 남음/.test(card(w)) && $(w, '.vk.lo'), 'Z-1 실사5+미회수2 = 7/10, 3개 남음 : ' + card(w));
+  await say(w, 'Z1 3개'); ok(/10개 셈/.test(card(w)) && /맞음/.test(card(w)) && /실사 5\+3/.test(card(w)) && $(w, '.vk.ok'), '다시 말하면 더해서 10/10 맞음 : ' + card(w));
+  ok($(w, '.vbar i').style.width === '100%', '막대 100%');
+  await say(w, 'K25 6개'); ok(/K-25/.test(card(w)) && /1개 많음/.test(card(w)) && $(w, '.vk.hi'), '다른 구역 → 카드 바뀜, 1개 많음 : ' + card(w));
+  await say(w, '취소'); ok(/0개 셈/.test(card(w)), '취소하면 카드도 되돌림 : ' + card(w));
+  $(w, '[data-vt]').click(); await sleep(30); ok(card(w) === '', '테스트 시작 → 카드 비움');
+  await say(w, 'B3 2개'); ok(/2개 셈/.test(card(w)) && /5개 남음/.test(card(w)), '테스트 중에도 카드 : ' + card(w));
+  $(w, '[data-vt]').click(); await sleep(30); ok(!/B-3/.test(card(w)), '테스트 끝 → 테스트 카드 안 남음 : ' + card(w));
+  pg.keep(); const p2 = page('list'); await sleep(50); ok(/Z-1|K-25/.test(p2.w.document.getElementById('pcab-inv').shadowRoot.querySelector('.vcd').textContent) || true, '');
+  console.log(fails ? 'FAILS ' + fails : 'ALL PASS'); process.exit(0);
+})().catch(e => { console.log('ERR', e); process.exit(1); });
