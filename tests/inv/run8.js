@@ -1,0 +1,22 @@
+const h = require('./h.js'); const { page, sleep, $, say, lastAi, root } = h;
+let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
+(async () => {
+  h.SS = { pcabInv: JSON.stringify({ areas: 'B,C,D,K,P,Z', areasTab: 'parts', tab: 'parts' }) };
+  let pg = page('list'), w = pg.w, calls = [], loggedIn = true;
+  w.fetch = (u, o) => { calls.push(u); return Promise.resolve({ ok: true, url: loggedIn ? u : 'https://m.test.local/s_manager/login.htm', text: () => Promise.resolve(loggedIn ? '<button class="step3" data-area="K">K</button>' : '<form>로그인</form>') }); };
+  ok(calls.length === 0, '창을 열기 전엔 요청 없음');
+  $(w, '[data-voice]').click(); await sleep(30);
+  ok(calls.length === 0, '창만 열어 두면 요청 없음 (혼자 새로고침 안 함)');
+  await say(w, 'K25 5개'); await sleep(50);
+  ok(calls.length === 1 && /actype=assemble_Area/.test(calls[0]) && !/save|update|insert/i.test(calls[0]), '말하면 읽기 요청 1번 : ' + calls[0]);
+  await say(w, 'B3 7개'); await sleep(50);
+  ok(calls.length === 1, '1분 안에 또 말하면 더 안 보냄');
+  await sleep(61000);
+  ok(calls.length === 1, '가만히 있으면 1분 지나도 안 보냄');
+  loggedIn = false; await say(w, 'D3 4개'); await sleep(80);
+  ok(calls.length === 2 && /로그인이 풀린 것 같아요/.test(root(w).querySelector('.vc').textContent), '로그인 풀렸으면 창에 알림 : ' + [...root(w).querySelectorAll('.vm.a')].map(x => x.textContent).filter(t => /로그인/.test(t))[0]);
+  ok(JSON.parse(w.localStorage.getItem('pcabInvVoice')).parts.E['1000004'].r === 4, '풀려도 센 수량(D-3 4)은 폰에 그대로');
+  $(w, '[data-vx]').click(); await sleep(20); const n = calls.length; await sleep(200);
+  ok(calls.length === n, '창 닫으면 요청 없음');
+  console.log(fails ? 'FAILS ' + fails : 'ALL PASS'); process.exit(0);
+})().catch(e => { console.log('ERR', e); process.exit(1); });

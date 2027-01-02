@@ -1,4 +1,4 @@
-/* PCAB-INV v1 (v38.00 음성 재고조사 · 키보드 🎤로 말하면 전산과 바로 비교 · 닫을 때 모아서 저장) — 조립QC : 컴퓨존 모바일 재고조사 화면 위에 덧대는 화면
+/* PCAB-INV v1 (v38.01 음성 재고조사 · 말한 시각 · 말하는 동안 로그인 유지 · 키보드 🎤로 말하면 전산과 바로 비교 · 닫을 때 모아서 저장) — 조립QC : 컴퓨존 모바일 재고조사 화면 위에 덧대는 화면
  *  - 앱(InvActivity)이 컴퓨존 모바일 재고 화면에만 넣어 실행 (주소는 앱이 확인 · 이 파일에는 적지 않음). 이 파일만 배포하면 APK 없이 바뀜
  *  - 저장은 컴퓨존 화면의 수량 칸을 채우고 컴퓨존 [저장] 버튼을 대신 누름 (저장 요청을 따로 만들지 않음)
  *  - 컴퓨존의 [이전상품]/[다음 상품]도 저장 주소로 전송되므로 절대 누르지 않음
@@ -114,6 +114,7 @@
   CSS += '.vgo{flex:none;margin:0 14px 8px;height:50px;border-radius:14px;background:linear-gradient(135deg,#0f766e,#14b8a6);border:1px solid #5eead4;color:#fff;font-size:17px;font-weight:700;box-shadow:0 4px 14px rgba(20,184,166,.35)}.vgo small{display:block;font-size:11px;font-weight:400;color:#ccfbf1;margin-top:1px}'
     + '.vs{flex:none;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 14px 8px}.vs div{border-radius:12px;background:#1b1e25;border:1px solid #2f333d;padding:5px 0;font-size:12px;color:#9ca3af}.vs b{display:block;font-size:22px;line-height:26px;color:#fff}.vs .ok b{color:#5fd39a}.vs .ng b{color:#ff7b7b}'
     + '.vc{flex:1;min-height:60px;overflow-y:auto;padding:4px 14px 8px;-webkit-overflow-scrolling:touch;text-align:left}.vm{display:flex;margin:6px 0}.vm span{max-width:86%;padding:8px 11px;border-radius:14px;font-size:15px;line-height:21px;word-break:keep-all;overflow-wrap:anywhere}.vm small{display:block;font-size:12px;line-height:16px;color:#9ca3af;margin-top:2px}'
+    + '.vm{align-items:flex-end;gap:5px}.vtm{flex:none;font-style:normal;font-size:11px;color:#6b7280;line-height:14px;padding-bottom:2px}'
     + '.vm.u{justify-content:flex-end}.vm.u span{background:#2563eb;color:#fff;border-bottom-right-radius:4px}.vm.a span{background:#1f232b;border:1px solid #2f333d;color:#e5e7eb;border-bottom-left-radius:4px}.vm.ok span{border-color:#10b981;background:#0f2a22}.vm.ng span{border-color:#ef4444;background:#2b1719}.vm.ask span{border-color:#f59e0b;color:#fde68a}.vm.err span{color:#fca5a5}.vm.info span{color:#cbd5e1}'
     + '.vp{display:inline-block;font-style:normal;font-size:12px;font-weight:700;padding:0 7px;border-radius:999px;line-height:19px;margin-right:2px;vertical-align:1px}.vp.ok{background:#10b981;color:#052e22}.vp.ng{background:#ef4444;color:#fff}'
     + '.vh{margin:18px 4px;padding:14px;border-radius:14px;background:#1b1e25;border:1px dashed #3b4252;color:#cbd5e1;font-size:14px;line-height:23px;text-align:center}.vh b{display:block;font-size:15px;color:#fff;margin-bottom:4px}.vh small{display:block;color:#5eead4;font-size:13px;margin-top:6px}'
@@ -383,6 +384,7 @@
   function vAll() { try { return JSON.parse(localStorage.getItem(VK) || '{}') || {}; } catch (e) { return {}; } }
   function vGet(tab) { var A = vAll(), D = A[tab] || {}; D.E = D.E || {}; D.log = D.log || []; D.U = D.U || []; return D; }
   function vPut(tab, D) { try { var A = vAll(); D.log = D.log.slice(-150); D.U = D.U.slice(-40); A[tab] = D; localStorage.setItem(VK, JSON.stringify(A)); } catch (e) { } }
+  function vHm(t) { if (!t) return ''; var d = new Date(t); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
   function vDay() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function vNames() { try { return JSON.parse(localStorage.getItem('pcabInvNm') || '{}') || {}; } catch (e) { return {}; } }
   function vNameSet(c, n) { try { var N = vNames(); if (N[c] === n || !n) return; N[c] = String(n).slice(0, 80); var k = Object.keys(N); while (k.length > 1500) delete N[k.shift()]; localStorage.setItem('pcabInvNm', JSON.stringify(N)); } catch (e) { } }
@@ -462,7 +464,7 @@
       var nrm = vNorm(raw);
       if (nrm === last && Date.now() - lastAt < 5000) return;   // 키보드가 같은 말을 두 번 넣는 경우
       last = nrm; lastAt = Date.now();
-      log('u', raw);
+      log('u', raw); ping();
       var acts = vParse(raw, Z, P);
       if (!acts.length) return;
       acts.forEach(function (a) {
@@ -500,6 +502,21 @@
         log('a', '못 알아들었어요 · 구역(또는 모델명)과 수량을 같이 말해 주세요', 'err'); vBeep('err');
       });
     }
+    // 말로 한 줄 넣을 때마다(1분에 한 번까지) 컴퓨존에 읽기만 하는 요청(구역 목록)을 보내 로그인이 안 풀리게 · 창을 닫으면 안 보냄 · 저장·새로고침 없음
+    var pingAt = 0, loggedOut = false;
+    function ping() {
+      if (Date.now() - pingAt < 60000) return; pingAt = Date.now();
+      try {
+        fetch(BASE + 'assemble_function.php?actype=assemble_Area&onTab=tab_' + tab + '&OriginCustomerNo=' + CUST, { credentials: 'same-origin', cache: 'no-store' })
+          .then(function (r) { return r.ok ? r.text().then(function (h) { return { u: r.url || '', h: h }; }) : null; })
+          .then(function (x) {
+            if (!x) return;
+            var out = /login\.htm/.test(x.u) || !/data-area/.test(x.h);
+            if (out && !loggedOut) { loggedOut = true; log('a', '컴퓨존 로그인이 풀린 것 같아요 · 센 수량은 폰에 그대로 있어요 · 저장 전에 ↻ 눌러 다시 로그인해 주세요', 'err'); vBeep('err'); save(); if (box && box.querySelector('.vroot')) draw(); }
+            else if (!out) loggedOut = false;
+          }).catch(function () { });
+      } catch (e) { }
+    }
     window.__pcabVoiceIn = function (t) { handle(t); save(); draw(); };   // 새 앱의 음성 인식 결과도 같은 길로
     function save() { if (!TM) vPut(tab, D); }
     function card() {   // 방금 말한 구역 : 전산 N개 중 지금까지 센 수 (말할 때마다 바뀜)
@@ -511,7 +528,7 @@
       if (e) { br.push((kind === 'parts' ? '실사 ' : '완료 ') + (e.l && e.l.length > 1 ? e.l.join('+') : c.r)); if (c.p) br.push('부품 ' + c.p); if (c.d) br.push('불량 ' + c.d); if (c.u) br.push('미회수 ' + c.u); }
       return '<div class="vk ' + k + '"><div class="vz"><b>' + esc(x.area) + '</b><small>' + esc((nameOf(x) || x.code).slice(0, 18)) + '</small></div>'
         + '<div class="vn"><span><b>' + c.tot + '</b><small>개 셈</small></span><span class="sl">/</span><span><b class="g">' + st0 + '</b><small>개 전산</small></span><em>' + w + '</em></div>'
-        + '<div class="vbar"><i style="width:' + pct + '%"></i></div>' + (br.length ? '<div class="vbr">' + esc(br.join(' · ')) + (e && e.st === 'ok' ? ' · 저장됨' : '') + '</div>' : '<div class="vbr">아직 안 셈 · 수량을 말해 주세요</div>') + '</div>';
+        + '<div class="vbar"><i style="width:' + pct + '%"></i></div>' + (br.length ? '<div class="vbr">' + esc(br.join(' · ')) + (e && e.st === 'ok' ? ' · 저장됨' : '') + (e && e.t ? ' · 마지막 ' + vHm(e.t) : '') + '</div>' : '<div class="vbr">아직 안 셈 · 수량을 말해 주세요</div>') + '</div>';
     }
     function pill(k, w) { return '<em class="vp ' + k + '">' + esc(w) + '</em>'; }
     function draw(keep) {   // 틀(입력칸)은 한 번만 만들고 안쪽만 바꿈 → 키보드 음성 입력이 끊기지 않게
@@ -523,9 +540,9 @@
         bindInput(box.querySelector('.vin'));
       }
       var ch = D.log.slice(-60).map(function (m) {
-        if (m.w === 'u') return '<div class="vm u"><span>' + esc(m.t) + '</span></div>';
+        if (m.w === 'u') return '<div class="vm u"><i class="vtm">' + vHm(m.at) + '</i><span>' + esc(m.t) + '</span></div>';
         var k = m.k;
-        return '<div class="vm a ' + k + '"><span>' + (k === 'ok' || k === 'ng' ? pill(k, k === 'ok' ? '✓ 맞음' : '다름') + ' ' : '') + esc(m.t) + (m.s ? '<small>' + esc(m.s) + '</small>' : '') + '</span></div>';
+        return '<div class="vm a ' + k + '"><span>' + (k === 'ok' || k === 'ng' ? pill(k, k === 'ok' ? '✓ 맞음' : '다름') + ' ' : '') + esc(m.t) + (m.s ? '<small>' + esc(m.s) + '</small>' : '') + '</span><i class="vtm">' + vHm(m.at) + '</i></div>';
       }).join('');
       var pb = pend && pend.k === 'pick' ? '<div class="vpk">' + pend.opts.map(function (c, i) { var x = byCode(c) || {}; return '<button data-vk="' + i + '"><b>' + (i + 1) + '</b> ' + esc(x.area || '') + ' · ' + esc(c) + '<small>' + esc((nameOf(x) || '').slice(0, 24)) + ' · 전산 ' + (x.stock || 0) + '</small></button>'; }).join('') + '</div>'
         : pend && pend.k === 'near' ? '<div class="vpk two"><button data-vy>네, ' + esc(pend.opts[0]) + '</button><button data-vn>아니요</button></div>' : '';
